@@ -1,4 +1,4 @@
-const VERSION = '1.1f';
+const VERSION = '1.1g';
 const SHELL = `shell-${VERSION}`;
 const RUNTIME = `runtime-${VERSION}`;
 const PREFS = 'prefs';

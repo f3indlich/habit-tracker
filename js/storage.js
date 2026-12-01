@@ -1,11 +1,11 @@
-import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1f';
-import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.1f';
-import { toast } from './ui.js?v=1.1f';
-import { render } from './render.js?v=1.1f';
-import { cloud, cloudQueue } from './sync.js?v=1.1f';
-import { visibleHabits } from './privacy.js?v=1.1f';
-import { normGoals } from './goals.js?v=1.1f';
-import { normInboxName, normTaskLists, normTasks } from './tasks.js?v=1.1f';
+import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1g';
+import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.1g';
+import { toast } from './ui.js?v=1.1g';
+import { render } from './render.js?v=1.1g';
+import { cloud, cloudQueue } from './sync.js?v=1.1g';
+import { visibleHabits } from './privacy.js?v=1.1g';
+import { normGoals } from './goals.js?v=1.1g';
+import { normInboxName, normTaskLists, normTasks } from './tasks.js?v=1.1g';
 
 export let state;
 export function load() {
