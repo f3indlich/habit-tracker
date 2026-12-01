@@ -1,7 +1,7 @@
-import { $, addDays, esc, key, parseKey, plural, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1g';
+import { $, addDays, esc, getPref, key, NS, parseKey, plural, setPref, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1g';
 import { iconHTML } from './icons.js?v=1.1g';
-import { count, counts, inLife, isQuant, isStat, state, targetOn } from './storage.js?v=1.1g';
-import { closeMenu, holdHeight, menuEl, openOverlay, openPopover, periodSlider } from './ui.js?v=1.1g';
+import { count, counts, habitHeatmap, inLife, isQuant, isStat, state, targetOn } from './storage.js?v=1.1g';
+import { closeMenu, holdHeight, menuEl, openOverlay, openPopover, periodSlider, toast } from './ui.js?v=1.1g';
 import { queueTips } from './tips.js?v=1.1g';
 import { visibleHabits } from './privacy.js?v=1.1g';
 import { overWeekday } from './plan.js?v=1.1g';
@@ -247,7 +247,11 @@ $('sTabs').onclick = e => {
   if (!v || !summaryView || v === summaryView.range) return;
   summaryView.range = v;
   summaryView.all = false;
-  if (summaryView.back) Object.assign(summaryView, { anchor: new Date(), back: null });
+  summaryView.anchor = new Date();
+  summaryView.back = null;
+  const first = visibleHabits(state).map(h => h.created).sort()[0];
+  const past = startAnchor(v, first);
+  if (past) Object.assign(summaryView, { anchor: past.anchor, back: past.start });
   renderSummary();
 };
 const sumSlider = periodSlider({
@@ -272,3 +276,84 @@ bindTips($('sDays'));
 const ring = $('heroProg').closest('.hero-ring');
 ring.onclick = openSummary;
 ring.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSummary(); } };
+
+
+const COACH_HIDE = NS + '-coach-hide';
+export function paintCoach() {
+  const box = $('coachCard'), txt = $('coachText');
+  if (!box || !txt) return;
+  if (getPref(COACH_HIDE, '') === todayKey()) { box.hidden = true; return; }
+  const ds = rangeDays('week', new Date()).filter(d => key(d) <= todayKey());
+  const cur = periodStats(ds), prev = periodStats(rangeDays('week', shiftAnchor('week', new Date(), -1)));
+  const obs = observations({ streak: streakInfo().cur, cur, prev });
+  let line = obs[0]?.text || '';
+  if (!line) {
+    const hs = visibleHabits(state).filter(h => !h.archived && !isStat(h));
+    let best = null;
+    for (const h of hs) {
+      const hm = habitHeatmap(h, state, key(addDays(new Date(), -90)), todayKey(), 12);
+      if (!hm.empty && hm.peak && (!best || hm.peak.n > best.n)) best = { ...hm.peak, text: hm.peakText, name: h.name };
+    }
+    if (best?.text) line = `«${best.name}»: ${best.text.replace(/^Чаще:\s*/, 'чаще всего ')}`;
+  }
+  if (!line) { box.hidden = true; return; }
+  txt.textContent = line;
+  box.hidden = false;
+}
+$('coachHide')?.addEventListener('click', () => { setPref(COACH_HIDE, todayKey()); paintCoach(); });
+
+export async function exportSummaryPng() {
+  if (!summaryView) openSummary();
+  await new Promise(r => setTimeout(r, 50));
+  const W = 720, pad = 36;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = 920;
+  const ctx = c.getContext('2d');
+  const cs = getComputedStyle(document.documentElement);
+  const bg = cs.getPropertyValue('--card').trim() || '#fff';
+  const fg = cs.getPropertyValue('--text').trim() || '#111';
+  const muted = cs.getPropertyValue('--muted').trim() || '#666';
+  const accent = cs.getPropertyValue('--accent-l').trim() || '#2563eb';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, c.height);
+  let y = pad;
+  ctx.fillStyle = fg; ctx.font = '700 28px system-ui,sans-serif';
+  ctx.fillText('Сводка', pad, y); y += 36;
+  ctx.fillStyle = muted; ctx.font = '400 16px system-ui,sans-serif';
+  ctx.fillText($('sLabel')?.textContent || '', pad, y); y += 40;
+  ctx.fillStyle = accent; ctx.font = '700 56px system-ui,sans-serif';
+  ctx.fillText($('sRing')?.textContent?.trim() || '', pad, y); y += 50;
+  ctx.fillStyle = fg; ctx.font = '600 20px system-ui,sans-serif';
+  ctx.fillText($('sSum')?.textContent || '', pad, y); y += 32;
+  ctx.fillStyle = muted; ctx.font = '400 15px system-ui,sans-serif';
+  ctx.fillText($('sSub')?.textContent || '', pad, y); y += 36;
+  const kinds = $('sKinds')?.textContent?.replace(/\s+/g, ' ').trim();
+  if (kinds) { ctx.fillText(kinds, pad, y); y += 28; }
+  y += 12;
+  ctx.fillStyle = fg; ctx.font = '700 18px system-ui,sans-serif';
+  ctx.fillText('Привычки', pad, y); y += 28;
+  ctx.font = '400 15px system-ui,sans-serif';
+  for (const row of [...($('sHabits')?.querySelectorAll('.hab-row') || [])].slice(0, 7)) {
+    const name = row.querySelector('.hr-name')?.textContent || '';
+    const val = row.querySelector('.hr-val')?.textContent || '';
+    const lab = row.getAttribute('aria-label') || '';
+    const pct = (lab.match(/(\d+)%$/) || [])[1] || '';
+    ctx.fillStyle = fg;
+    ctx.fillText(`${name} — ${val}${pct ? ' · ' + pct + '%' : ''}`, pad, y);
+    y += 26;
+  }
+  y += 24;
+  ctx.fillStyle = muted; ctx.font = '400 12px system-ui,sans-serif';
+  ctx.fillText('Трекер привычек', pad, y);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  if (!blob) return toast('Не удалось создать отчёт');
+  const file = new File([blob], `summary-${todayKey()}.png`, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Сводка' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('sExport')?.addEventListener('click', () => { exportSummaryPng(); });

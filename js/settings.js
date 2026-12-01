@@ -1,8 +1,8 @@
-import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, THEME_STORE, todayKey, UA, VIEWS, withYear } from './core.js?v=1.1g';
+import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1g';
 import { IC, ICON_ART, ICON_STYLES, ICONS } from './icons.js?v=1.1g';
 import { normalize, save, setState, state } from './storage.js?v=1.1g';
 import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.1g';
-import { CARDS, cards, render, renderViewPage, setWasAllDone, sparks } from './render.js?v=1.1g';
+import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone, sparks } from './render.js?v=1.1g';
 import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v=1.1g';
 import { hist, renderHistory } from './history.js?v=1.1g';
 import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.1g';
@@ -146,6 +146,17 @@ $('motionSeg').onclick = e => {
   if (isVivid()) sparks(b, 'var(--accent)');
 };
 applyMotion(getPref(MOTION_STORE, 'calm'));
+export function applySyncedPrefs() {
+  applyTheme(getPref(THEME_STORE, 'auto'));
+  applyMotion(getPref(MOTION_STORE, 'calm'));
+  applyColors();
+  applyCards(getPref(CARDS_STORE, 'full'));
+  applyView(getPref(VIEW_STORE, '7d'));
+  const g = getPref(GROUP_STORE, 'time');
+  setGroupMode(g === 'custom' || g === 'none' ? g : 'time');
+  applyIcons(getPref(ICON_STORE, 'art'));
+}
+
 
 export const THEMES = { auto: ['Системная', 'auto'], light: ['Светлая', 'sun'], dark: ['Тёмная', 'moon'] };
 export function applyTheme(t) {

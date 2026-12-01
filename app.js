@@ -1,11 +1,12 @@
-import { ensureEmojiFont, framedByOther, getPref, GROUP_STORE, ICON_STORE, setPref, TEST_MODE, THEME_STORE, VIEW_STORE } from './js/core.js?v=1.1g';
+import { $, ensureEmojiFont, esc, framedByOther, getPref, GROUP_STORE, ICON_STORE, setPref, TEST_MODE, THEME_STORE, todayKey, VIEW_STORE } from './js/core.js?v=1.1g';
 import { ICON_STYLES } from './js/icons.js?v=1.1g';
-import { load, setState, state } from './js/storage.js?v=1.1g';
+import { count, isDue, isStat, load, setState, state, targetOn, writePrefsToLocal } from './js/storage.js?v=1.1g';
 import { shownOverlays, toast } from './js/ui.js?v=1.1g';
-import { applyCards, applyView, CARDS_STORE, GROUPS, render, setGroupMode } from './js/render.js?v=1.1g';
+import { applyCards, applyView, CARDS_STORE, GROUPS, render, setGroupMode, viewDate } from './js/render.js?v=1.1g';
 import { openForm } from './js/form.js?v=1.1g';
-import { applyColors, applyTheme, keepOldDataColor, NAME_ASKED, openName, updateInstallBtn, userName } from './js/settings.js?v=1.1g';
-import { cloud, initCloud } from './js/sync.js?v=1.1g';
+import { applyColors, applySyncedPrefs, applyTheme, keepOldDataColor, NAME_ASKED, openName, updateInstallBtn, userName } from './js/settings.js?v=1.1g';
+import { cloud, initCloud, onPrefsApplied } from './js/sync.js?v=1.1g';
+import { visibleHabits } from './js/privacy.js?v=1.1g';
 import { markDoneFromPush } from './js/push.js?v=1.1g';
 import * as core from './js/core.js?v=1.1g';
 import * as icons from './js/icons.js?v=1.1g';
@@ -54,10 +55,11 @@ if (TEST_MODE) {
 }
 
 setState(load());
+writePrefsToLocal(state.prefs);
 keepOldDataColor(state.habits.length > 0);
 
-applyTheme(getPref(THEME_STORE, 'auto'));
-applyColors();
+onPrefsApplied(applySyncedPrefs);
+applySyncedPrefs();
 applyView(getPref(VIEW_STORE, 'list'));
 applyCards(getPref(CARDS_STORE, 'full'));
 document.body.dataset.icons = ICON_STYLES[getPref(ICON_STORE, 'art')] ? getPref(ICON_STORE, 'art') : 'art';
@@ -113,4 +115,31 @@ if (!TEST_MODE && !getPref(NAME_ASKED, '') && !/access_token|refresh_token|error
     setPref(NAME_ASKED, '1');
     openName(true);
   }, 2500);
+}
+
+
+{
+  const glance = new URLSearchParams(location.search).has('glance');
+  if (glance) {
+    document.body.classList.add('glance-on');
+    $('glance').hidden = false;
+    const paint = () => {
+      const habits = visibleHabits(state).filter(h => !h.archived && isDue(h, viewDate));
+      let done = 0, total = 0;
+      const rows = [];
+      for (const h of habits) {
+        if (isStat(h)) continue;
+        const t = targetOn(h, viewDate), c = count(h, viewDate);
+        total++;
+        if (c >= t) done++;
+        else rows.push(`${h.name}: ${c}/${t}`);
+      }
+      $('glancePct').textContent = total ? `${Math.round(done / total * 100)}%` : '—';
+      $('glanceHabits').innerHTML = rows.slice(0, 5).map(t => `<li>${esc(t)}</li>`).join('') || '<li>На сегодня всё отмечено</li>';
+      const tasks = (state.tasks || []).filter(t => !t.done && !t.archivedAt && !t.someday && t.date === todayKey()).slice(0, 3);
+      $('glanceTasks').innerHTML = tasks.map(t => `<li>${esc(t.text)}</li>`).join('');
+    };
+    paint();
+    $('glanceOpen').onclick = () => { history.replaceState(null, '', location.pathname); location.reload(); };
+  }
 }

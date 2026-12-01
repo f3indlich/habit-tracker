@@ -1,6 +1,6 @@
 import { $, addDays, days, ofDays, esc, fmtLong, getPref, isToday, key, MONTHS, MONTHS_SHORT, parseKey, plural, reducedMotion, redUi, scheduleOf, schedText, setPref, TEST_MODE, TIMES, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1g';
 import { setIcon } from './icons.js?v=1.1g';
-import { at, count, counts, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, nextDue, streakText, weekDone, weekQuota, isQuant, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1g';
+import { at, count, counts, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, nextDue, streakText, weekDone, weekQuota, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1g';
 import { askConfirm, closeMenu, countTo, holdHeight, menuEl, numOf, openOverlay, openPopover, toast, periodSlider } from './ui.js?v=1.1g';
 import { catName, changeCount } from './render.js?v=1.1g';
 import { openForm } from './form.js?v=1.1g';
@@ -90,7 +90,11 @@ $('hTabs').onclick = e => {
   const r = e.target.closest('button')?.dataset.r;
   if (!r || !hist || r === hist.range) return;
   hist.range = r;
-  hist.anchor = parseKey(lifeEnd(findHabit(hist.id)));
+  const h = findHabit(hist.id);
+  hist.anchor = parseKey(lifeEnd(h));
+  hist.back = null;
+  const past = lifeEnd(h) === todayKey() && startAnchor(r, h.created);
+  if (past) Object.assign(hist, { anchor: past.anchor, back: past.start });
   try { localStorage.setItem(HIST_STORE, r); } catch {}
   renderHistory();
 };
@@ -98,10 +102,14 @@ export const shiftAnchor = (range, a, dir) => range === 'week' ? addDays(a, 7 * 
   : range === 'month' ? new Date(a.getFullYear(), a.getMonth() + dir, 1)
   : new Date(a.getFullYear() + dir, 0, 1);
 const PAST = { week: ['Итоги прошлой недели', 'Эта неделя →'], month: ['Итоги прошлого месяца', 'Этот месяц →'], year: ['Итоги прошлого года', 'Этот год →'] };
-export function startAnchor(range, first, today = new Date()) {
-  if (TEST_MODE && !window.__pastStart || !PAST[range] || !first || key(rangeDays(range, today)[0]) !== key(today)) return null;
+export function preferPastPeriod(range, first, today = new Date()) {
+  if (!PAST[range] || !first || key(rangeDays(range, today)[0]) !== key(today)) return null;
   const anchor = shiftAnchor(range, today, -1), ds = rangeDays(range, anchor);
   return first <= key(ds[ds.length - 1]) ? { anchor, start: key(ds[0]) } : null;
+}
+export function startAnchor(range, first, today = new Date()) {
+  if (TEST_MODE && !window.__pastStart) return null;
+  return preferPastPeriod(range, first, today);
 }
 export function paintBack(box, view, range, ds, onCurrent) {
   const on = !!view.back && view.back === key(ds[0]) && !!PAST[range];
@@ -423,8 +431,11 @@ function paintHeatChart(hm, byApproach) {
     <p class="hm-chart-foot">${esc(when)} · ${max} ${heatFootWord(max, byApproach)}</p>
     <div class="tip"></div>`;
 }
+let heatPeakAt = null;
 function paintHeatmap(h, ds) {
-  const wrap = $('hHeatWrap'), box = $('hHeat');
+  const wrap = $('hHeatWrap'), box = $('hHeat'), rem = $('hHeatRemind');
+  heatPeakAt = null;
+  if (rem) rem.hidden = true;
   if (!ds.length) { wrap.hidden = true; return put(box, ''); }
   const mode = savedHeatMode();
   const hm = habitHeatmap(h, state, key(ds[0]), key(ds[ds.length - 1]), mode);
@@ -435,7 +446,31 @@ function paintHeatmap(h, ds) {
     return put(box, `<p class="hm-empty">Пока мало отметок — нужно хотя бы ${HEAT_MIN}, чтобы увидеть, когда Вы обычно ${isAbstain(h) ? 'отмечаете срывы' : 'выполняете привычку'}</p>`);
   }
   put(box, paintHeatChart(hm, byApproach));
+  if (hm.peak && rem) {
+    const hour = hm.slots[hm.peak.slot]?.hour ?? hm.peak.hour;
+    heatPeakAt = `${String(hour).padStart(2, '0')}:00`;
+    rem.hidden = false;
+    rem.textContent = `Напоминать в ${heatPeakAt}`;
+  }
 }
+$('hHeatRemind')?.addEventListener('click', () => {
+  if (!hist || !heatPeakAt) return;
+  const h = findHabit(hist.id);
+  if (!h) return;
+  if (h.remind?.spread) return toast('Сначала выключите интервал напоминаний в карточке привычки');
+  const was = h.remind ? { ...h.remind, times: [...(h.remind.times || [])] } : null;
+  h.remind = normRemind({ ...(h.remind || {}), times: [heatPeakAt] }, h.target) || { times: [heatPeakAt] };
+  h.updated = todayKey();
+  save();
+  toast(`Напоминание в ${heatPeakAt}`, () => {
+    const cur = findHabit(h.id);
+    if (!cur) return;
+    if (was) cur.remind = was; else delete cur.remind;
+    cur.updated = todayKey();
+    save();
+    if (hist) renderHistory();
+  });
+});
 $('hHeatWrap').addEventListener('click', e => {
   if (!hist) return;
   const b = e.target.closest('[data-hm]');

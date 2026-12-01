@@ -2439,3 +2439,18 @@ p, .hint, .pop-sec { text-wrap: pretty; }
 .menu .menu-n { margin-left: auto; padding-left: 16px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .menu button:disabled { opacity: .45; }
 .menu-emoji { width: 20px; text-align: center; font-size: 16px; }
+
+
+/* Feature pack: coach, glance, energy CTA */
+.coach { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); }
+.coach p { margin: 0; flex: 1; font-size: 14px; line-height: 1.35; color: var(--text); }
+.coach .icon-btn { flex: none; margin-top: -4px; }
+body.glance-on .wrap > :not(#glance):not(.top) { display: none !important; }
+body.glance-on .tabbar, body.glance-on .fab, body.glance-on .plus-menu { display: none !important; }
+body.glance-on #glance { display: block; padding: 24px 16px 40px; }
+.glance[hidden] { display: none !important; }
+.glance-pct { font-size: 40px; font-weight: 700; margin: 8px 0 16px; }
+.glance-list, .glance-tasks { list-style: none; margin: 0 0 16px; padding: 0; }
+.glance-list li, .glance-tasks li { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+#hHeatRemind { margin: 8px 0 0; }
+.s-export-row { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; margin-top: 8px; }

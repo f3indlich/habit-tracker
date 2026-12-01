@@ -1,5 +1,5 @@
 import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.1g';
-import { findHabit, normalize, save, setState, state } from './storage.js?v=1.1g';
+import { findHabit, normalize, save, setState, state, writePrefsToLocal } from './storage.js?v=1.1g';
 import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1g';
 import { render } from './render.js?v=1.1g';
 import { pick } from './form.js?v=1.1g';
@@ -9,6 +9,8 @@ import { lockNow } from './lock.js?v=1.1g';
 import { mergeGoals as mergeGoalList } from './goals.js?v=1.1g';
 import { mergeTaskLists, mergeTasks } from './tasks.js?v=1.1g';
 
+let prefsApplier = null;
+export const onPrefsApplied = fn => { prefsApplier = fn; };
 export const cloudCfg = { ...(window.HABIT_CONFIG || {}) };
 cloudCfg.supabaseUrl = String(cloudCfg.supabaseUrl || '').trim().replace(/\/(rest|auth|realtime|storage)\/v\d+\/?.*$/, '').replace(/\/+$/, '');
 cloudCfg.supabaseKey = String(cloudCfg.supabaseKey || '').trim();
@@ -32,7 +34,7 @@ export const delFailText = () => 'Не удалось удалить аккау�
 export const emailMatches = (input, email) => { const a = String(input ?? '').trim().toLowerCase(); return !!a && a === String(email ?? '').trim().toLowerCase(); };
 export const isAccountGone = e => !!e && (e.code === 'user_not_found' || String(e.code) === '23503' || /User from sub claim in JWT does not exist/i.test(e.message || ''));
 
-export const emptyState = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [] });
+export const emptyState = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], prefs: {} });
 export const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
 export const same = (a, b) => canon(a) === canon(b);
 export function loadBase() {
@@ -93,6 +95,14 @@ export function mergeStates(base, local, remote) {
     tasks: mergeTasks(base.tasks, local.tasks, remote.tasks),
     taskLists: mergeTaskLists(base.taskLists, local.taskLists, remote.taskLists),
     inboxName: same(local.inboxName, base.inboxName) ? remote.inboxName : local.inboxName,
+    prefs: (() => {
+      const b = base.prefs || {}, l = local.prefs || {}, r = remote.prefs || {}, out = {};
+      for (const id of new Set([...Object.keys(b), ...Object.keys(l), ...Object.keys(r)])) {
+        const v = JSON.stringify(l[id]) !== JSON.stringify(b[id]) ? l[id] : r[id];
+        if (typeof v === 'string' && v) out[id] = v;
+      }
+      return out;
+    })(),
   };
 }
 
@@ -101,8 +111,10 @@ export const keepTasksFromOldApp = (raw, remote, local) => ({ ...remote, ...(Arr
 export function applyState(next) {
   cloud.applying = true;
   setState(normalize(next));
+  writePrefsToLocal(state.prefs);
   save();
   cloud.applying = false;
+  prefsApplier?.();
   render();
   if (hist) { if (findHabit(hist.id)) renderHistory(); else { closeOverlay($('histOv')); setHist(null); } }
 }

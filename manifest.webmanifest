@@ -44,6 +44,13 @@
       "description": "Открыть сводку по всем привычкам",
       "url": "./?action=summary",
       "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Сегодня",
+      "short_name": "Сегодня",
+      "description": "Компактный экран на сегодня",
+      "url": "./?glance=1",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],
   "screenshots": [

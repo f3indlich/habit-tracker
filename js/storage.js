@@ -1,4 +1,4 @@
-import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1g';
+import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, onPrefWrite, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, SYNC_PREFS, syncPrefId, syncPrefKey, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1g';
 import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.1g';
 import { toast } from './ui.js?v=1.1g';
 import { render } from './render.js?v=1.1g';
@@ -8,6 +8,14 @@ import { normGoals } from './goals.js?v=1.1g';
 import { normInboxName, normTaskLists, normTasks } from './tasks.js?v=1.1g';
 
 export let state;
+onPrefWrite((k, v) => {
+  const id = syncPrefId(k);
+  if (!id || !state) return;
+  const cur = state.prefs?.[id];
+  if (cur === String(v)) return;
+  state.prefs = { ...normPrefs(state.prefs), [id]: String(v) };
+  save();
+});
 export function load() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(STORE)); } catch {}
@@ -67,6 +75,34 @@ export function normSchedule(s, created) {
     case 'monthly': { const d = int(s.dom, 0, 31); return d === null ? null : { type: 'monthly', dom: d }; }
   }
   return null;
+}
+export function normPrefs(v) {
+  const out = {};
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    for (const id of SYNC_PREFS) {
+      const x = v[id];
+      if (typeof x === 'string' && x.length && x.length <= 40) out[id] = x;
+    }
+  }
+  return out;
+}
+export function hydratePrefsFromLocal(s) {
+  const prefs = { ...(s.prefs || {}) };
+  let add = false;
+  for (const id of SYNC_PREFS) {
+    if (prefs[id] != null) continue;
+    const cur = (() => { try { return localStorage.getItem(syncPrefKey(id)); } catch { return null; } })();
+    if (cur != null && cur !== '') { prefs[id] = cur; add = true; }
+  }
+  if (add) s.prefs = prefs;
+  return s;
+}
+export function writePrefsToLocal(prefs) {
+  if (!prefs) return;
+  for (const id of SYNC_PREFS) {
+    if (prefs[id] == null) continue;
+    try { localStorage.setItem(syncPrefKey(id), prefs[id]); } catch {}
+  }
 }
 export function normalize(s) {
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -171,6 +207,9 @@ export function normalize(s) {
     }
     if (!Object.keys(s.notes[k]).length) delete s.notes[k];
   }
+  s.prefs = normPrefs(s.prefs);
+  hydratePrefsFromLocal(s);
+  if (!Object.keys(s.prefs || {}).length) delete s.prefs;
   return s;
 }
 export let saveWarned = false;

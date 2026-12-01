@@ -143,8 +143,14 @@ export function ensureEmojiFont(check = hasColorEmoji) {
 export const resetEmojiCheck = () => { emojiChecked = false; document.getElementById('emojiFont')?.remove(); };
 
 export const redUi = () =>document.documentElement.hasAttribute('data-ui-red');
+/** Short ids synced inside state.prefs (full LS key = NS + '-' + id). */
+export const SYNC_PREFS = ['theme', 'motion', 'cards', 'view', 'group', 'icons', 'accent', 'data', 'heat-mode', 'tasks-day', 'tasks-dots', 'tasks-limit', 'tasks-pos', 'goal-strip', 'notify'];
+export const syncPrefId = k => { const p = NS + '-'; return typeof k === 'string' && k.startsWith(p) && SYNC_PREFS.includes(k.slice(p.length)) ? k.slice(p.length) : null; };
+export const syncPrefKey = id => NS + '-' + id;
+let prefHook = null;
+export const onPrefWrite = fn => { prefHook = fn; };
 export const getPref = (k, def) => { try { return localStorage.getItem(k) || def; } catch { return def; } };
-export const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+export const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch {} prefHook?.(k, v); };
 
 export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true;
 export const UA = navigator.userAgent;
