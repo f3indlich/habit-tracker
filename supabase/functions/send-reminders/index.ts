@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.117.0';
 import webpush from 'npm:web-push@3.6.7';
 
-const WINDOW_MIN = 30;
+const WINDOW_MIN = 7;
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function localNow(tz, now) {

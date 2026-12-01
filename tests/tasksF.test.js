@@ -123,10 +123,10 @@ const optOn = () => $('tpList').querySelector('[aria-checked=true] .tf-lbl')?.te
   const S = new parent.Function(src.replace(/^import .*$/mg, '').replace(/if \(typeof Deno[\s\S]*$/, '') + '\nreturn { taskDueReminders, duePayload };')();
   const K = (id, x = {}) => ({ id, text: 'Дело ' + id, due: '2026-10-20', dueRemind: 0, done: false, ...x });
   const at = (iso, tasks, tz = 'UTC') => S.taskDueReminders({ tasks }, tz, new Date(iso)).map(r => r.id).join();
-  ok('due reminder at 09:00 on the due day', at('2026-10-20T09:00:00Z', [K('a')]) === 'a' && at('2026-10-20T09:29:00Z', [K('a')]) === 'a');
-  ok('not before 09:00 or after the window', at('2026-10-20T08:59:00Z', [K('a')]) === '' && at('2026-10-20T09:30:00Z', [K('a')]) === '');
+  ok('due reminder at 09:00 on the due day', at('2026-10-20T09:00:00Z', [K('a')]) === 'a' && at('2026-10-20T09:06:00Z', [K('a')]) === 'a');
+  ok('not before 09:00 or after the window', at('2026-10-20T08:59:00Z', [K('a')]) === '' && at('2026-10-20T09:07:00Z', [K('a')]) === '');
   ok('one and three days before', at('2026-10-19T09:05:00Z', [K('a', { dueRemind: 1 })]) === 'a' && at('2026-10-17T09:05:00Z', [K('a', { dueRemind: 3 })]) === 'a' && at('2026-10-20T09:05:00Z', [K('a', { dueRemind: 3 })]) === '');
-  ok('time zone is used', at('2026-10-20T06:10:00Z', [K('a')], 'Europe/Moscow') === 'a');
+  ok('time zone is used', at('2026-10-20T06:05:00Z', [K('a')], 'Europe/Moscow') === 'a');
   ok('finished, archived and bad values are skipped', at('2026-10-20T09:05:00Z', [K('a', { done: true }), K('b', { archivedAt: '2026-10-19' }), K('c', { dueRemind: 2 }), K('d', { due: 'x' }), K('e', { dueRemind: undefined })]) === '');
   const r1 = S.taskDueReminders({ tasks: [K('a')] }, 'UTC', new Date('2026-10-20T09:05:00Z'));
   ok('dedup key', r1[0].key === 'task-due:a#2026-10-20#0');

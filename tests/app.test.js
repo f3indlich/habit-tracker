@@ -186,7 +186,7 @@ const sl3 = S.slotsFor({ target: 8, remind: { spread: { from: '09:00', to: '21:0
 ok('server multi unchanged', sl3.length === 8 && sl3[7].need === 8);
 const sl4 = S.slotsFor({ target: 1, remind: { times: ['09:00'], repeat: 30, repeatN: 2 } }, loc9);
 ok('server repeats', sl4.map(x => x.at).join() === '540,570,600');
-const now = new Date(Date.UTC(2026, 9, 25, 9, 20));
+const now = new Date(Date.UTC(2026, 9, 25, 9, 5));
 const due = S.dueReminders({ habits: [{ id: 'z', name: 'Z', target: 60, step: 15, remind: { spread: { from: '09:00', to: '21:00' } } }], log: {} }, 'UTC', now);
 ok('server due step', due.length === 1 && due[0].slot.need === 15, due);
 const due2 = S.dueReminders({ habits: [{ id: 'z', name: 'Z', target: 60, step: 15, remind: { spread: { from: '09:00', to: '21:00' } } }], log: { '2026-10-25': { z: 15 } } }, 'UTC', now);

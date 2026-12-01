@@ -67,6 +67,8 @@ ok('name normalize trims', normalize({ habits: [], log: {}, profile: { name: '  
 const base = { habits: [], categories: [], log: {}, skip: {}, profile: { name: 'А' } };
 ok('merge name local change', mergeStates(base, { ...base, profile: { name: 'Б' } }, base).profile.name === 'Б');
 ok('merge name remote change', mergeStates(base, base, { ...base, profile: { name: 'В' } }).profile.name === 'В');
+ok('merge prefs local wins', mergeStates({ ...base, prefs: { theme: 'light' } }, { ...base, prefs: { theme: 'dark' } }, { ...base, prefs: { theme: 'light' } }).prefs.theme === 'dark');
+ok('merge prefs remote when local untouched', mergeStates({ ...base, prefs: { theme: 'light' } }, { ...base, prefs: { theme: 'light' } }, { ...base, prefs: { theme: 'dark' } }).prefs.theme === 'dark');
 ok('no name prompt in test mode', !$('nameOv')._shown);
 
 let selects = [];
@@ -214,7 +216,7 @@ closeOverlay($('formOv')); await wait(400);
   setState(saved); cards.forEach(e => e.remove()); cards.clear(); render(); await wait(300);
 
   const man = await fetch('manifest.webmanifest').then(r => r.json());
-  ok('home screen shortcuts for new habit, goals and summary', man.shortcuts.map(s => s.url).join() === './?action=new,./?action=goals,./?action=summary' && man.shortcuts.every(s => s.name && s.icons?.length), man.shortcuts);
+  ok('home screen shortcuts for new habit, goals, summary and today', man.shortcuts.map(s => s.url).join() === './?action=new,./?action=goals,./?action=summary,./?glance=1' && man.shortcuts.every(s => s.name && s.icons?.length), man.shortcuts);
 }
 {
   const cs = el => getComputedStyle(el), hc = document.querySelector('.habit');

@@ -305,7 +305,9 @@ if (usesHistory(isIOS)) {
   acc == null ? localStorage.removeItem(ACCENT_STORE) : localStorage.setItem(ACCENT_STORE, acc);
   applyColors();
   const src = await fetch('app.js', { cache: 'no-store' }).then(r => r.text());
-  ok('migration runs on start before colors apply', src.indexOf('keepOldDataColor(state.habits.length > 0)') > -1 && src.indexOf('keepOldDataColor(state.habits.length > 0)') < src.indexOf('applyColors();'));
+  const mig = src.indexOf('keepOldDataColor(state.habits.length > 0)');
+  const colors = src.indexOf('applySyncedPrefs();');
+  ok('migration runs on start before colors apply', mig > -1 && colors > -1 && mig < colors, [mig, colors]);
 }
 
 {
