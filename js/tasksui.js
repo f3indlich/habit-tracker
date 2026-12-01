@@ -464,7 +464,10 @@ export function skipRepeat(t, today = todayKey()) {
 function markPending(id, on) {
   for (const row of document.querySelectorAll(`.t-row[data-id="${CSS.escape(id)}"]`)) {
     row.classList.toggle('t-pend', on);
-    row.querySelector('.t-box')?.setAttribute('aria-checked', on);
+    const box = row.querySelector('.t-box');
+    if (!box) continue;
+    if (on) box.setAttribute('aria-checked', 'true');
+    else box.setAttribute('aria-checked', findTask(id)?.done ? 'true' : 'false');
   }
 }
 function finishHome(t, from) {

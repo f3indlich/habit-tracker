@@ -107,6 +107,8 @@ $('sTabs').querySelector('[data-r=month]').click(); await wait(300);
 const mst = periodStats(sofar('month'));
 ok('month tab recalculates', pressed() === 'month' && ($('sSum').textContent === marksText(mst.done, mst.total) || (!mst.total && $('sSum').textContent === 'Месяц только начался')), [$('sSum').textContent, mst.done, mst.total]);
 ok('month shows a calendar of rings', cells().length === rangeDays('month', new Date()).length && $('sDays').querySelectorAll('.s-cal > small').length === 7);
+// 1-е число: в текущем месяце ещё нет строк привычек — открываем прошлый месяц для проверок списка.
+if (!$('sHabits').querySelector('.hab-row')) { summaryView.anchor = shiftAnchor('month', summaryView.anchor, -1); renderSummary(); await wait(100); }
 ok('habit list shows 5 rows and the rest on demand', $('sHabits').querySelectorAll('.hab-row').length === 5 && !$('sMore').hidden && $('sMore').textContent === 'Ещё 2 привычки', $('sMore').textContent);
 $('sMore').click(); await wait(150);
 ok('show all expands', $('sHabits').querySelectorAll('.hab-row').length === 7 && $('sMore').textContent === 'Свернуть');
@@ -128,6 +130,7 @@ ok('year shows rows for past months, newest first', rows.length >= 1 && rows.len
 ok('month row says marks in words', !rows[0].querySelector('.mv small') || /^\d+ из \d+ отмет(ки|ок)$/.test(rows[0].querySelector('.mv small').textContent));
 rows[0].click(); await wait(300);
 ok('month bar opens that month', pressed() === 'month' && $('sLabel').textContent.startsWith(['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'][m]), $('sLabel').textContent);
+if (!$('sHabits').querySelector('.hab-row')) { summaryView.anchor = shiftAnchor('month', summaryView.anchor, -1); renderSummary(); await wait(100); }
 $('sHabits').querySelector('.hab-row').click(); await wait(500);
 ok('habit row opens history above summary', $('histOv')._shown && $('sumOv')._shown);
 closeOverlay($('histOv')); hist = null; await wait(400);
@@ -142,9 +145,18 @@ await fresh({ habits: [{ id: 'e', name: 'Одна', icon: 'book', color: '#22c55
   log: Object.fromEntries(Array.from({ length: 70 }, (_, i) => [ago(i + 1), { e: i % 3 ? 1 : 0 }])), skip: skipPrev });
 openSummary(); await wait(400);
 $('sTabs').querySelector('[data-r=month]').click(); await wait(250);
-ok('one habit month works', $('sHabits').querySelectorAll('.hab-row').length === 1 && $('sMore').hidden && !$('sBody').hidden);
-$('sPrev').click(); await wait(450);
-ok('empty month says so', $('sSum').textContent === 'За этот период нет запланированных привычек' && $('sBody').hidden);
+const goMonth = async dir => { summaryView.anchor = shiftAnchor('month', summaryView.anchor, dir); renderSummary(); await wait(100); };
+// На 1-е в текущем месяце ещё нет закрытых дней (строк нет), прошлый в этом кейсе весь в skip.
+if (!$('sHabits').querySelector('.hab-row')) {
+  await goMonth(-1);
+  ok('empty month says so', $('sSum').textContent === 'За этот период нет запланированных привычек' && $('sBody').hidden);
+  await goMonth(-1);
+  ok('one habit month works', $('sHabits').querySelectorAll('.hab-row').length === 1 && $('sMore').hidden && !$('sBody').hidden, [$('sSum').textContent, $('sHabits').textContent.slice(0, 80)]);
+} else {
+  ok('one habit month works', $('sHabits').querySelectorAll('.hab-row').length === 1 && $('sMore').hidden && !$('sBody').hidden);
+  await goMonth(-1);
+  ok('empty month says so', $('sSum').textContent === 'За этот период нет запланированных привычек' && $('sBody').hidden);
+}
 closeOverlay($('sumOv')); await wait(400);
 ring.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(400);
 ok('ring opens by keyboard', $('sumOv')._shown);

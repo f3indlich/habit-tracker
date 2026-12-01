@@ -99,6 +99,8 @@ await fresh({ habits: [{ id: 't', name: 'Тест', target: 1, time: 'morning', 
 openHistory('t');
 $('hTabs').querySelector('[data-r="month"]').click();
 await wait(80);
+// В начале месяца отметки ещё в прошлом месяце — сдвигаем якорь, чтобы график не был пустым.
+if (!$('hHeat').querySelector('.hm-chart')) { shiftPeriod(-1); await wait(80); }
 ok('default mode is 12', savedHeatMode() === 12 && $('hHeat').querySelector('.hm-chart')?.dataset.mode === '12', savedHeatMode());
 ok('heatmap shows chart only', !$('hHeatWrap').hidden && $('hHeat').querySelector('.hm-chart') && $('hHeat').querySelector('.hm-peak') && !$('hHeatViews') && !$('hHeat').querySelector('.hm-grid'), $('hHeat').innerHTML.slice(0, 200));
 ok('modes live in the title row', $('hHeatModes') && $('hHeatModes').closest('.heat-head') && $('hHeatModes').querySelector('[data-hm="6"]') && $('hHeatModes').querySelector('[data-hm="12"][aria-pressed="true"]') && $('hHeatModes').querySelector('[data-hm="24"]'));
