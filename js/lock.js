@@ -1,15 +1,15 @@
-import { $, esc, isIOS } from './core.js?v=1.1g';
-import { IC } from './icons.js?v=1.1g';
-import { findHabit, save, setMap, state } from './storage.js?v=1.1g';
-import { closeMenu, closeOverlay, openOverlay, shownOverlays, toast } from './ui.js?v=1.1g';
-import { purgePrivate, render } from './render.js?v=1.1g';
-import { editingId, form, syncPrivRow } from './form.js?v=1.1g';
-import { day, hist, setHist } from './history.js?v=1.1g';
-import { exportData } from './settings.js?v=1.1g';
-import { goalsLocked } from './goalsui.js?v=1.1g';
-import { tasksLocked } from './tasksui.js?v=1.1g';
-import { cloud } from './sync.js?v=1.1g';
-import { addLongPress, b64, hasPin, IDLE_MS, isPrivate, LOCK_STORE, lockWait, readLock, setPin, setUnlocked, tryPin, unb64, unlocked, validPin, writeLock } from './privacy.js?v=1.1g';
+import { $, esc, isIOS } from './core.js?v=1.1h';
+import { IC } from './icons.js?v=1.1h';
+import { findHabit, save, setMap, state } from './storage.js?v=1.1h';
+import { closeMenu, closeOverlay, openOverlay, shownOverlays, toast } from './ui.js?v=1.1h';
+import { purgePrivate, render } from './render.js?v=1.1h';
+import { editingId, form, syncPrivRow } from './form.js?v=1.1h';
+import { day, hist, setHist } from './history.js?v=1.1h';
+import { exportData } from './settings.js?v=1.1h';
+import { goalsLocked } from './goalsui.js?v=1.1h';
+import { tasksLocked } from './tasksui.js?v=1.1h';
+import { cloud } from './sync.js?v=1.1h';
+import { addLongPress, b64, hasPin, IDLE_MS, isPrivate, LOCK_STORE, lockWait, readLock, setPin, setUnlocked, tryPin, unb64, unlocked, validPin, writeLock } from './privacy.js?v=1.1h';
 
 export const FACE = isIOS ? 'Face ID или Touch ID' : 'отпечаток пальца или распознавание лица';
 export const WIPE_WORD = 'СТЕРЕТЬ';
