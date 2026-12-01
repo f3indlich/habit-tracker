@@ -2438,5 +2438,4 @@ p, .hint, .pop-sec { text-wrap: pretty; }
 #tsFilters { min-height: 45px; align-items: center; margin-bottom: 14px; }
 .menu .menu-n { margin-left: auto; padding-left: 16px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .menu button:disabled { opacity: .45; }
-.t-box[aria-checked="true"] { /* done state not only by color */ box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--good) 35%, transparent); }
 .menu-emoji { width: 20px; text-align: center; font-size: 16px; }

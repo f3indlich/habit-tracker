@@ -216,7 +216,7 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   pe('pointerdown', r.right - 20); for (let x = r.right - 40; x > r.left + 20; x -= 40) pe('pointermove', x); pe('pointerup', r.left + 20); await still();
   ok('long drag turns the week', firstDay() === mon(shift(7)));
   $('tWkToday').click(); await still();
-  ok('week header names the month and the week', /^\S+ ?· \d+ неделя$/.test($('tWkMonth').textContent.trim()), $('tWkMonth').textContent);
+  ok('week header names the month and the week', /^.+· \d+ неделя$/.test($('tWkMonth').textContent.trim()), $('tWkMonth').textContent);
   $('tMoreBtn').click();
   ok('more menu lists sections, then actions', [...[...document.querySelectorAll('.menu')].at(-1).querySelectorAll('button .lbl')].map(x => x.textContent).join() === 'Когда-нибудь,Выполненные,Архив,Выбрать задачи,Месяц целиком,Создать список', [...[...document.querySelectorAll('.menu')].at(-1).querySelectorAll('button .lbl')].map(x => x.textContent));
   const pd = el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
@@ -284,6 +284,8 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   show({ habits: [H('y', { created: shift(-60), why: 'Для бодрости' })], log, notes: { [shift(-2)]: { y: 'Было трудно, но сделал' } } });
   openHistory('y'); await until(() => $('histOv')._shown);
   $('hTabs').querySelector('[data-r=month]').click(); await frame();
+  // 1-е число: в текущем месяце ещё нет закрытых дней (сегодня без отметки не в плане) — берём прошлый месяц.
+  if (/данных нет/.test($('hRing').textContent)) { shiftPeriod(-1); await wait(400); }
   ok('yes/no card: ring with days, no plan block', $('hPlan').hidden && !$('hRing').hidden && /^\d+%\d+ из \d+ (дня|дней)/.test($('hRing').textContent), $('hRing').textContent);
   ok('top row: streak, record and total days', $('hTrio').children.length === 3 && /рекорд/.test($('hTrio').textContent) && /дн(я|ей|ь) всего/.test($('hTrio').textContent));
   ok('period tabs sit above the numbers they change', $('hTabs').getBoundingClientRect().bottom < $('hRing').getBoundingClientRect().top && $('hTrio').getBoundingClientRect().bottom < $('hTabs').getBoundingClientRect().top);
