@@ -1,12 +1,12 @@
-import { $, addDays, getPref, HERO_C, key, NS, setPref, TEST_MODE, todayKey } from './core.js?v=1.1g';
-import { normalize, save, setState, state } from './storage.js?v=1.1g';
-import { closeOverlay, openOverlay, toast, trackTouch } from './ui.js?v=1.1g';
-import { buildCard, render, updateCard } from './render.js?v=1.1g';
-import { openForm } from './form.js?v=1.1g';
-import { NAME_ASKED } from './settings.js?v=1.1g';
-import { cloud } from './sync.js?v=1.1g';
-import { queueTips, resetTips } from './tips.js?v=1.1g';
-import { visibleHabits } from './privacy.js?v=1.1g';
+import { $, addDays, getPref, HERO_C, key, NS, setPref, TEST_MODE, todayKey } from './core.js?v=1.1h';
+import { normalize, save, setState, state } from './storage.js?v=1.1h';
+import { closeOverlay, openOverlay, toast, trackTouch } from './ui.js?v=1.1h';
+import { buildCard, render, updateCard } from './render.js?v=1.1h';
+import { openForm } from './form.js?v=1.1h';
+import { NAME_ASKED } from './settings.js?v=1.1h';
+import { cloud } from './sync.js?v=1.1h';
+import { queueTips, resetTips } from './tips.js?v=1.1h';
+import { visibleHabits } from './privacy.js?v=1.1h';
 
 export const ONBOARD_STORE = NS + '-onboarded';
 export const OB_SLIDES = 3;
