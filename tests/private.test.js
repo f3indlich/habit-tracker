@@ -294,6 +294,14 @@ unlocked = false;
 setMap(state.log, key(new Date()), 'p', 0);
 markDoneFromPush('p'); await wait(200);
 ok('push done link ignored for locked private habit', !count(findHabit('p'), new Date()), count(findHabit('p'), new Date()));
+const pt = { id: 'pt1', text: 'Секрет', private: true, done: false, date: key(new Date()), createdAt: 1, updatedAt: 1 };
+state.tasks = [...(state.tasks || []), pt];
+markDoneFromPush('task:pt1'); await wait(50);
+ok('push done link ignored for locked private task', !findTask('pt1')?.done);
+unlocked = true;
+show(normalize({ habits: [{ id: 'g1', name: 'Цель', icon: 'check', color: '#22c55e', target: 1, created: ago(40), goals: [{ until: '9999-12-31', target: 5 }] }], log: {} }));
+markDoneFromPush('g1'); await wait(50);
+ok('push done uses the day goal target', count(findHabit('g1'), new Date()) === 5, count(findHabit('g1'), new Date()));
 
 {
   reset(); await wait(100);

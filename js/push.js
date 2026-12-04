@@ -145,7 +145,7 @@ export async function pushRefresh() {
     push.sub = reg ? await reg.pushManager.getSubscription() : null;
     if (push.sub && Notification.permission !== 'granted') push.sub = null;
     if (push.sub && cloud.session) await pushSave(push.sub);
-  } catch {}
+  } catch (e) { console.warn('push refresh failed', e); }
   renderPush();
 }
 export async function pushEnable() {
@@ -198,7 +198,8 @@ export function markDoneFromPush(id) {
   const h = findHabit(id);
   if (!h || h.archived || (isPrivate(h) && !unlocked)) return;
   if (!isToday(viewDate)) setViewDate(new Date());
-  if (count(h, new Date()) < targetOn(h, new Date())) changeCount(h, new Date(), h.target, true);
+  const day = new Date();
+  if (count(h, day) < targetOn(h, day)) changeCount(h, day, targetOn(h, day), true);
   render();
 }
 navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'done') markDoneFromPush(e.data.id); });

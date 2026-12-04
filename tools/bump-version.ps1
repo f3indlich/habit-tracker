@@ -50,11 +50,23 @@ $targets = @(
   (Join-Path $root 'app.js')
 ) + @(Get-ChildItem (Join-Path $root 'js') -Filter '*.js' | ForEach-Object { $_.FullName })
 
+# Only touch version tokens (?v=… / VERSION = '…'), never raw substrings inside SVG paths (e.g. v1.1h5).
+function Update-VersionTokens([string]$text, [string]$from, [string]$to) {
+  $esc = [regex]::Escape($from)
+  $out = [regex]::Replace($text, "(\?v=)$esc\b", "`${1}$to")
+  $out = [regex]::Replace($out, "(const VERSION = ')$esc(')", "`${1}$to`${2}")
+  return $out
+}
+function Test-VersionToken([string]$text, [string]$ver) {
+  $esc = [regex]::Escape($ver)
+  return [regex]::IsMatch($text, "(\?v=)$esc\b") -or [regex]::IsMatch($text, "(const VERSION = ')$esc'")
+}
+
 $changed = @()
 foreach ($path in $targets) {
   $text = [IO.File]::ReadAllText($path)
-  if (-not $text.Contains($old)) { continue }
-  $nextText = $text.Replace($old, $new)
+  if (-not (Test-VersionToken $text $old)) { continue }
+  $nextText = Update-VersionTokens $text $old $new
   if ($nextText -eq $text) { continue }
   if (-not $DryRun) {
     [IO.File]::WriteAllText($path, $nextText)
@@ -72,9 +84,9 @@ $left = @()
 foreach ($path in $scanPaths) {
   $t = [IO.File]::ReadAllText($path)
   if ($DryRun -and ($changed -contains (Resolve-Path -Relative $path))) {
-    $t = $t.Replace($old, $new)
+    $t = Update-VersionTokens $t $old $new
   }
-  if ($t.Contains($old)) { $left += (Resolve-Path -Relative $path) }
+  if (Test-VersionToken $t $old) { $left += (Resolve-Path -Relative $path) }
 }
 
 Write-Host "VERSION $old -> $new$(if ($DryRun) { ' (dry-run)' })"

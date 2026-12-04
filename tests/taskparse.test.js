@@ -152,15 +152,15 @@ const more = [
   ['до конца месяца налог', { text: 'налог', due: '2026-11-30' }],
   ['к концу месяца план', { text: 'план', due: '2026-11-30' }],
   ['до пт сдать', { text: 'сдать', due: '2026-11-13' }],
-  ['срочно позвонить', { text: 'позвонить', priority: 1 }],
-  ['Важно: оплатить', { text: 'оплатить', priority: 2 }],
-  ['позвонить!!', { text: 'позвонить', priority: 1 }],
+  ['срочно позвонить', { text: 'срочно позвонить' }],
+  ['Важно: оплатить', { text: 'Важно: оплатить' }],
+  ['позвонить!!', { text: 'позвонить!!' }],
   ['купить молоко #дом', { text: 'купить молоко', list: 'home' }],
   ['отчёт #раб завтра', { text: 'отчёт', list: 'work', date: '2026-11-08' }],
-  ['завтра в 9 утра срочно отчёт #работа', { text: 'отчёт', date: '2026-11-08', time: '09:00', priority: 1, list: 'work' }],
+  ['завтра в 9 утра срочно отчёт #работа', { text: 'срочно отчёт', date: '2026-11-08', time: '09:00', list: 'work' }],
 ];
 const keep = ['пробежка утром у реки', 'поздравить с днём', 'помыть пол первого этажа', 'ученик 5-го класса', 'не срочно разобрать', 'купить #неттакого', 'Ура!! Отпуск', 'дом у реки', 'зайти к врачу', 'готовиться к экзамену', 'Позвонить в 3 банка', 'без четверти пять поезд', '!! позвонить', 'сложить 2 числа', 'выспаться ночью'];
-const pick = r => JSON.stringify(Object.fromEntries(['text', 'date', 'time', 'due', 'priority', 'list'].filter(k => r[k] !== undefined).map(k => [k, r[k]])));
+const pick = r => JSON.stringify(Object.fromEntries(['text', 'date', 'time', 'due', 'list'].filter(k => r[k] !== undefined).map(k => [k, r[k]])));
 for (const [input, want] of more) { const r = parseQuick(input, NOW, LISTS); ok('more: ' + input, pick(r) === pick(want), r); }
 for (const s of keep) { const r = parseQuick(s, NOW, LISTS); ok('keeps: ' + s, r.text === s && !r.found.length, r); }
 ok('list tag shows the list name', parseQuick('молоко #дом', NOW, LISTS).listName === 'Дом');

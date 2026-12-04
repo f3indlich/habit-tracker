@@ -15,7 +15,7 @@ export function addForTab(tab = document.body.dataset.tab) {
   if (tab === 'goals') return openGoalForm();
   if (tab === 'settings') goToday();
   if (tab !== 'tasks') return openForm();
-  const pick = tv.tab === 'month' ? tv.day : tv.tab === 'list' ? tv.wday : null;
+  const pick = tv.smart ? null : tv.tab === 'month' ? tv.day : tv.tab === 'list' ? tv.wday : null;
   openTaskForm(null, ahead(pick));
 }
 const ahead = k => { const today = todayKey(); return k && k > today ? k : today; };

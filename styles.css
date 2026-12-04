@@ -1695,10 +1695,6 @@ body.recede .wrap { transform: scale(var(--recede)); }
 .t-due-row .icon-btn { flex: none; width: 44px; height: 44px; }
 .t-rem-chips.t-due-chips, .t-rem-chips.t-rep-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .t-rep-chips .t-chip-other { grid-column: 1 / -1; }
-.t-imp { display: inline-block; margin-right: 5px; color: var(--warn); font-weight: 800; }
-.t-imp-row { cursor: pointer; background: var(--card); border: 1px solid var(--border); }
-.t-imp-row .t-imp-ic { width: 24px; text-align: center; color: var(--warn); font-weight: 800; font-size: 18px; }
-.t-imp-row .switch { margin-left: auto; }
 .t-list-row { background: var(--card); border: 1px solid var(--border); cursor: pointer; }
 .t-list-row[hidden] { display: none; }
 .t-list-row select { margin-left: auto; max-width: 60%; min-height: 44px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 16px; text-align: right; }
@@ -1964,7 +1960,6 @@ button { border-radius: 14px; }
 .tf-grp .tf-row:focus-visible, .tf-grp .tf-row button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 12px; }
 .tf-ic { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); background: var(--track); }
 .tf-ic svg.ic { width: 17px; height: 17px; color: inherit; stroke-width: 2; }
-.tf-ic .t-imp-ic { width: auto; color: inherit; font-size: 16px; font-weight: 800; }
 .tf-lbl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tf-lbl small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
 .tf-lbl b { font-weight: 400; }
@@ -1972,7 +1967,7 @@ button { border-radius: 14px; }
 .tf-row .tf-chev { flex: none; width: 16px; height: 16px; margin-right: -4px; color: var(--faint); stroke-width: 2.4; }
 .tf-row .tf-x { flex: none; width: 36px; height: 36px; margin-right: -8px; padding: 0; border: 0; background: transparent; color: var(--faint); }
 .tf-row .tf-x svg.ic { width: 16px; height: 16px; }
-.tf-grp .t-time-row, .tf-grp .t-due-row, .tf-grp .t-imp-row, .tf-grp .t-list-row, .tf-grp .t-time-row:focus-within { border: 0; box-shadow: none; }
+.tf-grp .t-time-row, .tf-grp .t-due-row, .tf-grp .t-list-row, .tf-grp .t-time-row:focus-within { border: 0; box-shadow: none; }
 .tf-grp .t-time-row label { flex: none; font-size: 16px; font-weight: 400; }
 .tf-grp .t-time-row input[type=time] { color: var(--muted); }
 .tf-grp .t-time-ph { font-size: 16px; }
@@ -2443,20 +2438,8 @@ p, .hint, .pop-sec { text-wrap: pretty; }
 
 /* Feature pack: glance, energy CTA */
 .t-quick { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; margin: 0 0 10px; padding: 0 2px; }
-.t-quick input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 10px 12px; font: inherit; }
+.t-quick input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 10px 12px; font: inherit; font-size: 16px; }
 .t-quick .t-qchip { grid-column: 1 / -1; margin: 0; }
-.t-pri-row { align-items: center; }
-.t-pri-row .mini-seg { margin-left: auto; }
-:root { --pri-1: #dc2626; --pri-2: #ea580c; --pri-3: #2563eb; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --pri-1: #f87171; --pri-2: #fb923c; --pri-3: #60a5fa; } }
-:root[data-theme=dark] { --pri-1: #f87171; --pri-2: #fb923c; --pri-3: #60a5fa; }
-.t-p1 { color: var(--pri-1); } .t-p2 { color: var(--pri-2); } .t-p3 { color: var(--pri-3); }
-.t-imp.t-p1, .t-imp.t-p2, .t-imp.t-p3 { font-size: 11px; font-weight: 800; margin-right: 6px; letter-spacing: .02em; }
-.t-tags-row { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
-.t-tagchips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
-.t-tagchip { font-size: 12px; }
-.t-meta .t-tags { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
-.t-meta .t-tags .t-ldot { width: 7px; height: 7px; }
 .t-views { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; min-height: 44px; }
 .t-ffrules { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 12px; }
 body.glance-on .wrap > :not(#glance):not(.top) { display: none !important; }
