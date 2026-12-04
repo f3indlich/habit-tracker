@@ -195,7 +195,7 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   ok('selection buttons stay put as the count changes', Math.abs($('tSelAll').getBoundingClientRect().left - sa) < 1 && Math.abs($('tSelDone').getBoundingClientRect().left - sd) < 1 && Math.abs($('tWeek').getBoundingClientRect().top - wTop) < 1);
   ok('selection title fits', $('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, [$('tTitle').textContent, $('tTitle').scrollWidth, $('tTitle').clientWidth]);
   $('tSelDone').click(); await frame();
-  ok('quick add field sits above the list', !!$('tQuick') && !$('tQuickWrap').hidden);
+  ok('list view has no quick add strip', !$('tQuick') && !$('tQuickWrap') && !!$('tItems'));
   const firstDay = () => $('tWeek').querySelector('[data-wk]').dataset.wk;
   const still = () => until(() => !$('tWkTrack').getAnimations().length).then(frame);
   $('tWkToday').click(); await still();
