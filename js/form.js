@@ -1,11 +1,11 @@
-import { $, addDays, COLORS, days, EASE_IN, EASE_STD, esc, fromMin, HHMM, isIOS, key, parseKey, plural, reducedMotion, redUi, schedText, scheduleOf, spring, TEMPLATES, TIMES, todayKey, toMin, weekday, WEEKDAYS } from './core.js?v=1.1h';
-import { guessIcon, IC, ICON_KEYS, iconHTML, setIcon } from './icons.js?v=1.1h';
-import { isPrivate, privateHabits, unlocked, visibleHabits } from './privacy.js?v=1.1h';
-import { findHabit, goalOn, isAbstain, isStat, migrateAbstainOff, migrateAbstainOn, normRemind, normSchedule, noteGoalChange, sameSchedule, save, state } from './storage.js?v=1.1h';
-import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1h';
-import { catName, render } from './render.js?v=1.1h';
-import { hist, renderHistory } from './history.js?v=1.1h';
-import { renderRemindHint } from './push.js?v=1.1h';
+import { $, addDays, COLORS, days, EASE_IN, EASE_STD, esc, fromMin, HHMM, isIOS, key, parseKey, plural, reducedMotion, redUi, schedText, scheduleOf, spring, TEMPLATES, TIMES, todayKey, toMin, weekday, WEEKDAYS } from './core.js?v=1.1i';
+import { guessIcon, IC, ICON_KEYS, iconHTML, setIcon } from './icons.js?v=1.1i';
+import { isPrivate, privateHabits, unlocked, visibleHabits } from './privacy.js?v=1.1i';
+import { findHabit, goalOn, isAbstain, isStat, migrateAbstainOff, migrateAbstainOn, normRemind, normSchedule, noteGoalChange, sameSchedule, save, state } from './storage.js?v=1.1i';
+import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1i';
+import { catName, render } from './render.js?v=1.1i';
+import { hist, renderHistory } from './history.js?v=1.1i';
+import { renderRemindHint } from './push.js?v=1.1i';
 
 export let editingId = null;
 export const form = {
