@@ -23,14 +23,21 @@ const set = () => [
 
 {
   const f = (id, o = {}) => ids(smartFilter(id, set(), T, o));
-  ok('only four filters are left', SMART.map(x => x[0]).join() === 'imp,due,rep,priv');
+  ok('built-in chips stay compact', SMART.map(x => x[0]).join() === 'imp,due,rep,priv');
   ok('with due: only tasks with a due, earliest first', smartFilter('due', set(), T).map(t => t.id).join() === 'dl,d3,d9');
   ok('important', f('imp') === 'im');
+  ok('p1 and nodate still filter via API', f('p1') === 'im' && f('nodate') === 'im,nd');
   ok('repeating', f('rep') === 'rd,rp');
   ok('private hidden while locked', f('priv') === '');
   ok('private shown after unlock', f('priv', { unlocked: true }) === 'pv');
   ok('archived and done never show', !SMART.some(([id]) => smartFilter(id, set(), T, { unlocked: true }).some(t => ['ar', 'w1', 'w2'].includes(t.id))));
-  ok('dropped slices return nothing', ['soon', 'late', 'nodate', 'week'].every(id => !smartFilter(id, set(), T).length));
+  ok('dropped slices return nothing', ['soon', 'late', 'week'].every(id => !smartFilter(id, set(), T).length));
+  ok('priority rules exclude each other', toggleFilterRule(['imp', 'today'], 'p1').join() === 'today,p1' && toggleFilterRule(['p1'], 'p1').join() === '');
+  const fullRules = Array.from({ length: 12 }, (_, i) => 'tag:t' + i);
+  ok('filter rules stop at 12', toggleFilterRule(fullRules, 'today').join() === fullRules.join() && toggleFilterRule(fullRules, 'p1').length === 12);
+  ok('custom filter AND rules', matchFilterRules(A('x', { priority: 1, due: T }), ['imp', 'hasDue'], T) && !matchFilterRules(A('y', { priority: 1 }), ['imp', 'hasDue'], T));
+  const cnt = countSmartViews(set(), T, { unlocked: true, filters: [{ id: 'vf', rules: ['imp', 'hasDue'] }] });
+  ok('countSmartViews one pass matches filters', cnt.imp === 1 && cnt.due === 3 && cnt.rep === 2 && cnt.priv === 1 && cnt['f:vf'] === 0, cnt);
 }
 
 {
@@ -40,7 +47,7 @@ const set = () => [
   ok('no slices button and no slices sheet', !$('tSmartBtn') && !$('tSmartOv') && !$('tSmartSet'));
   ok('filters are hidden until search opens', $('tsFilters').hidden);
   $('tSearchBtn').click(); await tick();
-  ok('search shows filter chips with counts, no private while locked', !$('tsFilters').hidden && chips().join('|') === 'Важные2|Со сроком3|Повторяющиеся2', chips());
+  ok('search shows filter chips with counts, no private while locked', !$('tsFilters').hidden && chips().includes('Приоритетные2') && chips().includes('Со сроком3') && chips().includes('Повторяющиеся2') && !chips().some(c => c.startsWith('Личные')), chips());
   ok('filter chips are big enough', [...$('tsFilters').querySelectorAll('.t-chip')].every(b => b.getBoundingClientRect().height >= 40));
   $('tsFilters').querySelector('[data-f=due]').click(); await tick();
   ok('a filter shows its tasks and hides the week', $('tsFilters').querySelector('[data-f=due]').getAttribute('aria-pressed') === 'true' && !visible($('tTabs')) && [...$('tItems').querySelectorAll('.t-row')].map(r => r.dataset.id).join() === 'dl,d3,d9');
@@ -63,8 +70,7 @@ const set = () => [
   $('tSearchBtn').click(); await tick();
   $('tsFilters').querySelector('[data-f=rep]').click(); await tick();
   $('tsClose').click(); await tick();
-  ok('closing search drops the filter', !tv.smart && $('tsFilters').hidden && visible($('tWeekRow')) && !!$('tItems').querySelector('.t-group.late'));
-  $('tSearchBtn').click(); await tick();
+  ok('closing search keeps the active view', tv.smart === 'rep' && !$('tsFilters').hidden && !visible($('tWeekRow')) && !$('tItems').querySelector('.t-group.late'));
   $('tsFilters').querySelector('[data-f=imp]').click(); await tick();
   await closePage(); await openPage();
   ok('filter resets when leaving the screen', !tv.smart && $('tsFilters').hidden);
@@ -76,17 +82,21 @@ const set = () => [
   lockNow(); await tick();
   ok('locking drops the private filter', !tv.smart && !$('tItems').querySelector('.t-row[data-id=pv]'));
   $('tsClose').click(); await tick();
-  show({ habits: [], log: {}, tasks: Array.from({ length: 45 }, (_, i) => A('m' + i, { important: true })) });
+  show({ habits: [], log: {}, tasks: Array.from({ length: 45 }, (_, i) => A('m' + i, { priority: 1 })) });
   $('tSearchBtn').click(); await tick();
   $('tsFilters').querySelector('[data-f=imp]').click(); await tick();
   ok('filter shows 20 and more', $('tItems').querySelectorAll('.t-row').length === 20 && $('tItems').querySelector('[data-act=smart-more]').textContent === 'Показать ещё 20');
   $('tItems').querySelector('[data-act=smart-more]').click();
   ok('more adds 20', $('tItems').querySelectorAll('.t-row').length === 40);
-  show({ habits: [], log: {}, tasks: [A('z', { important: true })] });
+  show({ habits: [], log: {}, tasks: [A('z', { priority: 1 })] });
   renderTasks();
-  findTask('z').important = false; touchTasks(); await tick();
+  delete findTask('z').priority; touchTasks(); await tick();
   ok('emptied filter says so and stays on', $('tItems').textContent === 'Таких задач нет' && $('tsFilters').querySelector('[data-f=imp]').getAttribute('aria-pressed') === 'true');
   ok('empty filters are off', $('tsFilters').querySelector('[data-f=due]').disabled);
+  show({ habits: [], log: {}, tasks: [A('z', { priority: 1 })], taskFilters: [{ id: 'empty', name: 'Пустой', rules: ['p3'], updatedAt: 1 }] });
+  await openPage();
+  $('tSearchBtn').click(); await tick();
+  ok('empty custom view stays clickable', !$('tsFilters').querySelector('[data-f="f:empty"]').disabled);
   $('tsClose').click(); await tick();
   await closePage();
 }

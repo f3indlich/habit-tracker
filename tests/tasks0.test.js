@@ -49,16 +49,17 @@ const wheelTo = (el, i) => { el.dispatchEvent(new KeyboardEvent('keydown', { key
 {
   const at = (d, h, m) => { const [y, mo, dd] = d.split('-').map(Number); return new Date(y, mo - 1, dd, h, m); };
   const D = '2026-11-07', S = remindState;
+  ok('soon window is 7 minutes', REMIND_WINDOW === 7);
   ok('reminder ahead is fine', S(D, '15:00', 0, at(D, 14, 30)) === 'ok');
-  ok('reminder a few minutes ago still comes', S(D, '14:20', 0, at(D, 14, 30)) === 'soon' && S(D, '14:01', 0, at(D, 14, 30)) === 'soon');
-  ok('reminder 30 minutes ago and more is missed', S(D, '14:00', 0, at(D, 14, 30)) === 'missed' && S(D, '09:00', 0, at(D, 14, 30)) === 'missed');
-  ok('reminder before the time counts', S(D, '15:00', 60, at(D, 14, 20)) === 'soon' && S(D, '15:00', 60, at(D, 14, 30)) === 'missed' && S(D, '15:00', 15, at(D, 14, 30)) === 'ok');
-  ok('past midnight: one hour before 00:10', S('2026-11-08', '00:10', 60, at(D, 23, 0)) === 'ok' && S('2026-11-08', '00:10', 60, at(D, 23, 20)) === 'soon' && S('2026-11-08', '00:10', 60, at(D, 23, 50)) === 'missed');
-  ok('past midnight: one day before 00:10', S('2026-11-08', '00:10', 1440, at(D, 0, 5)) === 'ok' && S('2026-11-08', '00:10', 1440, at(D, 0, 20)) === 'soon' && S('2026-11-08', '00:10', 1440, at(D, 1, 0)) === 'missed');
+  ok('reminder a few minutes ago still comes', S(D, '14:25', 0, at(D, 14, 30)) === 'soon' && S(D, '14:24', 0, at(D, 14, 30)) === 'soon');
+  ok('reminder 7 minutes ago and more is missed', S(D, '14:23', 0, at(D, 14, 30)) === 'missed' && S(D, '09:00', 0, at(D, 14, 30)) === 'missed');
+  ok('reminder before the time counts', S(D, '15:00', 60, at(D, 14, 5)) === 'soon' && S(D, '15:00', 60, at(D, 14, 7)) === 'missed' && S(D, '15:00', 15, at(D, 14, 30)) === 'ok');
+  ok('past midnight: one hour before 00:10', S('2026-11-08', '00:10', 60, at(D, 23, 0)) === 'ok' && S('2026-11-08', '00:10', 60, at(D, 23, 15)) === 'soon' && S('2026-11-08', '00:10', 60, at(D, 23, 17)) === 'missed');
+  ok('past midnight: one day before 00:10', S('2026-11-08', '00:10', 1440, at(D, 0, 5)) === 'ok' && S('2026-11-08', '00:10', 1440, at(D, 0, 15)) === 'soon' && S('2026-11-08', '00:10', 1440, at(D, 0, 17)) === 'missed');
   ok('another date changes the state', S('2026-11-09', '09:00', 0, at(D, 14, 30)) === 'ok' && S('2026-11-06', '20:00', 0, at(D, 14, 30)) === 'missed');
-  ok('custom reminders work', S(D, '18:00', 150, at(D, 15, 0)) === 'ok' && S(D, '18:00', 150, at(D, 15, 40)) === 'soon' && S(D, '18:00', 150, at(D, 16, 0)) === 'missed' && S('2026-11-20', '10:00', 20000, at(D, 14, 30)) === 'missed' && S('2026-11-30', '10:00', 20000, at(D, 14, 30)) === 'ok');
+  ok('custom reminders work', S(D, '18:00', 150, at(D, 15, 0)) === 'ok' && S(D, '18:00', 150, at(D, 15, 35)) === 'soon' && S(D, '18:00', 150, at(D, 15, 37)) === 'missed' && S('2026-11-20', '10:00', 20000, at(D, 14, 30)) === 'missed' && S('2026-11-30', '10:00', 20000, at(D, 14, 30)) === 'ok');
   ok('no time or no reminder is fine', S(D, null, 0, at(D, 14, 30)) === 'ok' && S(D, '09:00', null, at(D, 14, 30)) === 'ok');
-  ok('clock reminders have a state too', S(D, null, '0@14:20', at(D, 14, 30)) === 'soon' && S(D, null, '1@20:00', at(D, 14, 30)) === 'missed' && S(D, '10:00', '0@15:00', at(D, 14, 30)) === 'ok');
+  ok('clock reminders have a state too', S(D, null, '0@14:25', at(D, 14, 30)) === 'soon' && S(D, null, '1@20:00', at(D, 14, 30)) === 'missed' && S(D, '10:00', '0@15:00', at(D, 14, 30)) === 'ok');
 }
 
 {

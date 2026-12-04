@@ -134,7 +134,7 @@ const timeRules = () => [
   [re('в\\s+полдень'), () => '12:00'],
 ];
 
-export function parseQuick(text, now = new Date(), lists = []) {
+export function parseQuick(text, now = new Date(), lists = [], tagList = []) {
   const src = String(text ?? ''), low = src.toLowerCase().replace(/ё/g, 'е'), today = dayOf(now);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const none = { text: src, found: [] };
@@ -155,18 +155,32 @@ export function parseQuick(text, now = new Date(), lists = []) {
     return best;
   };
 
-  let repTime = null, date = null, time = null, dayWord = null, important = false, due = null, rep = null, list = null;
+  let repTime = null, date = null, time = null, dayWord = null, priority = null, due = null, rep = null, list = null, tags = [];
   const bang = /\s*!+\s*$/u.exec(src);
-  if (bang && src.slice(0, bang.index).trim()) { important = true; taken.push([bang.index, src.length]); }
-  const imp = first([[new RegExp(L + '(?<!не\\s)(?:срочно|важно)' + Rb, 'gu'), () => true]]);
-  if (imp) { important = true; taken.push([imp.from, imp.to]); }
+  if (bang && src.slice(0, bang.index).trim()) { priority = 1; taken.push([bang.index, src.length]); }
+  const pr = first([[new RegExp(L + 'p([1-4])' + Rb, 'giu'), m => +m[1]]]);
+  if (pr) { priority = pr.v === 4 ? null : pr.v; taken.push([pr.from, pr.to]); }
+  const imp = first([[new RegExp(L + '(?<!не\\s)срочно' + Rb, 'gu'), () => 1], [new RegExp(L + '(?<!не\\s)важно' + Rb, 'gu'), () => 2]]);
+  if (imp && priority == null) { priority = imp.v; taken.push([imp.from, imp.to]); }
+  const normName = s => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[\s_-]+/g, '');
   if (lists.length) {
-    const norm = s => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[\s_-]+/g, '');
     const tag = first([[/(?<![\p{L}\p{N}])#([\p{L}\p{N}_-]{1,40})/gu, m => {
-      const t = norm(m[1]);
-      return lists.find(l => norm(l.name) === t) || (t.length >= 2 ? lists.find(l => norm(l.name).startsWith(t)) : null) || null;
+      const t = normName(m[1]);
+      return lists.find(l => normName(l.name) === t) || (t.length >= 2 ? lists.find(l => normName(l.name).startsWith(t)) : null) || null;
     }]]);
     if (tag) { list = tag.v; taken.push([tag.from, tag.to]); }
+  }
+  if (tagList.length) {
+    for (;;) {
+      const hit = first([[/(?<![\p{L}\p{N}])%([\p{L}\p{N}_-]{1,40})/gu, m => {
+        const t = normName(m[1]);
+        return tagList.find(l => normName(l.name) === t) || (t.length >= 2 ? tagList.find(l => normName(l.name).startsWith(t)) : null) || null;
+      }]]);
+      if (!hit || tags.some(x => x.id === hit.v.id)) break;
+      tags.push(hit.v);
+      taken.push([hit.from, hit.to]);
+      if (tags.length >= 5) break;
+    }
   }
   const rr = first(repRules());
   if (rr) {
@@ -219,8 +233,9 @@ export function parseQuick(text, now = new Date(), lists = []) {
   out = (out + src.slice(pos)).replace(/\s+/g, ' ').replace(/^[\s,.;:—–-]+|[\s,;:—–-]+$/g, '').replace(/\s+([,.;:!?])/g, '$1').trim();
   if (!out) return none;
   const res = { text: out, found: taken.map(([from, to]) => ({ label: src.slice(from, to).trim(), from, to })) };
-  if (important) res.important = true;
+  if (priority) res.priority = priority;
   if (list) { res.list = list.id; res.listName = list.name; }
+  if (tags.length) { res.tags = tags.map(t => t.id); res.tagNames = tags.map(t => t.name); }
   if (rep) {
     const base = date || today;
     if (rep.m === 'cal' && rep.u === 'w' && !rep.wd?.length) rep.wd = [weekdayOf(base)];

@@ -2,10 +2,16 @@ import { addDays, COLORS, HHMM, key, monday, parseKey, plural, todayKey, WEEKDAY
 import { mergeById, mergeFields, newId } from './goals.js?v=1.1h';
 import { normRep, repGhosts } from './repeat.js?v=1.1h';
 
-export const TASK_LIM = { text: 200, note: 1000, total: 1000, doneDays: 180, sub: 120, subs: 30, subsTotal: 3000, lists: 12, listName: 24 };
+export const TASK_LIM = { text: 200, note: 1000, total: 1000, doneDays: 180, sub: 120, subs: 30, subsTotal: 3000, lists: 12, listName: 24, tags: 30, tagName: 24, tagsPer: 5, filters: 8, filterName: 24 };
 export const newListId = () => newId('l');
+export const newTagId = () => newId('g');
+export const newFilterId = () => newId('f');
 export const newSubId = () => newId('s');
 export const newTaskId = () => newId('t');
+export const PRIORITY = { 1: 'P1', 2: 'P2', 3: 'P3', 4: 'P4' };
+export const isPriority = v => v === 1 || v === 2 || v === 3;
+export const priorityOf = t => isPriority(t?.priority) ? t.priority : (t?.important === true ? 1 : 4);
+export const priorityLabel = p => PRIORITY[p] || PRIORITY[4];
 export const TASK_REMINDS = [[null, 'Нет'], [0, 'В срок'], [15, 'За 15 мин'], [60, 'За час'], [1440, 'За день']];
 export const REMIND_MAX = 43200;
 export const isRemind = v => Number.isInteger(v) && v >= 0 && v <= REMIND_MAX;
@@ -17,7 +23,7 @@ export function remindLabel(m) {
   if (m % 60 === 0) return `За ${m / 60} ч`;
   return `За ${Math.floor(m / 60)} ч ${m % 60} мин`;
 }
-export const REMIND_WINDOW = 30;
+export const REMIND_WINDOW = 7;
 export const REMINDS_MAX = 5, REMIND_DAYS_MAX = 30;
 const ABS_RE = /^(\d{1,2})@([01]\d|2[0-3]):([0-5]\d)$/;
 export const isAbsRemind = v => typeof v === 'string' && ABS_RE.test(v) && +v.split('@')[0] <= REMIND_DAYS_MAX;
@@ -113,7 +119,10 @@ function normTask(x, ids, today) {
   const subs = normSubs(x.subs);
   if (subs.length) o.subs = subs;
   if (x.private === true) o.private = true;
-  if (x.important === true) o.important = true;
+  const pr = isPriority(x.priority) ? x.priority : (x.important === true ? 1 : null);
+  if (pr) o.priority = pr;
+  const tags = normTaskTagIds(x.tags);
+  if (tags.length) o.tags = tags;
   if (Number.isFinite(x.ord)) o.ord = x.ord;
   if (typeof x.list === 'string' && x.list && x.list.length <= 40) o.list = x.list;
   if (o.done) o.doneAt = isKey(x.doneAt) ? x.doneAt : o.date && o.date < today ? o.date : today;
@@ -156,6 +165,52 @@ export function normTaskLists(list) {
 export const mergeTaskLists = (B = [], L = [], R = []) => mergeById(B || [], L || [], R || [], (b, l, r) => mergeFields(b, l, r, ['updatedAt']));
 export const mergeTasks = (B = [], L = [], R = []) => mergeById(B || [], L || [], R || [], (b, l, r) => mergeFields(b, l, r, ['updatedAt']));
 
+export function normTaskTagIds(list) {
+  const seen = new Set(), out = [];
+  for (const id of Array.isArray(list) ? list : []) {
+    if (typeof id !== 'string' || !id || id.length > 40 || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= TASK_LIM.tagsPer) break;
+  }
+  return out;
+}
+export function normTaskTags(list) {
+  const ids = new Set(), out = [];
+  for (const x of Array.isArray(list) ? list : []) {
+    if (!isObj(x) || typeof x.id !== 'string' || !x.id || x.id.length > 40 || ids.has(x.id)) continue;
+    ids.add(x.id);
+    out.push({ id: x.id, name: String(x.name ?? '').trim().slice(0, TASK_LIM.tagName) || 'Метка', color: COLORS.includes(x.color) ? x.color : COLORS[0], updatedAt: num(x.updatedAt) });
+    if (out.length >= TASK_LIM.tags) break;
+  }
+  return out;
+}
+export const mergeTaskTags = (B = [], L = [], R = []) => mergeById(B || [], L || [], R || [], (b, l, r) => mergeFields(b, l, r, ['updatedAt']));
+
+const FILTER_RULES = new Set(['overdue', 'today', 'nodate', 'hasDue', 'p1', 'p2', 'p3', 'rep', 'priv', 'imp']);
+export function normFilterRules(list) {
+  const seen = new Set(), out = [];
+  for (const r of Array.isArray(list) ? list : []) {
+    if (typeof r !== 'string' || !r || seen.has(r)) continue;
+    if (FILTER_RULES.has(r) || /^(list|tag):.{1,40}$/.test(r)) { seen.add(r); out.push(r); }
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+export function normTaskFilters(list) {
+  const ids = new Set(), out = [];
+  for (const x of Array.isArray(list) ? list : []) {
+    if (!isObj(x) || typeof x.id !== 'string' || !x.id || x.id.length > 40 || ids.has(x.id)) continue;
+    const rules = normFilterRules(x.rules);
+    if (!rules.length) continue;
+    ids.add(x.id);
+    out.push({ id: x.id, name: String(x.name ?? '').trim().slice(0, TASK_LIM.filterName) || 'Вид', rules, updatedAt: num(x.updatedAt), ...(COLORS.includes(x.color) ? { color: x.color } : {}) });
+    if (out.length >= TASK_LIM.filters) break;
+  }
+  return out;
+}
+export const mergeTaskFilters = (B = [], L = [], R = []) => mergeById(B || [], L || [], R || [], (b, l, r) => mergeFields(b, l, r, ['updatedAt']));
+
 export const effDay = t => t.date || t.due || null;
 export const isOverdue = (t, today = todayKey()) => !t.done && !t.archivedAt && ((!!t.date && t.date < today) || (!!t.due && t.due < today));
 export const overdueDay = (t, today = todayKey()) => t.date && t.date < today ? t.date : t.due;
@@ -171,7 +226,7 @@ export const overdueText = (t, today = todayKey()) => t.date && t.date < today ?
 
 const byTime = (a, b) => a.time && b.time ? (a.time < b.time ? -1 : a.time > b.time ? 1 : 0) : a.time ? -1 : b.time ? 1 : 0;
 export const orderOf = t => Number.isFinite(t.ord) ? t.ord : num(t.createdAt);
-export const byDay = (a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || byTime(a, b) || orderOf(a) - orderOf(b);
+export const byDay = (a, b) => priorityOf(a) - priorityOf(b) || byTime(a, b) || orderOf(a) - orderOf(b);
 const byKey = f => (a, b) => { const x = f(a) || '', y = f(b) || ''; return x < y ? -1 : x > y ? 1 : byDay(a, b); };
 const byDate = byKey(effDay);
 
@@ -211,16 +266,62 @@ export function ghostMarks(tasks, from, last, today = todayKey(), max = 60) {
   return out;
 }
 
-export const SMART = [['imp', 'Важные'], ['due', 'Со сроком'], ['rep', 'Повторяющиеся'], ['priv', 'Личные']];
+export const SMART = [['imp', 'Приоритетные'], ['due', 'Со сроком'], ['rep', 'Повторяющиеся'], ['priv', 'Личные']];
 export const SECTIONS = [['someday', 'Когда-нибудь'], ['done', 'Выполненные'], ['arch', 'Архив']];
-export function smartFilter(id, tasks = [], today = todayKey(), { unlocked = false } = {}) {
+export function matchFilterRules(t, rules = [], today = todayKey(), { unlocked = false } = {}) {
+  if (!rules.length) return false;
+  const act = !t.done && !t.archivedAt;
+  for (const r of rules) {
+    if (r === 'overdue') { if (!act || !isOverdue(t, today)) return false; }
+    else if (r === 'today') { if (!act || !(effDay(t) === today || dueSoon(t, today))) return false; }
+    else if (r === 'nodate') { if (!act || t.date || t.due || t.someday) return false; }
+    else if (r === 'hasDue') { if (!act || !t.due) return false; }
+    else if (r === 'p1' || r === 'p2' || r === 'p3') { if (!act || priorityOf(t) !== +r[1]) return false; }
+    else if (r === 'imp') { if (!act || priorityOf(t) > 2) return false; }
+    else if (r === 'rep') { if (!act || !t.rep) return false; }
+    else if (r === 'priv') { if (!unlocked || !act || t.private !== true) return false; }
+    else if (r.startsWith('list:')) { if (!act || t.list !== r.slice(5)) return false; }
+    else if (r.startsWith('tag:')) { if (!act || !(t.tags || []).includes(r.slice(4))) return false; }
+    else return false;
+  }
+  return true;
+}
+export function filterTasks(rules, tasks = [], today = todayKey(), opts = {}) {
+  return tasks.filter(t => matchFilterRules(t, rules, today, opts)).sort(byDate);
+}
+export function smartFilter(id, tasks = [], today = todayKey(), { unlocked = false, filters = [] } = {}) {
   const list = unlocked ? tasks : tasks.filter(t => t.private !== true), act = t => !t.done && !t.archivedAt;
   if (id === 'someday' || id === 'done' || id === 'arch') { const g = taskGroups(list, today); return id === 'arch' ? g.archived : g[id]; }
   if (id === 'due') return list.filter(t => act(t) && t.due).sort(byKey(t => t.due));
-  if (id === 'imp') return list.filter(t => act(t) && t.important).sort(byDate);
+  if (id === 'imp') return list.filter(t => act(t) && priorityOf(t) <= 2).sort(byDate);
+  if (id === 'p1') return list.filter(t => act(t) && priorityOf(t) === 1).sort(byDate);
+  if (id === 'overdue') return list.filter(t => act(t) && isOverdue(t, today)).sort(byKey(t => overdueDay(t, today)));
+  if (id === 'nodate') return list.filter(t => act(t) && !t.date && !t.due && !t.someday).sort(byDay);
   if (id === 'rep') return list.filter(t => act(t) && t.rep).sort(byDate);
   if (id === 'priv') return unlocked ? list.filter(t => act(t) && t.private === true).sort(byDate) : [];
+  if (typeof id === 'string' && id.startsWith('f:')) {
+    const f = filters.find(x => x.id === id.slice(2));
+    return f ? filterTasks(f.rules, list, today, { unlocked }) : [];
+  }
   return [];
+}
+/** One pass: counts for SMART chips and custom filter views. */
+export function countSmartViews(tasks = [], today = todayKey(), { unlocked = false, filters = [] } = {}) {
+  const list = unlocked ? tasks : tasks.filter(t => t.private !== true);
+  const out = Object.create(null);
+  for (const [id] of SMART) out[id] = 0;
+  for (const f of filters) out['f:' + f.id] = 0;
+  for (const t of list) {
+    if (t.done || t.archivedAt) continue;
+    if (priorityOf(t) <= 2) out.imp++;
+    if (t.due) out.due++;
+    if (t.rep) out.rep++;
+    if (unlocked && t.private === true) out.priv++;
+    for (const f of filters) {
+      if (matchFilterRules(t, f.rules, today, { unlocked })) out['f:' + f.id]++;
+    }
+  }
+  return out;
 }
 
 export function dayMarks(tasks = [], today = todayKey()) {

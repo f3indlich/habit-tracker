@@ -5,7 +5,7 @@ import { render } from './render.js?v=1.1h';
 import { cloud, cloudQueue } from './sync.js?v=1.1h';
 import { visibleHabits } from './privacy.js?v=1.1h';
 import { normGoals } from './goals.js?v=1.1h';
-import { normInboxName, normTaskLists, normTasks } from './tasks.js?v=1.1h';
+import { normInboxName, normTaskFilters, normTaskLists, normTaskTags, normTasks } from './tasks.js?v=1.1h';
 
 export let state;
 onPrefWrite((k, v) => {
@@ -170,11 +170,28 @@ export function normalize(s) {
   if (pname) s.profile = { name: pname }; else delete s.profile;
   s.goals = normGoals(s.goals, seen);
   s.taskLists = normTaskLists(s.taskLists);
+  s.taskTags = normTaskTags(s.taskTags);
+  s.taskFilters = normTaskFilters(s.taskFilters);
   const inbox = normInboxName(s.inboxName);
   if (inbox) s.inboxName = inbox; else delete s.inboxName;
   s.tasks = normTasks(s.tasks);
   const listIds = new Set(s.taskLists.map(l => l.id));
-  for (const t of s.tasks) if (t.list && !listIds.has(t.list)) delete t.list;
+  const tagIds = new Set(s.taskTags.map(l => l.id));
+  for (const t of s.tasks) {
+    if (t.list && !listIds.has(t.list)) delete t.list;
+    if (t.tags) {
+      t.tags = t.tags.filter(id => tagIds.has(id));
+      if (!t.tags.length) delete t.tags;
+    }
+  }
+  for (const f of s.taskFilters) {
+    f.rules = f.rules.filter(r => {
+      if (r.startsWith('list:')) return listIds.has(r.slice(5));
+      if (r.startsWith('tag:')) return tagIds.has(r.slice(4));
+      return true;
+    });
+  }
+  s.taskFilters = s.taskFilters.filter(f => f.rules.length);
   const sm = normSmart(s.smart);
   if (sm) s.smart = sm; else delete s.smart;
   const gr = normGoalRemind(s.goalRemind);

@@ -122,11 +122,6 @@
     <div class="empty-tpl" id="emptyTpl"></div>
   </div>
 
-  <div class="coach" id="coachCard" hidden>
-    <p id="coachText"></p>
-    <button type="button" class="ghost icon-btn" id="coachHide" aria-label="Скрыть до завтра" title="Скрыть до завтра"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-
   <div class="goal-strip" id="goalStrip" hidden>
     <button type="button" class="gs-open" id="gsOpen"><svg class="ic" viewBox="0 0 24 24"><path d="M5.5 21V4.5M5.5 4.5h11.5l-2.5 4.25 2.5 4.25H5.5"/></svg><span id="gsText"></span></button>
     <button type="button" class="ghost icon-btn gs-x" id="gsHide" aria-label="Скрыть до завтра" title="Скрыть до завтра"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -1028,6 +1023,11 @@
     </div>
     <div id="tsResults" hidden></div>
     <div id="tListView">
+      <div class="t-quick" id="tQuickWrap">
+        <input type="text" id="tQuick" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Новая задача… завтра 10:00 p1 %метка" aria-label="Быстро добавить задачу">
+        <button type="button" class="ghost icon-btn" id="tQuickMore" aria-label="Открыть полную форму" title="Полная форма"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <div class="t-qchip" id="tQuickParse" role="status" hidden><span id="tQuickParseText"></span></div>
+      </div>
       <div id="tItems"></div>
     </div>
     <div id="tMonthView" hidden>
@@ -1085,7 +1085,8 @@
         <p class="field-hint" id="tfDueHint"></p>
       </div>
       <div class="tf-grp">
-        <div class="tf-row t-imp-row" id="tfImpRow"><span class="tf-ic"><span class="t-imp-ic" aria-hidden="true">!</span></span><span class="tf-lbl" id="tfImpLbl">Важная</span><button type="button" class="switch" id="tfImp" role="switch" aria-checked="false" aria-labelledby="tfImpLbl"><span></span></button></div>
+        <div class="tf-row t-pri-row" id="tfPriRow"><span class="tf-ic"><span class="t-imp-ic" aria-hidden="true">!</span></span><span class="tf-lbl" id="tfPriLbl">Приоритет</span><div class="mini-seg" id="tfPri" role="radiogroup" aria-labelledby="tfPriLbl"><button type="button" role="radio" data-p="1" aria-checked="false">P1</button><button type="button" role="radio" data-p="2" aria-checked="false">P2</button><button type="button" role="radio" data-p="3" aria-checked="false">P3</button><button type="button" role="radio" data-p="4" aria-checked="true">P4</button></div></div>
+        <div class="tf-row t-tags-row" id="tfTagsRow"><span class="tf-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12V5.5A1.5 1.5 0 0 1 5.5 4H12l8 8-6.5 6.5zM8.2 8.2h.01"/></svg></span><span class="tf-lbl">Метки</span><div class="t-tagchips" id="tfTags" role="group" aria-label="Метки задачи"></div><button type="button" class="ghost icon-btn" id="tfTagAdd" aria-label="Новая метка"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
         <label class="tf-row t-list-row" id="tfListRow" for="tfList" hidden><span class="tf-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><span class="tf-lbl">Список</span><select id="tfList"></select></label>
         <div class="tf-slot" id="tfPrivSlot"></div>
       </div>
@@ -1147,6 +1148,31 @@
   </div>
 </div>
 
+
+<div class="overlay" id="tViewsOv" hidden>
+  <div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="tvwTitle">
+    <div class="sheet-head"><h2 id="tvwTitle">Виды</h2><button class="ghost icon-btn" data-close title="Закрыть" aria-label="Закрыть"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="field-hint">Встроенные и свои фильтры. Удержание своего вида — изменить.</p>
+    <div class="t-views" id="tViewsList" role="list"></div>
+    <button type="button" class="primary" id="tViewsAdd">Новый вид</button>
+  </div>
+</div>
+
+<div class="overlay" id="tFilterOv" hidden>
+  <div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="tffTitle">
+    <div class="sheet-head">
+      <h2 id="tffTitle">Новый вид</h2>
+      <button class="ghost icon-btn" data-close title="Закрыть" aria-label="Закрыть"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" class="ghost icon-btn sheet-ok" id="tffOk" aria-label="Сохранить вид"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    </div>
+    <form class="form" id="tffForm" novalidate>
+      <label class="field"><span>Название</span><input type="text" id="tffName" maxlength="24" enterkeyhint="done" autocomplete="off" placeholder="Например: Срочное"></label>
+      <h3 class="sec-h">Условия (все сразу)</h3>
+      <div class="t-ffrules" id="tffRules" role="group" aria-label="Условия фильтра"></div>
+      <div class="tle-del" id="tffDelWrap" hidden><button type="button" class="tle-del-btn" id="tffDel">Удалить вид</button></div>
+    </form>
+  </div>
+</div>
 
 <div class="overlay" id="tListsOv" hidden>
   <div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="tlTitle">

@@ -29,6 +29,7 @@ import * as goalsUi from './js/goalsui.js?v=1.1h';
 import * as tasksMod from './js/tasks.js?v=1.1h';
 import * as tasksUi from './js/tasksui.js?v=1.1h';
 import * as taskParse from './js/taskparse.js?v=1.1h';
+import * as taskMeta from './js/taskmeta.js?v=1.1h';
 import * as repeatMod from './js/repeat.js?v=1.1h';
 import * as wheelMod from './js/wheel.js?v=1.1h';
 import * as tabsMod from './js/tabs.js?v=1.1h';
@@ -46,7 +47,7 @@ if (framedByOther(window)) {
 }
 
 if (TEST_MODE) {
-  for (const m of [core, icons, storage, ui, renderMod, formMod, historyMod, settings, sync, pushMod, summaryMod, tipsMod, guideMod, privacyMod, lockMod, planMod, goalsMod, goalsUi, tasksMod, tasksUi, taskParse, repeatMod, wheelMod, tabsMod]) {
+  for (const m of [core, icons, storage, ui, renderMod, formMod, historyMod, settings, sync, pushMod, summaryMod, tipsMod, guideMod, privacyMod, lockMod, planMod, goalsMod, goalsUi, tasksMod, tasksUi, taskParse, taskMeta, repeatMod, wheelMod, tabsMod]) {
     for (const k of Object.keys(m)) {
       const set = typeof m[k] !== 'function' && m['set' + k[0].toUpperCase() + k.slice(1)];
       try { Object.defineProperty(window, k, { configurable: true, get: () => m[k], set: set || undefined }); } catch {}

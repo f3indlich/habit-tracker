@@ -195,7 +195,7 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   ok('selection buttons stay put as the count changes', Math.abs($('tSelAll').getBoundingClientRect().left - sa) < 1 && Math.abs($('tSelDone').getBoundingClientRect().left - sd) < 1 && Math.abs($('tWeek').getBoundingClientRect().top - wTop) < 1);
   ok('selection title fits', $('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, [$('tTitle').textContent, $('tTitle').scrollWidth, $('tTitle').clientWidth]);
   $('tSelDone').click(); await frame();
-  ok('no separate quick add field below the list', !$('tQuick'));
+  ok('quick add field sits above the list', !!$('tQuick') && !$('tQuickWrap').hidden);
   const firstDay = () => $('tWeek').querySelector('[data-wk]').dataset.wk;
   const still = () => until(() => !$('tWkTrack').getAnimations().length).then(frame);
   $('tWkToday').click(); await still();
@@ -218,7 +218,8 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   $('tWkToday').click(); await still();
   ok('week header names the month and the week', /^.+· \d+ неделя$/.test($('tWkMonth').textContent.trim()), $('tWkMonth').textContent);
   $('tMoreBtn').click();
-  ok('more menu lists sections, then actions', [...[...document.querySelectorAll('.menu')].at(-1).querySelectorAll('button .lbl')].map(x => x.textContent).join() === 'Когда-нибудь,Выполненные,Архив,Выбрать задачи,Месяц целиком,Создать список', [...[...document.querySelectorAll('.menu')].at(-1).querySelectorAll('button .lbl')].map(x => x.textContent));
+  const moreLbls = [...[...document.querySelectorAll('.menu')].at(-1).querySelectorAll('button .lbl')].map(x => x.textContent);
+  ok('more menu lists sections, then actions', moreLbls.slice(0, 6).join() === 'Когда-нибудь,Выполненные,Архив,Выбрать задачи,Месяц целиком,Создать список' && moreLbls.includes('Виды…') && !moreLbls.includes('Новый вид…'), moreLbls);
   const pd = el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   pd($('tMoreBtn')); $('tMoreBtn').click();
   ok('second tap on the more button closes the menu', ![...document.querySelectorAll('.menu')].some(m => m.style.pointerEvents !== 'none'));

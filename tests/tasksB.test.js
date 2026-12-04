@@ -43,12 +43,12 @@ const visible = el => !!el && !el.hidden && getComputedStyle(el).display !== 'no
   state.taskLists = [{ id: 'home', name: 'Дом', color: '#22c55e' }];
   openTaskForm(null, T); await until(() => $('tFormOv')._shown);
   ft('купить молоко #дом завтра вечером срочно');
-  ok('chip names list, time and importance', $('tfParseText').textContent === 'Завтра, 19:00 · напоминание в срок · Список: Дом · Важная', $('tfParseText').textContent);
+  ok('chip names list, time and priority', $('tfParseText').textContent === 'Завтра, 19:00 · напоминание в срок · Список: Дом · P1', $('tfParseText').textContent);
   $('tfParseOk').click();
   ok('apply puts the task into the list', $('tfList').value === 'home' && $('tfText').value === 'купить молоко');
   $('tForm').requestSubmit(); await until(() => $('tFormOv').hidden);
   const lt = state.tasks.at(-1);
-  ok('list, time and importance are saved', lt.list === 'home' && lt.date === shift(1) && lt.time === '19:00' && lt.important === true, lt);
+  ok('list, time and priority are saved', lt.list === 'home' && lt.date === shift(1) && lt.time === '19:00' && lt.priority === 1 && !('important' in lt), lt);
   openTaskForm(null, T); await until(() => $('tFormOv')._shown);
   $('tFormOv')._guard = null; closeOverlay($('tFormOv')); await until(() => $('tFormOv').hidden);
   show({ habits: [], log: {} });
