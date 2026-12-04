@@ -80,6 +80,9 @@ const C = (n, u, x = {}) => ({ m: 'cal', n, u, ...x }), F = (n, u) => ({ m: 'aft
   ok('past the end date the repeat finishes normally', findTask('u').done && findTask('u').doneAt === T && !!findTask('u').rep);
   toggleTask(findTask('u'));
   ok('finished repeat can be returned', !findTask('u').done);
+  show({ habits: [], log: {}, tasks: [A('k', { date: T, rep: C(1, 'w', { until: shift(3) }) })] });
+  const skipPast = skipRepeat(findTask('k'));
+  ok('skip past the end date is refused', !skipPast && findTask('k').date === T && $('toastText').textContent.includes('повторов нет'));
   show({ habits: [], log: {}, tasks: [A('o', { date: shift(-3), rep: C(2, 'd'), doneCount: 1 })] });
   toggleTask(findTask('o'));
   ok('overdue repeat jumps after today, no catching up', findTask('o').date > T && findTask('o').doneCount === 2);

@@ -7,7 +7,7 @@ import { hist, renderHistory, setHist } from './history.js?v=1.1i';
 import { pushDisable, pushRefresh, renderPush } from './push.js?v=1.1i';
 import { lockNow } from './lock.js?v=1.1i';
 import { mergeGoals as mergeGoalList } from './goals.js?v=1.1i';
-import { mergeTaskFilters, mergeTaskLists, mergeTaskTags, mergeTasks } from './tasks.js?v=1.1i';
+import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.1i';
 
 let prefsApplier = null;
 export const onPrefsApplied = fn => { prefsApplier = fn; };
@@ -34,7 +34,7 @@ export const delFailText = () => 'Не удалось удалить аккау�
 export const emailMatches = (input, email) => { const a = String(input ?? '').trim().toLowerCase(); return !!a && a === String(email ?? '').trim().toLowerCase(); };
 export const isAccountGone = e => !!e && (e.code === 'user_not_found' || String(e.code) === '23503' || /User from sub claim in JWT does not exist/i.test(e.message || ''));
 
-export const emptyState = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], taskTags: [], taskFilters: [], prefs: {} });
+export const emptyState = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], taskFilters: [], prefs: {} });
 export const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
 export const same = (a, b) => canon(a) === canon(b);
 export function loadBase() {
@@ -94,7 +94,6 @@ export function mergeStates(base, local, remote) {
     goals: mergeGoalList(base.goals, local.goals, remote.goals),
     tasks: mergeTasks(base.tasks, local.tasks, remote.tasks),
     taskLists: mergeTaskLists(base.taskLists, local.taskLists, remote.taskLists),
-    taskTags: mergeTaskTags(base.taskTags, local.taskTags, remote.taskTags),
     taskFilters: mergeTaskFilters(base.taskFilters, local.taskFilters, remote.taskFilters),
     inboxName: same(local.inboxName, base.inboxName) ? remote.inboxName : local.inboxName,
     prefs: (() => {
@@ -112,7 +111,6 @@ export const keepTasksFromOldApp = (raw, remote, local) => ({
   ...remote,
   ...(Array.isArray(raw?.tasks) ? {} : { tasks: local.tasks || [] }),
   ...(Array.isArray(raw?.taskLists) ? {} : { taskLists: local.taskLists || [] }),
-  ...(Array.isArray(raw?.taskTags) ? {} : { taskTags: local.taskTags || [] }),
   ...(Array.isArray(raw?.taskFilters) ? {} : { taskFilters: local.taskFilters || [] }),
 });
 
@@ -163,23 +161,25 @@ export async function cloudPush() {
   cloud.pushing = true;
   setSync('syncing');
   try {
+    let done = false;
     for (let attempt = 0; attempt < 4; attempt++) {
       const base = loadBase(), uid = cloud.session.user.id;
-      if (base.version != null && same(state, base.data)) break;
+      if (base.version != null && same(state, base.data)) { done = true; break; }
       const payload = JSON.parse(JSON.stringify(state));
       if (base.version == null) {
         const { error, status } = await cloud.sb.from('habit_data').insert({ user_id: uid, data: payload, version: 1 });
-        if (!error) { saveBase(1, payload); break; }
+        if (!error) { saveBase(1, payload); done = true; break; }
         if (error.code !== '23505') throw Object.assign(error, { status });
       } else {
         const { data, error, status } = await cloud.sb.from('habit_data')
           .update({ data: payload, version: base.version + 1, updated_at: new Date().toISOString() })
           .eq('user_id', uid).eq('version', base.version).select('version');
         if (error) throw Object.assign(error, { status });
-        if (data?.length) { saveBase(base.version + 1, payload); break; }
+        if (data?.length) { saveBase(base.version + 1, payload); done = true; break; }
       }
-      if (!(await cloudPull())) break;
+      if (!(await cloudPull())) { done = true; break; }
     }
+    if (!done) throw new Error('sync conflict');
     setSync('ok');
   } catch (e) {
     clearTimeout(cloud.timer);
@@ -205,7 +205,10 @@ export async function cloudCheck() {
     if (error) throw error;
     const base = loadBase();
     if (row?.version === base.version && same(state, base.data)) return;
-  } catch (e) { if (isAccountGone(e)) return accountGone(); }
+  } catch (e) {
+    if (isAccountGone(e)) return accountGone();
+    console.warn('cloud check failed', e);
+  }
   cloudSync();
 }
 

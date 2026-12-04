@@ -8,8 +8,8 @@ import { pushState } from './push.js?v=1.1i';
 import { parseQuick } from './taskparse.js?v=1.1i';
 import { firstOn, nextOccurrence, normRep, REP_MAX, REP_UNITS, repLabel, WD_SHORT } from './repeat.js?v=1.1i';
 import { isPrivate, LONG_MS, LONG_SLOP, shownTasks, unlocked } from './privacy.js?v=1.1i';
-import { absRemind, moveLabel, nextWeekend, SOMEDAY, daysBetween, dayLong, dayMarks, dayShort, ghostMarks, INBOX, normInboxName, SECTIONS, SMART, smartFilter, countSmartViews, effDay, dayTasks, doneHeading, DUE_REMIND_HOUR, DUE_REMINDS, dueLabel, dueWhen, overdueDay, isOverdue, isRemind, monthEnd, overdueText, newFilterId, newListId, newTagId, newSubId, newTaskId, normReminds, normSubs, orderOf, nextMonday, pendingToday, priorityOf, priorityLabel, remDay, REMIND_DAYS_MAX, remindAt, remindOffset, remindsOf, remindState, remindText, REMINDS_MAX, TASK_LIM, TASK_REMINDS, subStats, taskGroups, taskWhen, tomorrowOf } from './tasks.js?v=1.1i';
-import { FF_RULES, FILTER_RULES_MAX, priMark, tagLimitHint, tagNamesOf, toggleFilterRule } from './taskmeta.js?v=1.1i';
+import { absRemind, moveLabel, nextWeekend, SOMEDAY, daysBetween, dayLong, dayMarks, dayShort, ghostMarks, INBOX, normFilterRules, normInboxName, SECTIONS, SMART, smartFilter, countSmartViews, effDay, dayTasks, doneHeading, DUE_REMIND_HOUR, DUE_REMINDS, dueLabel, dueWhen, overdueDay, isOverdue, isRemind, monthEnd, overdueText, newFilterId, newListId, newSubId, newTaskId, normReminds, normSubs, orderOf, nextMonday, pendingToday, remDay, REMIND_DAYS_MAX, remindAt, remindOffset, remindsOf, remindState, remindText, REMINDS_MAX, TASK_LIM, TASK_REMINDS, subStats, taskGroups, taskWhen, tomorrowOf } from './tasks.js?v=1.1i';
+import { FF_RULES, FILTER_RULES_MAX, toggleFilterRule } from './taskmeta.js?v=1.1i';
 import { makeWheel } from './wheel.js?v=1.1i';
 
 export const TASKS_DAY_STORE = NS + '-tasks-day', TASKS_DOTS_STORE = NS + '-tasks-dots', TASKS_LIMIT_STORE = NS + '-tasks-limit', TASKS_FOLD_STORE = NS + '-tasks-fold', TASKS_POS_STORE = NS + '-tasks-pos', TASKS_LIST_STORE = NS + '-tasks-list';
@@ -33,6 +33,7 @@ const monthOf = k => { const d = parseKey(k); return new Date(d.getFullYear(), d
 
 const IC_DOWN = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 export const tv = { sel: null, lateOpen: false, wday: null, wkOff: 0, tab: 'list', day: todayKey(), month: monthOf(todayKey()), dayOpen: null, shown: {}, subOpen: new Set(), smart: null, smartShown: 20 };
+const isSection = id => SECTIONS.some(x => x[0] === id);
 const tff = { id: null, rules: [] };
 export const doneDelay = { ms: 600 };
 const pendingDone = new Map();
@@ -51,9 +52,6 @@ export function touchTasks() {
   paintTaskMarks();
 }
 
-let rowTagMap = new Map();
-const beginRows = () => { rowTagMap = new Map(tagsOf().map(x => [x.id, x])); };
-
 function metaHTML(t, mode, today) {
   const parts = [];
   if (t.archivedAt) {
@@ -69,8 +67,6 @@ function metaHTML(t, mode, today) {
   else if (t.time && !t.done && mode !== 'none-notime') parts.push(`<span>${t.time}</span>`);
   if (!t.done && t.due && mode !== 'dueday' && !(late && t.due < today)) { const d = dueLabel(t, today); parts.push(`<span class="t-due${d.tone ? ' ' + d.tone : ''}">${IC_FLAG}${esc(d.text)}</span>`); }
   if (t.rep && !t.done) parts.push(`<span class="t-rep">${IC_REP}<span>${esc(repLabel(t.rep))}</span></span>`);
-  const tags = tagNamesOf(t, rowTagMap);
-  if (tags.length && !t.done) parts.push(`<span class="t-tags">${tags.map(x => `<i class="t-ldot" style="--c:${esc(x.color)}"></i>${esc(x.name)}`).join(' · ')}</span>`);
   return parts.length ? `<span class="t-meta">${parts.join('')}</span>` : '';
 }
 
@@ -99,13 +95,12 @@ function rowHTML(t, mode, today) {
   const acts = taskActs(t), sel = tv.sel && mode !== 'day', on = sel && tv.sel.has(t.id), pend = pendingDone.has(t.id);
   const box = sel ? `<button type="button" class="t-box t-selbox" role="checkbox" aria-checked="${on}" aria-label="Выбрать: ${esc(t.text)}">${IC_CHECK}</button>`
     : `<button type="button" class="t-box" role="checkbox" aria-checked="${t.done || pend}" aria-label="${esc(t.text)}">${IC_CHECK}</button>`;
-  const mark = !t.done ? priMark(t, priorityOf, priorityLabel) : { html: '' };
   return `<div class="t-row${t.done ? ' done' : ''}${pend ? ' t-pend' : ''}${sel ? ' t-sel' : ''}${on ? ' on' : ''}" data-id="${esc(t.id)}" style="--sw:${swipeW(acts.length)}px">
     <div class="t-acts">${actsHTML(acts)}</div>
 
     <div class="t-fg">
       ${box}
-      <button type="button" class="t-main"><span class="t-text">${mode === 'agenda' && t.time && !t.done ? `<span class="t-tm">${t.time}</span>` : ''}${mark.html}${isPrivate(t) ? `<span class="t-lock" role="img" aria-label="Личная">${IC.lock}</span>` : ''}${esc(t.text)}</span>${meta}${ind}</button>${subsHTML(t, mode)}
+      <button type="button" class="t-main"><span class="t-text">${mode === 'agenda' && t.time && !t.done ? `<span class="t-tm">${t.time}</span>` : ''}${isPrivate(t) ? `<span class="t-lock" role="img" aria-label="Личная">${IC.lock}</span>` : ''}${esc(t.text)}</span>${meta}${ind}</button>${subsHTML(t, mode)}
     </div>
   </div>${subListHTML(t, mode)}`;
 }
@@ -151,7 +146,7 @@ function agendaHTML(g, today) {
   return out.join('');
 }
 function oneDayHTML(all, k, today) {
-  const list = k === today ? taskGroups(all, today).today : k < today ? dayTasks(all, k, today) : all.filter(t => !t.done && !t.archivedAt && effDay(t) === k).sort((a, b) => (a.time || '99') < (b.time || '99') ? -1 : 1);
+  const list = dayTasks(all, k, today);
   const [a, b] = dayHead(k, today), open = list.filter(t => !t.done).length;
   const add = `<button type="button" class="t-addrow" data-act="add" data-k="${k}">${IC.plus}<span>Добавить на этот день</span></button>`;
   const body = list.length ? `<div class="card t-list">${list.map(t => agendaRow(t, today)).join('')}${add}</div>` : `<div class="card t-dayempty"><p>На этот день задач нет</p>${add}</div>`;
@@ -288,7 +283,7 @@ function emptyHTML() {
 }
 
 function renderList() {
-  beginRows();
+  closeRow();
   const today = todayKey(), all = screenTasks(), g = taskGroups(all, today);
   paintListChips();
   $('tWeek').innerHTML = weekHTML(all, today);
@@ -326,7 +321,7 @@ export function monthMarks(tasks, today = todayKey(), month = null) {
   return marks;
 }
 function renderMonth() {
-  beginRows();
+  closeRow();
   const today = todayKey(), all = screenTasks(), list = dayTasks(all, tv.day, today);
   paintListChips();
   $('tCal').innerHTML = calHTML(tv.month, tv.day, monthMarks(all, today, tv.month), today, true);
@@ -341,7 +336,8 @@ export function renderTasks() {
   const sm = okSmart(tv.smart) ? tv.smart : (tv.smart = null);
   $('tTabs').hidden = !!sm;
   $('tWeekRow').hidden = $('tWkHead').hidden = !!sm || tv.tab !== 'list';
-  $('tsFilters').hidden = $('tSearch').hidden && !sm;
+  const filterView = !!sm && !isSection(sm);
+  $('tsFilters').hidden = $('tSearch').hidden && !filterView;
   $('tLists').hidden = !$('tSearch').hidden || !!sm;
   if ($('tQuick')) $('tQuick').disabled = !!tv.sel;
   if (!$('tsFilters').hidden || $('tViewsOv')._shown) {
@@ -472,7 +468,10 @@ function undoRepeat(t, was) {
 export function skipRepeat(t, today = todayKey()) {
   if (!t?.rep) return null;
   const next = nextOccurrence(t.rep, t.date || today, today);
-  if (!next) return null;
+  if (!next || (t.rep.until && next > t.rep.until)) {
+    toast('Дальше по расписанию повторов нет');
+    return null;
+  }
   const was = { date: t.date, due: t.due, subs: t.subs?.map(s => ({ ...s })), doneCount: t.doneCount, lastDone: t.lastDone, archivedAt: t.archivedAt };
   shiftTask(t, next);
   touchTasks();
@@ -728,7 +727,6 @@ function bindList(box) {
 function foldDay() {
   const box = $('dayTasks'), folding = !dayFolded();
   flipAfter(box, () => { setPref(TASKS_FOLD_STORE, folding ? '1' : '0'); renderDayTasks(); });
-  if (!folding && !reducedMotion) box.querySelectorAll('.t-row, .t-more, .t-addrow').forEach(el => el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' }));
 }
 
 function listAct(el) {
@@ -904,8 +902,8 @@ $('tSelBar').onclick = async e => {
   }
 };
 
-const tf = { id: null, date: null, someday: false, time: null, reminds: [], base: '', arch: false, closed: false, touched: false, parsed: null, subs: [], priv: false, priority: 4, tags: [], due: null, dueRemind: null, rep: null, skip: false };
-const tfSnap = () => JSON.stringify([$('tfText').value, $('tfNote').value, tf.date, tf.someday, tf.time, tf.reminds, tf.subs.filter(s => s.text.trim()).map(s => [s.text.trim(), s.done]), tf.priv, tf.priority, tf.tags, $('tfList').value, tf.due, tf.dueRemind, tf.rep]);
+const tf = { id: null, date: null, someday: false, time: null, reminds: [], base: '', arch: false, closed: false, touched: false, parsed: null, subs: [], priv: false, due: null, dueRemind: null, rep: null, skip: false };
+const tfSnap = () => JSON.stringify([$('tfText').value, $('tfNote').value, tf.date, tf.someday, tf.time, tf.reminds, tf.subs.filter(s => s.text.trim()).map(s => [s.text.trim(), s.done]), tf.priv, $('tfList').value, tf.due, tf.dueRemind, tf.rep]);
 export function taskRemindHint(st = pushState()) {
   if (st === 'on' || st === 'off') return '';
   if (st === 'ios') return 'Напоминание придёт только в приложении, установленном на экран «Домой».';
@@ -966,10 +964,6 @@ export function openTaskForm(t = null, date = null) {
   tf.touched = false;
   tf.subs = (t?.subs || []).map(s => ({ ...s }));
   tf.priv = isPrivate(t);
-  tf.priority = priorityOf(t || {});
-  tf.tags = [...(t?.tags || [])];
-  paintPriority();
-  paintTagSelect();
   paintListSelect(t ? t.list || '' : findList(curList()) ? curList() : '');
   syncTaskPriv();
   paintSubs();
@@ -1002,7 +996,7 @@ $('tfText').addEventListener('keydown', e => {
 });
 function paintTfParse() {
   fitTitle();
-  const r = !tf.id && !tf.touched && $('tfText').value.trim() ? parseQuick($('tfText').value, new Date(), listsOf(), tagsOf()) : null;
+  const r = !tf.id && !tf.touched && $('tfText').value.trim() ? parseQuick($('tfText').value, new Date(), listsOf()) : null;
   tf.parsed = r && r.found.length ? r : null;
   $('tfParse').hidden = !tf.parsed;
   $('tfParseText').textContent = tf.parsed ? quickLabel(tf.parsed) : '';
@@ -1019,8 +1013,6 @@ $('tfParseOk').onclick = () => {
   if (r.due) tf.due = r.due;
   if (r.rep) tf.rep = r.rep;
   if (r.time) { tf.time = r.time; if (!tf.reminds.length) tf.reminds = [0]; }
-  if (r.priority) { tf.priority = r.priority; paintPriority(); }
-  if (r.tags?.length) { tf.tags = [...new Set([...(tf.tags || []), ...r.tags])].slice(0, TASK_LIM.tagsPer); paintTagSelect(); }
   if (r.list && findList(r.list)) paintListSelect(r.list);
   tf.touched = true;
   paintTfDate();
@@ -1223,10 +1215,6 @@ $('tForm').onsubmit = e => {
   const subs = subsToSave(target);
   if (subs.length) target.subs = subs; else delete target.subs;
   if (unlocked) { if (tf.priv) target.private = true; else delete target.private; }
-  if (tf.priority && tf.priority < 4) target.priority = tf.priority; else delete target.priority;
-  delete target.important;
-  const tagIds = (tf.tags || []).filter(id => findTag(id)).slice(0, TASK_LIM.tagsPer);
-  if (tagIds.length) target.tags = tagIds; else delete target.tags;
   const lid = $('tfList').value;
   if (lid && findList(lid)) target.list = lid; else delete target.list;
   if (tf.date) target.date = tf.date; else delete target.date;
@@ -1253,8 +1241,6 @@ export function quickLabel(r, today = todayKey()) {
   if (r?.rep) parts.push(`Повтор: ${repLabel(r.rep).toLowerCase()}`);
   if (r?.someday) parts.push('Когда-нибудь');
   if (r?.listName) parts.push(`Список: ${r.listName}`);
-  if (r?.priority) parts.push(priorityLabel(r.priority));
-  if (r?.tagNames?.length) parts.push(r.tagNames.map(n => '%' + n).join(' '));
   return parts.join(' · ');
 }
 export function parseLines(text) {
@@ -1388,10 +1374,8 @@ export function tasksLocked() {
 }
 
 export const listsOf = (s = state) => s.taskLists || (s.taskLists = []);
-export const tagsOf = (s = state) => s.taskTags || (s.taskTags = []);
 export const filtersOf = (s = state) => s.taskFilters || (s.taskFilters = []);
 export const findList = id => listsOf().find(l => l.id === id);
-export const findTag = id => tagsOf().find(l => l.id === id);
 export const findFilter = id => filtersOf().find(l => l.id === id);
 export function curList() {
   const v = getPref(TASKS_LIST_STORE, 'all');
@@ -1419,7 +1403,6 @@ function fadeTabs() {
   box.classList.toggle('fade', box.scrollLeft + box.clientWidth < box.scrollWidth - 2);
 }
 $('tLists').addEventListener('scroll', fadeTabs, { passive: true });
-const isSection = id => SECTIONS.some(x => x[0] === id);
 $('tLists').onclick = e => {
   if (e.target.closest('[data-sec]')) return setSmart(null);
   const b = e.target.closest('[data-l]');
@@ -1559,23 +1542,21 @@ $('tlItems').addEventListener('click', e => {
   });
 }
 
-const tle = { id: null, color: COLORS[0], kind: 'list' };
+const tle = { id: null, color: COLORS[0] };
 $('tleColors').innerHTML = COLORS.map((c, i) => `<button type="button" role="radio" class="tle-c" data-c="${c}" style="--c:${c}" aria-label="${COLOR_NAMES[i] || c}" aria-checked="false"></button>`).join('');
 function paintListEditor() {
   const name = $('tleName').value;
-  const tag = tle.kind === 'tag';
-  const lim = tag ? TASK_LIM.tagName : TASK_LIM.listName;
+  const lim = TASK_LIM.listName;
   $('tlePv').style.setProperty('--c', tle.color || 'var(--muted)');
   $('tleCount').textContent = `${[...name].length} / ${lim}`;
   $('tleOk').disabled = !name.trim();
-  $('tleOk').setAttribute('aria-label', tag ? 'Сохранить метку' : 'Сохранить список');
+  $('tleOk').setAttribute('aria-label', 'Сохранить список');
   $('tleName').maxLength = lim;
-  $('tleName').setAttribute('aria-label', tag ? 'Название метки' : 'Название списка');
-  $('tleDel').textContent = tag ? 'Удалить метку' : 'Удалить список';
+  $('tleName').setAttribute('aria-label', 'Название списка');
+  $('tleDel').textContent = 'Удалить список';
   for (const b of $('tleColors').children) { const on = b.dataset.c === tle.color; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
 }
 export function openListEditor(id = null) {
-  tle.kind = 'list';
   const inbox = id === 'inbox', l = id && !inbox ? findList(id) : null;
   $('tleColorsLbl').hidden = $('tleColors').hidden = inbox;
   $('tleName').placeholder = 'Название списка';
@@ -1607,28 +1588,6 @@ export function openListEditor(id = null) {
   openOverlay($('tListOv'));
   if (!l) $('tleName').focus();
 }
-export function openTagEditor(id = null) {
-  tle.kind = 'tag';
-  const t = id ? findTag(id) : null;
-  if (!t && tagsOf().length >= TASK_LIM.tags) { toast(`Можно завести до ${TASK_LIM.tags} меток`); return; }
-  const used = new Set(tagsOf().map(x => x.color));
-  tle.id = t ? t.id : null;
-  tle.color = t ? t.color : COLORS.find(c => !used.has(c)) || COLORS[0];
-  $('tleColorsLbl').hidden = $('tleColors').hidden = false;
-  $('tleTitle').textContent = t ? 'Метка' : 'Новая метка';
-  $('tleName').value = t ? t.name : '';
-  $('tleName').placeholder = 'Название метки';
-  $('tleHint').hidden = false;
-  $('tleHint').textContent = tagLimitHint() + ' В быстром вводе: %имя.';
-  $('tleDelWrap').hidden = !t;
-  if (t) {
-    const n = tasksOf().filter(x => (x.tags || []).includes(t.id)).length;
-    $('tleDelNote').textContent = n ? `Метка снимется с ${n} ${plural(n, 'задача', 'задачи', 'задач')}` : 'Метка нигде не используется';
-  }
-  paintListEditor();
-  openOverlay($('tListOv'));
-  if (!t) $('tleName').focus({ preventScroll: true });
-}
 $('tleName').addEventListener('input', paintListEditor);
 $('tleColors').addEventListener('click', e => {
   const b = e.target.closest('[data-c]');
@@ -1647,24 +1606,6 @@ $('tleColors').addEventListener('keydown', e => {
 });
 $('tleForm').addEventListener('submit', e => {
   e.preventDefault();
-  if (tle.kind === 'tag') {
-    const name = $('tleName').value.trim().slice(0, TASK_LIM.tagName);
-    if (!name) return;
-    if (tagNameTaken(name, tle.id)) return toast('Такая метка уже есть');
-    const cur = tle.id && findTag(tle.id);
-    if (cur) {
-      cur.name = name; cur.color = tle.color; cur.updatedAt = Date.now();
-      save();
-    } else {
-      const t = addTag(name, tle.color);
-      if (!t) return;
-      if ((tf.tags || []).length < TASK_LIM.tagsPer) tf.tags = [...(tf.tags || []), t.id];
-    }
-    paintTagSelect();
-    renderTasks();
-    closeOverlay($('tListOv'));
-    return;
-  }
   const name = $('tleName').value.trim().slice(0, TASK_LIM.listName);
   if (!name) return;
   if (tle.id === 'inbox') {
@@ -1687,10 +1628,6 @@ $('tleForm').addEventListener('submit', e => {
   paintListsSheet();
 });
 $('tleDel').onclick = async () => {
-  if (tle.kind === 'tag') {
-    if (await deleteTag(tle.id)) { paintTagSelect(); closeOverlay($('tListOv')); }
-    return;
-  }
   if (await deleteList(tle.id)) closeOverlay($('tListOv'));
 };
 function listMenu(b) {
@@ -1731,7 +1668,7 @@ function listMenu(b) {
 }
 
 const ORDER_MS = 500;
-export const canOrder = t => !!t && !t.done && !t.archivedAt && !t.time && priorityOf(t) >= 4;
+export const canOrder = t => !!t && !t.done && !t.archivedAt && !t.time;
 function orderPeers(row) {
   const t = findTask(row.dataset.id);
   return [...row.parentElement.querySelectorAll(':scope > .t-row')].filter(r => { const x = findTask(r.dataset.id); return canOrder(x) && (x.date || '') === (t.date || ''); });
@@ -1848,100 +1785,6 @@ $('tsResults').addEventListener('click', e => {
   if (t && (!isPrivate(t) || unlocked)) openTaskForm(t);
 });
 
-function paintPriority() {
-  const p = tf.priority && tf.priority < 4 ? tf.priority : 4;
-  tf.priority = p;
-  for (const b of $('tfPri').querySelectorAll('[data-p]')) b.setAttribute('aria-checked', +b.dataset.p === p);
-}
-$('tfPri').onclick = e => {
-  const b = e.target.closest('[data-p]');
-  if (!b) return;
-  tf.priority = +b.dataset.p;
-  paintPriority();
-};
-function paintTagSelect() {
-  const box = $('tfTags'), tags = tagsOf(), sel = new Set(tf.tags || []);
-  box.innerHTML = tags.map(t => `<button type="button" class="t-chip t-tagchip" data-tag="${esc(t.id)}" aria-pressed="${sel.has(t.id)}"><i class="t-ldot" style="--c:${esc(t.color)}"></i><span>${esc(t.name)}</span></button>`).join('');
-  $('tfTagAdd').hidden = tags.length >= TASK_LIM.tags;
-}
-$('tfTags').onclick = e => {
-  const b = e.target.closest('[data-tag]');
-  if (!b) return;
-  const id = b.dataset.tag, set = new Set(tf.tags || []);
-  if (set.has(id)) set.delete(id); else if (set.size < TASK_LIM.tagsPer) set.add(id); else return toast(`До ${TASK_LIM.tagsPer} меток на задачу`);
-  tf.tags = [...set];
-  paintTagSelect();
-};
-function tagMenu(b) {
-  const id = b?.dataset.tag;
-  if (!id || !findTag(id)) return;
-  openMenu(b, [
-    { icon: IC.edit, label: 'Изменить метку', run: () => openTagEditor(id) },
-    '-',
-    { icon: IC.trash, label: 'Удалить метку', danger: true, run: async () => { if (await deleteTag(id)) paintTagSelect(); } },
-  ]);
-}
-{
-  const box = $('tfTags');
-  let lp = null, fired = false;
-  const cancel = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
-  const chip = t => t.closest?.('.t-tagchip[data-tag]');
-  box.addEventListener('pointerdown', e => {
-    const b = chip(e.target);
-    fired = false;
-    if (!b || e.button !== 0) return;
-    cancel();
-    lp = { id: e.pointerId, x: e.clientX, y: e.clientY, b };
-    lp.t = setTimeout(() => { const c = lp.b; lp = null; fired = true; navigator.vibrate?.(15); tagMenu(c); }, LONG_MS);
-  });
-  box.addEventListener('pointermove', e => { if (lp && e.pointerId === lp.id && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > LONG_SLOP) cancel(); });
-  for (const t of ['pointerup', 'pointercancel', 'scroll']) box.addEventListener(t, cancel);
-  box.addEventListener('contextmenu', e => {
-    const b = chip(e.target);
-    if (!b) return;
-    e.preventDefault();
-    if (fired) return;
-    cancel();
-    fired = true;
-    tagMenu(b);
-  });
-  box.addEventListener('click', e => { if (fired) { fired = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-}
-$('tfTagAdd').onclick = () => openTagEditor();
-const tagKey = s => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[\s_-]+/g, '');
-export const tagNameTaken = (name, exceptId = null) => {
-  const k = tagKey(name);
-  return !!k && tagsOf().some(t => t.id !== exceptId && tagKey(t.name) === k);
-};
-export function addTag(name = 'Метка', color) {
-  const tags = tagsOf();
-  if (tags.length >= TASK_LIM.tags) { toast(`Можно завести до ${TASK_LIM.tags} меток`); return null; }
-  const nm = name.trim().slice(0, TASK_LIM.tagName) || 'Метка';
-  if (tagNameTaken(nm)) { toast('Такая метка уже есть'); return null; }
-  const used = new Set(tags.map(l => l.color)), t = { id: newTagId(), name: nm, color: COLORS.includes(color) ? color : COLORS.find(c => !used.has(c)) || COLORS[0], updatedAt: Date.now() };
-  tags.push(t);
-  save();
-  return t;
-}
-export async function deleteTag(id) {
-  const t = findTag(id);
-  if (!t) return false;
-  const n = tasksOf().filter(x => (x.tags || []).includes(id)).length;
-  if (!await askConfirm('Удалить метку?', n ? `Метка «${t.name}» снимется с ${n} ${plural(n, 'задача', 'задачи', 'задач')}.` : `Метка «${t.name}» нигде не используется.`, 'Удалить')) return false;
-  const now = Date.now();
-  for (const x of tasksOf()) {
-    if (!(x.tags || []).includes(id)) continue;
-    x.tags = x.tags.filter(g => g !== id);
-    if (!x.tags.length) delete x.tags;
-    x.updatedAt = now;
-  }
-  tagsOf().splice(tagsOf().indexOf(t), 1);
-  scrubFilterRule('tag:', id);
-  if ((tf.tags || []).includes(id)) tf.tags = tf.tags.filter(g => g !== id);
-  save();
-  renderTasks();
-  return true;
-}
 export async function deleteFilter(id) {
   const f = findFilter(id);
   if (!f) return false;
@@ -2159,7 +2002,7 @@ function smartDayOf(id, t, today) {
   return effDay(t);
 }
 function renderSmart() {
-  beginRows();
+  closeRow();
   const today = todayKey(), id = tv.smart, list = smartList(id), sec = isSection(id);
   paintListChips();
   if (!list.length) { $('tItems').innerHTML = `<p class="t-snone">${sec ? 'Здесь пока пусто' : 'Таких задач нет'}</p>`; return; }
@@ -2177,11 +2020,13 @@ function renderSmart() {
 
 export function doneTaskFromPush(id) {
   const t = findTask(id);
-  if (t && !t.done) toggleTask(t);
+  if (!t) return toast('Задача не найдена');
+  if (t.done) return toast('Задача уже выполнена');
+  if (isPrivate(t) && !unlocked) return toast('Откройте личное, чтобы отметить задачу');
+  toggleTask(t);
 }
 
 export function renderDayTasks() {
-  beginRows();
   const today = todayKey(), k = key(viewDate), box = $('dayTasks');
   syncSettings();
   const left = pendingToday(visTasks(), today), badge = $('tasksBadge');
@@ -2230,7 +2075,7 @@ $('tLimitSeg').onclick = e => {
 };
 
 function paintQuickParse() {
-  const el = $('tQuick'), r = el.value.trim() ? parseQuick(el.value, new Date(), listsOf(), tagsOf()) : null;
+  const el = $('tQuick'), r = el.value.trim() ? parseQuick(el.value, new Date(), listsOf()) : null;
   const ok = r && r.found.length;
   $('tQuickParse').hidden = !ok;
   $('tQuickParseText').textContent = ok ? quickLabel(r) : '';
@@ -2239,14 +2084,12 @@ function paintQuickParse() {
 function submitQuick() {
   const el = $('tQuick'), raw = el.value.trim();
   if (!raw) return;
-  const r = parseQuick(raw, new Date(), listsOf(), tagsOf());
+  const r = parseQuick(raw, new Date(), listsOf());
   const text = (r.found.length ? r.text : raw).trim();
   if (!text) return;
   const extra = {};
   if (r.found.length) {
-    if (r.priority) extra.priority = r.priority;
     if (r.list && findList(r.list)) extra.list = r.list;
-    if (r.tags?.length) extra.tags = r.tags.slice(0, TASK_LIM.tagsPer);
     if (r.due) extra.due = r.due;
     if (r.someday) extra.someday = true;
     if (r.rep) extra.rep = r.rep;
@@ -2254,7 +2097,7 @@ function submitQuick() {
   }
   let date = r.date || null;
   if (extra.someday) date = null;
-  else if (!date && tv.wday && tv.tab === 'list' && !tv.smart) date = tv.wday;
+  else if (!date && tv.wday && tv.tab === 'list' && !tv.smart) date = aheadDay(tv.wday);
   if (curList() !== 'all' && curList() !== 'inbox' && !extra.list && findList(curList())) extra.list = curList();
   const t = addTask(text, date, '', extra);
   if (!t) return;
@@ -2264,6 +2107,8 @@ function submitQuick() {
   renderTasks();
   toast('Задача добавлена');
 }
+/** Past day strip → today; future → that day (same as FAB). */
+const aheadDay = k => { const today = todayKey(); return k && k > today ? k : today; };
 $('tQuick').addEventListener('input', paintQuickParse);
 $('tQuick').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitQuick(); }
@@ -2271,7 +2116,7 @@ $('tQuick').addEventListener('keydown', e => {
 });
 $('tQuickMore').onclick = () => {
   const v = $('tQuick').value.trim();
-  openTaskForm(null, tv.wday && tv.tab === 'list' ? tv.wday : null);
+  openTaskForm(null, tv.wday && tv.tab === 'list' && !tv.smart ? aheadDay(tv.wday) : null);
   if (v) { $('tfText').value = v; paintTfParse(); }
 };
 document.addEventListener('keydown', e => {
@@ -2284,18 +2129,13 @@ document.addEventListener('keydown', e => {
   $('tQuick').focus({ preventScroll: true });
 });
 
-const aliveFilterRules = (rules = []) => rules.filter(r => {
-  if (r.startsWith('list:')) return !!findList(r.slice(5));
-  if (r.startsWith('tag:')) return !!findTag(r.slice(4));
-  return true;
-});
+const aliveFilterRules = (rules = []) => normFilterRules(rules).filter(r => !r.startsWith('list:') || !!findList(r.slice(5)));
 function paintFilterEditor() {
   tff.rules = aliveFilterRules(tff.rules);
-  const lists = listsOf(), tags = tagsOf();
+  const lists = listsOf();
   const rules = [
     ...FF_RULES.filter(([id]) => id !== 'priv' || unlocked),
     ...lists.map(l => ['list:' + l.id, 'Список: ' + l.name]),
-    ...tags.map(t => ['tag:' + t.id, 'Метка: ' + t.name]),
   ];
   $('tffRules').innerHTML = rules.map(([id, name]) => `<button type="button" class="t-chip" data-r="${esc(id)}" aria-pressed="${tff.rules.includes(id)}"><span>${esc(name)}</span></button>`).join('');
   $('tffOk').disabled = !$('tffName').value.trim() || !tff.rules.length;

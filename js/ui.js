@@ -89,7 +89,7 @@ const picked = box => box.querySelector(':scope > [aria-pressed=true], :scope > 
 export function slidePick(box, from) {
   const el = picked(box);
   const done = () => { getComputedStyle(box).opacity; box.classList.remove('seg-moving'); };
-  if (!el || !box.isConnected || reducedMotion) return done();
+  if (!el || !box?.isConnected || reducedMotion || !from) return done();
   const to = el.getBoundingClientRect(), b = box.getBoundingClientRect();
   if (!to.width || (Math.abs(to.left - from.left) < 1 && Math.abs(to.top - from.top) < 1)) return done();
   box.classList.add('seg-moving');
@@ -101,12 +101,17 @@ export function slidePick(box, from) {
   box.querySelectorAll(':scope > .seg-ghost').forEach(x => x.remove());
   box.prepend(g);
   el.classList.add('seg-under');
+  let finished = false;
+  const end = () => {
+    if (finished) return;
+    finished = true;
+    if (g.isConnected) { el.classList.remove('seg-under'); g.remove(); }
+    done();
+  };
   const a = g.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { transform: 'none' }],
     { duration: mv(280, 440), easing: mv('cubic-bezier(.3, .9, .3, 1)', spring()) });
-  a.onfinish = a.oncancel = () => {
-    if (g.isConnected) { el.classList.remove('seg-under'); g.remove(); }
-    if (!box.querySelector(':scope > .seg-ghost')) done();
-  };
+  a.onfinish = a.oncancel = end;
+  setTimeout(end, mv(280, 440) + 80);
 }
 let segTap = null;
 document.addEventListener('click', e => {
@@ -267,6 +272,8 @@ export function closeOverlay(ov) {
     ov._exit = null;
   }
   ov.classList.remove('open');
+  const sheet = ov.querySelector('.sheet');
+  if (sheet) sheet.style.height = '';
   syncRecede();
   syncTabs();
   if (!shownOverlays().length) {

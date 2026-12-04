@@ -5,7 +5,7 @@ import { render } from './render.js?v=1.1i';
 import { cloud, cloudQueue } from './sync.js?v=1.1i';
 import { visibleHabits } from './privacy.js?v=1.1i';
 import { normGoals } from './goals.js?v=1.1i';
-import { normInboxName, normTaskFilters, normTaskLists, normTaskTags, normTasks } from './tasks.js?v=1.1i';
+import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.1i';
 
 export let state;
 onPrefWrite((k, v) => {
@@ -17,9 +17,24 @@ onPrefWrite((k, v) => {
   save();
 });
 export function load() {
-  let s = null;
-  try { s = JSON.parse(localStorage.getItem(STORE)); } catch {}
-  return normalize(s);
+  let s = null, bad = false;
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (raw) s = JSON.parse(raw);
+  } catch { bad = true; }
+  const beforeFilters = Array.isArray(s?.taskFilters) ? s.taskFilters.length : 0;
+  const out = normalize(s);
+  const afterFilters = out.taskFilters?.length || 0;
+  const dropped = beforeFilters > afterFilters;
+  if (bad || dropped) {
+    try { localStorage.setItem(STORE, JSON.stringify(out)); } catch {}
+    if (bad) setTimeout(() => toast('Локальные данные повреждены. Список сброшен — восстановите из облака или импорта'), 0);
+    else {
+      const n = beforeFilters - afterFilters;
+      setTimeout(() => toast(n === 1 ? 'Удалён устаревший вид задач' : `Удалено устаревших видов: ${n}`), 0);
+    }
+  }
+  return out;
 }
 export function normRemind(r, target) {
   if (typeof r === 'string') r = { times: [r] };
@@ -170,26 +185,17 @@ export function normalize(s) {
   if (pname) s.profile = { name: pname }; else delete s.profile;
   s.goals = normGoals(s.goals, seen);
   s.taskLists = normTaskLists(s.taskLists);
-  s.taskTags = normTaskTags(s.taskTags);
+  delete s.taskTags;
   s.taskFilters = normTaskFilters(s.taskFilters);
   const inbox = normInboxName(s.inboxName);
   if (inbox) s.inboxName = inbox; else delete s.inboxName;
   s.tasks = normTasks(s.tasks);
   const listIds = new Set(s.taskLists.map(l => l.id));
-  const tagIds = new Set(s.taskTags.map(l => l.id));
   for (const t of s.tasks) {
     if (t.list && !listIds.has(t.list)) delete t.list;
-    if (t.tags) {
-      t.tags = t.tags.filter(id => tagIds.has(id));
-      if (!t.tags.length) delete t.tags;
-    }
   }
   for (const f of s.taskFilters) {
-    f.rules = f.rules.filter(r => {
-      if (r.startsWith('list:')) return listIds.has(r.slice(5));
-      if (r.startsWith('tag:')) return tagIds.has(r.slice(4));
-      return true;
-    });
+    f.rules = f.rules.filter(r => !r.startsWith('list:') || listIds.has(r.slice(5)));
   }
   s.taskFilters = s.taskFilters.filter(f => f.rules.length);
   const sm = normSmart(s.smart);
@@ -233,7 +239,10 @@ export let saveWarned = false;
 export function save() {
   try { localStorage.setItem(STORE, JSON.stringify(state)); saveWarned = false; }
   catch {
-    if (!saveWarned && !cloud.session) { saveWarned = true; setTimeout(() => toast('Не удалось сохранить: в браузере закончилось место или сохранение запрещено'), 0); }
+    if (!saveWarned) {
+      saveWarned = true;
+      setTimeout(() => toast('Не удалось сохранить: в браузере закончилось место или сохранение запрещено'), 0);
+    }
   }
   cloudQueue();
 }

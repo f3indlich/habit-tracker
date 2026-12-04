@@ -2,7 +2,7 @@
 
 <!-- Gate facts: supersedes informal chat plan for 7 features; linked from tech-docs/README (add row); user: «Полностью и подробно со всех сторон… приступай к полному рабочему процессу» -->
 
-Версия документа: под релиз после 1.1g. Стек без изменений: vanilla ESM, localStorage + optional Supabase JSON, SW, GitHub Pages.
+Версия документа: актуальный пакет (релиз 1.1i и ранее). Стек без изменений: vanilla ESM, localStorage + optional Supabase JSON, SW, GitHub Pages.
 
 ## Вердикт
 
