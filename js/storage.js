@@ -1,11 +1,11 @@
-import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, onPrefWrite, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, SYNC_PREFS, syncPrefId, syncPrefKey, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1j';
-import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.1j';
-import { toast } from './ui.js?v=1.1j';
-import { render } from './render.js?v=1.1j';
-import { cloud, cloudQueue } from './sync.js?v=1.1j';
-import { visibleHabits } from './privacy.js?v=1.1j';
-import { normGoals } from './goals.js?v=1.1j';
-import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.1j';
+import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, onPrefWrite, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, SYNC_PREFS, syncPrefId, syncPrefKey, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1k';
+import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.1k';
+import { toast } from './ui.js?v=1.1k';
+import { render } from './render.js?v=1.1k';
+import { cloud, cloudQueue } from './sync.js?v=1.1k';
+import { visibleHabits } from './privacy.js?v=1.1k';
+import { normGoals } from './goals.js?v=1.1k';
+import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.1k';
 
 export let state;
 onPrefWrite((k, v) => {
