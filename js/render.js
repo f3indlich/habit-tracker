@@ -786,7 +786,6 @@ export function render() {
   renderLegend();
   renderArchive();
   renderGoalStrip();
-  import('./summary.js?v=1.1h').then(m => m.paintCoach?.()).catch(() => {});
   renderDayTasks();
   queueTips();
 }

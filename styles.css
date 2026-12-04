@@ -2441,10 +2441,24 @@ p, .hint, .pop-sec { text-wrap: pretty; }
 .menu-emoji { width: 20px; text-align: center; font-size: 16px; }
 
 
-/* Feature pack: coach, glance, energy CTA */
-.coach { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); }
-.coach p { margin: 0; flex: 1; font-size: 14px; line-height: 1.35; color: var(--text); }
-.coach .icon-btn { flex: none; margin-top: -4px; }
+/* Feature pack: glance, energy CTA */
+.t-quick { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; margin: 0 0 10px; padding: 0 2px; }
+.t-quick input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 10px 12px; font: inherit; }
+.t-quick .t-qchip { grid-column: 1 / -1; margin: 0; }
+.t-pri-row { align-items: center; }
+.t-pri-row .mini-seg { margin-left: auto; }
+:root { --pri-1: #dc2626; --pri-2: #ea580c; --pri-3: #2563eb; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --pri-1: #f87171; --pri-2: #fb923c; --pri-3: #60a5fa; } }
+:root[data-theme=dark] { --pri-1: #f87171; --pri-2: #fb923c; --pri-3: #60a5fa; }
+.t-p1 { color: var(--pri-1); } .t-p2 { color: var(--pri-2); } .t-p3 { color: var(--pri-3); }
+.t-imp.t-p1, .t-imp.t-p2, .t-imp.t-p3 { font-size: 11px; font-weight: 800; margin-right: 6px; letter-spacing: .02em; }
+.t-tags-row { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+.t-tagchips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.t-tagchip { font-size: 12px; }
+.t-meta .t-tags { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.t-meta .t-tags .t-ldot { width: 7px; height: 7px; }
+.t-views { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; min-height: 44px; }
+.t-ffrules { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 12px; }
 body.glance-on .wrap > :not(#glance):not(.top) { display: none !important; }
 body.glance-on .tabbar, body.glance-on .fab, body.glance-on .plus-menu { display: none !important; }
 body.glance-on #glance { display: block; padding: 24px 16px 40px; }

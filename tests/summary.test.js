@@ -106,7 +106,7 @@ ok('tap on day shows tip', $('sDays').querySelector('.tip')?.classList.contains(
 $('sTabs').querySelector('[data-r=month]').click(); await wait(300);
 const mst = periodStats(sofar('month'));
 // 1-е: продукт открывает прошлый месяц (preferPastPeriod) — принимаем и текущий «только начался», и итоги прошлого.
-ok('month tab recalculates', pressed() === 'month' && (/из \d+ отметок/.test($('sSum').textContent) || $('sSum').textContent === 'Месяц только начался'), [$('sSum').textContent, mst.done, mst.total]);
+ok('month tab recalculates', pressed() === 'month' && (/из \d+ отмет(ка|ки|ок)/.test($('sSum').textContent) || $('sSum').textContent === 'Месяц только начался'), [$('sSum').textContent, mst.done, mst.total]);
 ok('month shows a calendar of rings', !!$('sDays').querySelector('.s-cal') && cells().length >= 28 && $('sDays').querySelectorAll('.s-cal > small').length === 7, cells().length);
 // 1-е число: в текущем месяце ещё нет строк привычек — открываем прошлый месяц для проверок списка.
 if (!$('sHabits').querySelector('.hab-row')) { summaryView.anchor = shiftAnchor('month', summaryView.anchor, -1); renderSummary(); await wait(100); }

@@ -7,7 +7,7 @@ import { hist, renderHistory, setHist } from './history.js?v=1.1h';
 import { pushDisable, pushRefresh, renderPush } from './push.js?v=1.1h';
 import { lockNow } from './lock.js?v=1.1h';
 import { mergeGoals as mergeGoalList } from './goals.js?v=1.1h';
-import { mergeTaskLists, mergeTasks } from './tasks.js?v=1.1h';
+import { mergeTaskFilters, mergeTaskLists, mergeTaskTags, mergeTasks } from './tasks.js?v=1.1h';
 
 let prefsApplier = null;
 export const onPrefsApplied = fn => { prefsApplier = fn; };
@@ -34,7 +34,7 @@ export const delFailText = () => 'Не удалось удалить аккау�
 export const emailMatches = (input, email) => { const a = String(input ?? '').trim().toLowerCase(); return !!a && a === String(email ?? '').trim().toLowerCase(); };
 export const isAccountGone = e => !!e && (e.code === 'user_not_found' || String(e.code) === '23503' || /User from sub claim in JWT does not exist/i.test(e.message || ''));
 
-export const emptyState = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], prefs: {} });
+export const emptyState = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], taskTags: [], taskFilters: [], prefs: {} });
 export const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
 export const same = (a, b) => canon(a) === canon(b);
 export function loadBase() {
@@ -94,6 +94,8 @@ export function mergeStates(base, local, remote) {
     goals: mergeGoalList(base.goals, local.goals, remote.goals),
     tasks: mergeTasks(base.tasks, local.tasks, remote.tasks),
     taskLists: mergeTaskLists(base.taskLists, local.taskLists, remote.taskLists),
+    taskTags: mergeTaskTags(base.taskTags, local.taskTags, remote.taskTags),
+    taskFilters: mergeTaskFilters(base.taskFilters, local.taskFilters, remote.taskFilters),
     inboxName: same(local.inboxName, base.inboxName) ? remote.inboxName : local.inboxName,
     prefs: (() => {
       const b = base.prefs || {}, l = local.prefs || {}, r = remote.prefs || {}, out = {};
@@ -106,7 +108,13 @@ export function mergeStates(base, local, remote) {
   };
 }
 
-export const keepTasksFromOldApp = (raw, remote, local) => ({ ...remote, ...(Array.isArray(raw?.tasks) ? {} : { tasks: local.tasks || [] }), ...(Array.isArray(raw?.taskLists) ? {} : { taskLists: local.taskLists || [] }) });
+export const keepTasksFromOldApp = (raw, remote, local) => ({
+  ...remote,
+  ...(Array.isArray(raw?.tasks) ? {} : { tasks: local.tasks || [] }),
+  ...(Array.isArray(raw?.taskLists) ? {} : { taskLists: local.taskLists || [] }),
+  ...(Array.isArray(raw?.taskTags) ? {} : { taskTags: local.taskTags || [] }),
+  ...(Array.isArray(raw?.taskFilters) ? {} : { taskFilters: local.taskFilters || [] }),
+});
 
 export function applyState(next) {
   cloud.applying = true;

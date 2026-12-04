@@ -1,6 +1,6 @@
-import { $, addDays, esc, getPref, key, NS, parseKey, plural, setPref, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1h';
+import { $, addDays, esc, key, parseKey, plural, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1h';
 import { iconHTML } from './icons.js?v=1.1h';
-import { count, counts, habitHeatmap, inLife, isQuant, isStat, state, targetOn } from './storage.js?v=1.1h';
+import { count, counts, inLife, isQuant, isStat, state, targetOn } from './storage.js?v=1.1h';
 import { closeMenu, holdHeight, menuEl, openOverlay, openPopover, periodSlider, toast } from './ui.js?v=1.1h';
 import { queueTips } from './tips.js?v=1.1h';
 import { visibleHabits } from './privacy.js?v=1.1h';
@@ -277,30 +277,6 @@ const ring = $('heroProg').closest('.hero-ring');
 ring.onclick = openSummary;
 ring.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSummary(); } };
 
-
-const COACH_HIDE = NS + '-coach-hide';
-export function paintCoach() {
-  const box = $('coachCard'), txt = $('coachText');
-  if (!box || !txt) return;
-  if (getPref(COACH_HIDE, '') === todayKey()) { box.hidden = true; return; }
-  const ds = rangeDays('week', new Date()).filter(d => key(d) <= todayKey());
-  const cur = periodStats(ds), prev = periodStats(rangeDays('week', shiftAnchor('week', new Date(), -1)));
-  const obs = observations({ streak: streakInfo().cur, cur, prev });
-  let line = obs[0]?.text || '';
-  if (!line) {
-    const hs = visibleHabits(state).filter(h => !h.archived && !isStat(h));
-    let best = null;
-    for (const h of hs) {
-      const hm = habitHeatmap(h, state, key(addDays(new Date(), -90)), todayKey(), 12);
-      if (!hm.empty && hm.peak && (!best || hm.peak.n > best.n)) best = { ...hm.peak, text: hm.peakText, name: h.name };
-    }
-    if (best?.text) line = `«${best.name}»: ${best.text.replace(/^Чаще:\s*/, 'чаще всего ')}`;
-  }
-  if (!line) { box.hidden = true; return; }
-  txt.textContent = line;
-  box.hidden = false;
-}
-$('coachHide')?.addEventListener('click', () => { setPref(COACH_HIDE, todayKey()); paintCoach(); });
 
 export async function exportSummaryPng() {
   if (!summaryView) openSummary();
