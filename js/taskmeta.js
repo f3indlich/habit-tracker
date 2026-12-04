@@ -1,5 +1,5 @@
 /** Helpers for task priority, tags and saved filter views. */
-import { TASK_LIM } from './tasks.js?v=1.1h';
+import { TASK_LIM } from './tasks.js?v=1.1i';
 
 export const FF_RULES = [
   ['overdue', 'Просрочено'], ['today', 'Сегодня'], ['nodate', 'Без даты'], ['hasDue', 'Со сроком'],
