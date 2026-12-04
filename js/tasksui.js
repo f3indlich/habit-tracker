@@ -339,7 +339,6 @@ export function renderTasks() {
   const filterView = !!sm && !isSection(sm);
   $('tsFilters').hidden = $('tSearch').hidden && !filterView;
   $('tLists').hidden = !$('tSearch').hidden || !!sm;
-  if ($('tQuick')) $('tQuick').disabled = !!tv.sel;
   if (!$('tsFilters').hidden || $('tViewsOv')._shown) {
     const counts = countSmartViews(screenTasks(), todayKey(), { unlocked, filters: filtersOf() });
     if (!$('tsFilters').hidden) paintFilters(counts);
@@ -2073,61 +2072,6 @@ $('tLimitSeg').onclick = e => {
   setPref(TASKS_LIMIT_STORE, v);
   render();
 };
-
-function paintQuickParse() {
-  const el = $('tQuick'), r = el.value.trim() ? parseQuick(el.value, new Date(), listsOf()) : null;
-  const ok = r && r.found.length;
-  $('tQuickParse').hidden = !ok;
-  $('tQuickParseText').textContent = ok ? quickLabel(r) : '';
-  return ok ? r : null;
-}
-function submitQuick() {
-  const el = $('tQuick'), raw = el.value.trim();
-  if (!raw) return;
-  const r = parseQuick(raw, new Date(), listsOf());
-  const text = (r.found.length ? r.text : raw).trim();
-  if (!text) return;
-  const extra = {};
-  if (r.found.length) {
-    if (r.list && findList(r.list)) extra.list = r.list;
-    if (r.due) extra.due = r.due;
-    if (r.someday) extra.someday = true;
-    if (r.rep) extra.rep = r.rep;
-    if (r.time) { extra.time = r.time; extra.reminds = [0]; }
-  }
-  let date = r.date || null;
-  if (extra.someday) date = null;
-  else if (!date && tv.wday && tv.tab === 'list' && !tv.smart) date = aheadDay(tv.wday);
-  if (curList() !== 'all' && curList() !== 'inbox' && !extra.list && findList(curList())) extra.list = curList();
-  const t = addTask(text, date, '', extra);
-  if (!t) return;
-  if (extra.rep && !t.date) { t.date = firstOn(extra.rep, todayKey()); touchTasks(); }
-  el.value = '';
-  paintQuickParse();
-  renderTasks();
-  toast('Задача добавлена');
-}
-/** Past day strip → today; future → that day (same as FAB). */
-const aheadDay = k => { const today = todayKey(); return k && k > today ? k : today; };
-$('tQuick').addEventListener('input', paintQuickParse);
-$('tQuick').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitQuick(); }
-  if (e.key === 'Escape') { e.preventDefault(); $('tQuick').value = ''; paintQuickParse(); }
-});
-$('tQuickMore').onclick = () => {
-  const v = $('tQuick').value.trim();
-  openTaskForm(null, tv.wday && tv.tab === 'list' && !tv.smart ? aheadDay(tv.wday) : null);
-  if (v) { $('tfText').value = v; paintTfParse(); }
-};
-document.addEventListener('keydown', e => {
-  if (e.key !== 'q' && e.key !== 'Q' && e.key !== 'й' && e.key !== 'Й') return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (!$('tasksOv')._shown || tv.sel) return;
-  const tag = (e.target?.tagName || '').toLowerCase();
-  if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
-  e.preventDefault();
-  $('tQuick').focus({ preventScroll: true });
-});
 
 const aliveFilterRules = (rules = []) => normFilterRules(rules).filter(r => !r.startsWith('list:') || !!findList(r.slice(5)));
 function paintFilterEditor() {
