@@ -1,12 +1,12 @@
-import { $, addDays, COLORS, esc, getPref, key, NS, plural, setPref, todayKey } from './core.js?v=1.1i';
-import { IC, iconHTML } from './icons.js?v=1.1i';
-import { count, findHabit, isDue, isQuant, isStat, save, state, streak, streakText, targetOn } from './storage.js?v=1.1i';
-import { askConfirm, closeMenu, closeOverlay, openMenu, openOverlay, toast } from './ui.js?v=1.1i';
-import { queueTips } from './tips.js?v=1.1i';
-import { addLongPress, isPrivate, unlocked } from './privacy.js?v=1.1i';
-import { autoHabit, canAuto, dayDiff, dueText, GOAL_LIM, goalColor, goalProgress, goalStatus, habitPace, isActive, leftParts, newId, paceText, progressText, sortActive, sortFinished, statusText, unitOf } from './goals.js?v=1.1i';
-import { openHistory } from './history.js?v=1.1i';
-import { openForm } from './form.js?v=1.1i';
+import { $, addDays, COLORS, esc, getPref, key, NS, plural, setPref, todayKey } from './core.js?v=1.1j';
+import { IC, iconHTML } from './icons.js?v=1.1j';
+import { count, findHabit, isDue, isQuant, isStat, save, state, streak, streakText, targetOn } from './storage.js?v=1.1j';
+import { askConfirm, closeMenu, closeOverlay, openMenu, openOverlay, toast } from './ui.js?v=1.1j';
+import { queueTips } from './tips.js?v=1.1j';
+import { addLongPress, isPrivate, unlocked } from './privacy.js?v=1.1j';
+import { autoHabit, canAuto, dayDiff, dueText, GOAL_LIM, goalColor, goalProgress, goalStatus, habitPace, isActive, leftParts, newId, paceText, progressText, sortActive, sortFinished, statusText, unitOf } from './goals.js?v=1.1j';
+import { openHistory } from './history.js?v=1.1j';
+import { openForm } from './form.js?v=1.1j';
 
 export const gv = { tab: 'active', id: null, hist: false };
 const IC_UP = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';

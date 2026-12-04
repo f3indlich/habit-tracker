@@ -1,13 +1,13 @@
-import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.1i';
-import { findHabit, normalize, save, setState, state, writePrefsToLocal } from './storage.js?v=1.1i';
-import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1i';
-import { render } from './render.js?v=1.1i';
-import { pick } from './form.js?v=1.1i';
-import { hist, renderHistory, setHist } from './history.js?v=1.1i';
-import { pushDisable, pushRefresh, renderPush } from './push.js?v=1.1i';
-import { lockNow } from './lock.js?v=1.1i';
-import { mergeGoals as mergeGoalList } from './goals.js?v=1.1i';
-import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.1i';
+import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.1j';
+import { findHabit, normalize, save, setState, state, writePrefsToLocal } from './storage.js?v=1.1j';
+import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1j';
+import { render } from './render.js?v=1.1j';
+import { pick } from './form.js?v=1.1j';
+import { hist, renderHistory, setHist } from './history.js?v=1.1j';
+import { pushDisable, pushRefresh, renderPush } from './push.js?v=1.1j';
+import { lockNow } from './lock.js?v=1.1j';
+import { mergeGoals as mergeGoalList } from './goals.js?v=1.1j';
+import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.1j';
 
 let prefsApplier = null;
 export const onPrefsApplied = fn => { prefsApplier = fn; };
