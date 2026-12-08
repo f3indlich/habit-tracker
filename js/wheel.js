@@ -1,4 +1,4 @@
-import { esc } from './core.js?v=1.1m';
+import { esc } from './core.js?v=1.1n';
 
 export const WHEEL_ROW = 40, WHEEL_ROWS = 5;
 

@@ -1,8 +1,8 @@
-import { $, EASE, EASE_IN, EASE_STD, esc, isIOS, isStandalone, mv, reducedMotion, RING_C, spring, TEST_MODE, viewportHeight } from './core.js?v=1.1m';
-import { IC } from './icons.js?v=1.1m';
-import { reordering, setReorder } from './render.js?v=1.1m';
-import { setHist } from './history.js?v=1.1m';
-import { hintPull } from './tips.js?v=1.1m';
+import { $, EASE, EASE_IN, EASE_STD, esc, isIOS, isStandalone, mv, reducedMotion, RING_C, spring, TEST_MODE, viewportHeight } from './core.js?v=1.1n';
+import { IC } from './icons.js?v=1.1n';
+import { reordering, setReorder } from './render.js?v=1.1n';
+import { setHist } from './history.js?v=1.1n';
+import { hintPull } from './tips.js?v=1.1n';
 
 export function rollNumber(slot, text, dir, animate) {
   if (slot._val === text) return;
