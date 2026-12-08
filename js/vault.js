@@ -1,4 +1,4 @@
-import { b64, unb64, PIN_ITER, readLock, writeLock } from './privacy.js?v=1.1k';
+import { b64, unb64, PIN_ITER, readLock, writeLock } from './privacy.js?v=1.1l';
 
 export let dek = null;
 export const hasDek = () => !!dek;
