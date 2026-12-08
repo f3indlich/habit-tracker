@@ -8,7 +8,7 @@ import { autoHabit, canAuto, dayDiff, dueText, GOAL_LIM, goalColor, goalProgress
 import { openHistory } from './history.js?v=1.1m';
 import { openForm } from './form.js?v=1.1m';
 
-export const gv = { tab: 'active', id: null, hist: false };
+export const gv = { tab: 'active', id: null, hist: false, stepAdd: false };
 const IC_UP = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 const IC_DOWN = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
 const IC_FLAG = '<svg class="ic" viewBox="0 0 24 24"><path d="M5.5 21V4.5M5.5 4.5h11.5l-2.5 4.25 2.5 4.25H5.5"/></svg>';
@@ -39,11 +39,13 @@ export function openGoal(id) {
   if (!$('goalsOv')._shown) return openGoals(id);
   gv.id = visibleGoal(id) ? id : null;
   gv.hist = false;
+  gv.stepAdd = false;
   renderGoals();
   $('gSheet').scrollTop = 0;
 }
 function backToList() {
   gv.id = null;
+  gv.stepAdd = false;
   pendingLink = null;
   renderGoals();
   $('gSheet').scrollTop = 0;
@@ -153,26 +155,44 @@ function renderGoal(g) {
       ${pace ? `<div class="g-tile"><small>Нужный темп</small><b>${esc(pace)}</b></div>` : ''}
     </div>` : '';
   const auto = autoHabit(g, state);
-  const vol = g.volume && active && !auto ? `<div class="g-volrow">
-      <label for="gVolDone">Сделано</label>
-      <input type="number" id="gVolDone" min="0" step="any" inputmode="decimal" value="${g.volume.done}">
-      <span>из ${g.volume.total}${esc(unitOf(g, state))}</span>
+  const src = g.volume && active
+    ? (auto
+      ? `<p class="g-src">Считается по привычке «${esc(auto.name)}» — в цель идёт всё отмеченное, даже если день не закрыт.</p>`
+      : `<p class="g-src">Прогресс вручную. Привяжите одну привычку или включите счёт по ней ниже.</p>`)
+    : '';
+  const vol = g.volume && active && !auto ? `<div class="g-volcard" role="group" aria-label="Прогресс объёма">
+      <small>Сделано</small>
+      <div class="g-volctl">
+        <button type="button" class="ghost icon-btn" data-act="vol-minus" aria-label="Убавить">${IC_DOWN}</button>
+        <input type="number" id="gVolDone" min="0" step="any" inputmode="decimal" value="${g.volume.done}" aria-label="Сделано">
+        <button type="button" class="ghost icon-btn" data-act="vol-plus" aria-label="Прибавить">${IC_UP}</button>
+      </div>
+      <b>из ${g.volume.total}${esc(unitOf(g, state))}</b>
     </div>` : '';
   const due = `<div class="g-sum">
       <div class="g-due">${IC.cal}<span>до ${esc(dueText(g.due, today))}</span><span class="g-st" data-tone="${STATUS_TONE[st]}">${esc(statusText(g, state, today))}</span></div>
       ${barHTML(p, ' big')}
-      <div class="g-prog">${esc(progressText(g, state, today))}</div>
+      <div class="g-prog" aria-live="polite">${esc(progressText(g, state, today))}</div>
+      ${src}
     </div>`;
+  const offer = g.volume && active && !g.volume.auto && canAuto(g, state) && !g.autoOfferHide
+    ? `<div class="g-hint" role="status"><span>Считать прогресс по привычке «${esc(linkedShown(g)[0]?.name || '')}»? В цель пойдёт всё отмеченное.</span>
+      <div><button type="button" class="primary" data-act="auto-on">Включить</button><button type="button" class="ghost" data-act="auto-hide">Оставить вручную</button></div></div>` : '';
   const hint = allDone ? `<div class="g-hint" role="status"><span>Всё выполнено. Отметить цель выполненной?</span>
       <div><button type="button" class="primary" data-act="done">Отметить</button><button type="button" class="ghost" data-act="nohint">Не сейчас</button></div></div>` : '';
   const late = st === 'overdue' ? `<div class="g-acts g-acts-wide">
       <button type="button" data-act="due">Перенести срок</button>
       <button type="button" data-act="done">Выполнена</button>
       <button type="button" data-act="close">Закрыть без выполнения</button></div>` : '';
+  const stepAdd = active && steps.length < GOAL_LIM.steps
+    ? (gv.stepAdd
+      ? `<form class="g-step-add" id="gStepForm"><input type="text" id="gStepNew" maxlength="${GOAL_LIM.step}" enterkeyhint="done" autocomplete="off" placeholder="Текст шага" aria-label="Новый шаг"><button type="submit" class="ghost icon-btn" aria-label="Добавить шаг">${IC.plus}</button></form>`
+      : `<button type="button" class="link-btn g-step-cta" data-act="step-add">+ Добавить шаг</button>`)
+    : '';
   const stepsSec = `<section class="g-sec">
       <h3>Шаги${steps.length ? ` <span>${steps.filter(x => x.done).length} из ${steps.length}</span>` : ''}</h3>
-      ${steps.length ? `<ul class="g-steps">${steps.map((x, i) => stepHTML(x, i, steps.length, active)).join('')}</ul>` : active ? '' : '<p class="g-muted">Шагов нет</p>'}
-      ${active && steps.length < GOAL_LIM.steps ? `<form class="g-step-add" id="gStepForm"><input type="text" id="gStepNew" maxlength="${GOAL_LIM.step}" enterkeyhint="done" autocomplete="off" placeholder="Добавить шаг" aria-label="Новый шаг"><button type="submit" class="ghost icon-btn" aria-label="Добавить шаг">${IC.plus}</button></form>` : ''}
+      ${steps.length ? `<ul class="g-steps">${steps.map((x, i) => stepHTML(x, i, steps.length, active)).join('')}</ul>` : active ? '<p class="g-muted">Чеклист внутри цели — по желанию, отдельно от привычек.</p>' : '<p class="g-muted">Шагов нет</p>'}
+      ${stepAdd}
     </section>`;
   const note = g.note ? `<section class="g-sec"><h3>Заметка</h3><p class="g-note">${esc(g.note)}</p></section>` : '';
   const habits = habitsHTML(g, today, active);
@@ -181,8 +201,9 @@ function renderGoal(g) {
   const view = $('gGoalView');
   view.style.setProperty('--c', goalColor(g, goalIndex(g)));
   view.dataset.st = st;
-  view.innerHTML = due + late + hint + (active ? '' : statsHTML(g, today)) + tiles + vol + stepsSec + habits + note + hist;
+  view.innerHTML = due + late + offer + hint + (active ? '' : statsHTML(g, today)) + tiles + vol + stepsSec + habits + note + hist;
   for (const li of view.querySelectorAll('.g-step')) addLongPress(li.querySelector('.g-check'), () => stepMenu(g, li.dataset.sid, li.querySelector('.g-smore') || li));
+  if (gv.stepAdd) $('gStepNew')?.focus({ preventScroll: true });
 }
 
 function setVolDone(g, v) {
@@ -205,8 +226,8 @@ $('gGoalView').addEventListener('submit', e => {
   if (g.steps.length >= GOAL_LIM.steps) return toast(`В цели может быть до ${GOAL_LIM.steps} шагов`);
   const now = Date.now();
   g.steps.push({ id: newId('s'), text, done: false, order: g.steps.length, updatedAt: now });
+  gv.stepAdd = true;
   touchGoal(g);
-  $('gStepNew')?.focus({ preventScroll: true });
 });
 $('gGoalView').addEventListener('click', e => {
   const g = visibleGoal(gv.id);
@@ -217,6 +238,11 @@ $('gGoalView').addEventListener('click', e => {
   if (act === 'close') return closeGoal(g);
   if (act === 'reopen') return reopenGoal(g);
   if (act === 'nohint') { g.hinted = true; return touchGoal(g); }
+  if (act === 'auto-on') return setAuto(g, true);
+  if (act === 'auto-hide') { g.autoOfferHide = true; return touchGoal(g); }
+  if (act === 'step-add') { gv.stepAdd = true; return renderGoals(); }
+  if (act === 'vol-minus' && g.volume) return setVolDone(g, (Number(g.volume.done) || 0) - 1);
+  if (act === 'vol-plus' && g.volume) return setVolDone(g, (Number(g.volume.done) || 0) + 1);
   if (act === 'moves') { gv.hist = !gv.hist; return renderGoals(); }
   if (act === 'link') return linkMenu(g, e.target.closest('[data-act]'));
   if (act === 'auto') return setAuto(g, !g.volume?.auto);
@@ -494,7 +520,7 @@ function habitsHTML(g, today, active) {
   const hs = linkedShown(g), free = (g.habitIds || []).filter(findHabit).length < GOAL_LIM.habits;
   if (!hs.length && !active) return '';
   const auto = g.volume && active && canAuto(g, state) && !isPrivateMismatch(g, hs[0]) ? `<div class="g-auto">
-      <span class="g-auto-txt" id="gAutoLbl">Считать «Сделано» по привычке</span>
+      <span class="g-auto-txt" id="gAutoLbl">Считать прогресс по привычке</span>
       <button type="button" class="switch" role="switch" data-act="auto" aria-checked="${!!g.volume.auto}" aria-labelledby="gAutoLbl"><span></span></button>
     </div>` : '';
   const pace = active ? habitPace(g, state, today) : '';
@@ -526,8 +552,18 @@ export function linkHabit(g, id) {
   if (g.habitIds.includes(id)) return true;
   if (g.habitIds.length >= GOAL_LIM.habits) { toast(`К цели можно привязать до ${GOAL_LIM.habits} привычек`); return false; }
   g.habitIds.push(id);
-  if (g.volume?.auto && !canAuto(g, state)) g.volume.auto = false;
+  let toastMsg = '';
+  if (g.volume) {
+    if (canAuto(g, state)) {
+      if (!g.volume.auto) toastMsg = 'Прогресс считается по привычке';
+      g.volume.auto = true;
+      delete g.autoOfferHide;
+    } else if (g.volume.auto) {
+      g.volume.auto = false;
+    }
+  }
   touchGoal(g);
+  if (toastMsg) toast(toastMsg, null, '');
   return true;
 }
 function unlinkHabit(g, id) {
@@ -538,8 +574,14 @@ function unlinkHabit(g, id) {
 function setAuto(g, on) {
   if (!g.volume || (on && !canAuto(g, state))) return;
   g.volume.auto = on;
+  if (on) delete g.autoOfferHide;
+  else g.autoOfferHide = true;
   touchGoal(g);
 }
+window.addEventListener('habit-progress', () => {
+  if ($('goalsOv')?._shown && gv.id) renderGoals();
+  else renderGoalStrip();
+});
 window.addEventListener('habit-added', e => {
   const g = pendingLink && $('goalsOv')._shown ? visibleGoal(pendingLink) : null;
   pendingLink = null;

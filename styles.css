@@ -1476,6 +1476,20 @@ body::before {
 .g-tile { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--r); padding: 12px 14px; min-width: 0; }
 .g-tile small { display: block; font-size: 12.5px; color: var(--muted); }
 .g-tile b { display: block; margin-top: 2px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.g-src { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.g-volcard {
+  display: grid; gap: 8px; margin-bottom: 12px; padding: 12px 14px;
+  background: var(--card); border: 1px solid var(--card-border); border-radius: var(--r);
+}
+.g-volcard small { font-size: 12.5px; color: var(--muted); }
+.g-volctl { display: flex; align-items: center; gap: 8px; }
+.g-volctl .icon-btn { flex: none; width: 44px; height: 44px; color: var(--accent); }
+.g-volctl input[type=number] {
+  flex: 1; min-width: 0; text-align: center; font-size: 22px; font-weight: 700;
+  border: 0; background: var(--track); border-radius: 14px; min-height: 48px;
+}
+.g-volcard b { font-size: 14px; font-weight: 600; color: var(--muted); }
+.g-step-cta { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 14px; }
 .g-volrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 12px; font-size: 14px; color: var(--muted); }
 .g-volrow label { font-weight: 600; color: var(--text); }
 .g-volrow input[type=number] { width: 120px; }

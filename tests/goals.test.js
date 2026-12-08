@@ -145,8 +145,10 @@ $('gForm').requestSubmit(); await wait(500);
 const g = state.goals[0];
 ok('goal created', state.goals.length === 1 && g.title === 'Сдать теорию ПДД' && g.due === fwd(15) && g.start === TD && g.volume.total === 800 && g.volume.unit === 'вопросов');
 ok('goal screen opened after create', !$('gFormOv')._shown && gv.id === g.id && !$('gGoalView').hidden && $('gTitle').textContent === 'Сдать теорию ПДД');
-ok('tiles: days left and pace', $('gGoalView').textContent.includes('15 дней') && $('gGoalView').textContent.includes('Нужный темп') && $('gGoalView').textContent.includes('54 вопросов в день'), $('gGoalView').textContent);
+ok('tiles: days left and pace', $('gGoalView').textContent.includes('15 дней') && $('gGoalView').textContent.includes('Нужный темп') && $('gGoalView').textContent.includes('по 54 в день'), $('gGoalView').textContent);
 
+ok('add step starts as link CTA', !!$('gGoalView').querySelector('[data-act=step-add]') && !$('gStepForm'));
+$('gGoalView').querySelector('[data-act=step-add]').click(); await wait(80);
 const addStep = async t => { $('gStepNew').value = t; $('gStepForm').requestSubmit(); await wait(120); };
 await addStep('Прочитать правила'); await addStep('Решить билеты'); await addStep('Пройти экзамен');
 ok('steps added', g.steps.map(x => x.text).join() === 'Прочитать правила,Решить билеты,Пройти экзамен' && $('gGoalView').querySelectorAll('.g-step').length === 3);
@@ -228,11 +230,11 @@ save(); cards.forEach(e => e.remove()); cards.clear(); render(); await wait(300)
 const pdd = findGoal('pdd');
 ok('auto unavailable without habits', !canAuto(pdd, state));
 linkHabit(pdd, 'q');
-ok('one quantity habit: auto available', canAuto(pdd, state) && pdd.habitIds.join() === 'q');
-pdd.volume.auto = true;
+ok('one quantity habit: auto available and on by default', canAuto(pdd, state) && pdd.volume.auto === true && pdd.habitIds.join() === 'q');
 const fact = planStats(findHabit('q'), state, pdd.start, TD, TD).fact;
 ok('auto volume equals habit count from start', volumeDone(pdd, state, TD) === fact && fact === 14 * 30 + 20, [volumeDone(pdd, state, TD), fact]);
 ok('auto volume unit from habit', progressText(pdd, state, TD) === `${fact} из 800 вопросов`);
+ok('pace text without broken unit', paceText(pdd, state, TD) === `по ${pacePerDay(pdd, state, TD)} в день`, paceText(pdd, state, TD));
 ok('pace hint: daily goal is enough', habitPace(pdd, state, TD) === 'Ваша дневная цель 40 — этого хватает', habitPace(pdd, state, TD));
 findHabit('q').target = 10;
 ok('pace hint: daily goal too small', habitPace(pdd, state, TD) === `При текущей цели 10 в день Вы не успеете: нужно ${pacePerDay(pdd, state, TD)}`, habitPace(pdd, state, TD));
@@ -243,7 +245,13 @@ delete findHabit('q').archived;
 linkHabit(pdd, 'z');
 ok('second habit disables auto', !canAuto(pdd, state) && pdd.volume.auto === false && volumeDone(pdd, state, TD) === 0);
 pdd.habitIds = ['z']; pdd.volume.auto = true;
-ok('boolean habit: auto unavailable', !canAuto(pdd, state) && !autoHabit(pdd, state) && volumeDone(pdd, state, TD) === 0);
+ok('once-a-day habit: auto uses completed days', canAuto(pdd, state) && autoHabit(pdd, state)?.id === 'z' && volumeDone(pdd, state, TD) === planStats(findHabit('z'), state, pdd.start, TD, TD).fact && volumeDone(pdd, state, TD) >= 1, volumeDone(pdd, state, TD));
+{
+  const hq = { id: 'qp', name: 'Билеты', icon: 'book', created: ago(5), target: 30, step: 5, unit: 'билетов' };
+  const gPartial = { id: 'gp', title: 'ПДД', start: ago(2), due: fwd(20), status: 'active', volume: { total: 800, done: 0, unit: 'билетов', auto: true }, habitIds: ['qp'], steps: [] };
+  const s = { habits: [hq], log: { [ago(1)]: { qp: 30 }, [TD]: { qp: 25 } }, skip: {} };
+  ok('partial portions day counts toward goal (25 of 30)', volumeDone(gPartial, s, TD) === 55, volumeDone(gPartial, s, TD));
+}
 pdd.volume.auto = false; pdd.habitIds = ['q'];
 linkHabit(pdd, 'z'); linkHabit(pdd, 'r');
 ok('link limit is 3', !linkHabit(pdd, 'y') && pdd.habitIds.length === 3);
@@ -262,10 +270,13 @@ $('gGoalView').querySelector('.g-hab[data-hid=r] .g-hunlink').click(); await wai
 $('gGoalView').querySelector('.g-hab[data-hid=z] .g-hunlink').click(); await wait(150);
 ok('unlink habits', pdd.habitIds.join() === 'q' && $('gGoalView').querySelectorAll('.g-hab').length === 1);
 const autoSw = $('gGoalView').querySelector('.g-auto .switch');
-ok('auto switch offered for one quantity habit', !!autoSw && autoSw.getAttribute('aria-checked') === 'false');
+ok('auto switch offered after unlink to one habit', !!autoSw && autoSw.getAttribute('aria-checked') === 'false');
+ok('offer to enable auto for existing goal', !!$('gGoalView').querySelector('[data-act=auto-on]'));
 autoSw.click(); await wait(150);
 ok('auto switch turns on', pdd.volume.auto === true && !$('gVolDone') && $('gGoalView').textContent.includes(`${fact} из 800 вопросов`));
+ok('source line explains habit sync', $('gGoalView').textContent.includes('Считается по привычке'));
 ok('pace hint shown on goal', $('gGoalView').textContent.includes('Ваша дневная цель 40 — этого хватает'));
+ok('pace tile uses по N в день', $('gGoalView').textContent.includes(`по ${pacePerDay(pdd, state, TD)} в день`));
 $('gGoalView').querySelector('.g-link').click(); await wait(150);
 const create = menuPick('Создать привычку');
 ok('link menu lists habits and create', !!create && !!menuPick('Йога'));
