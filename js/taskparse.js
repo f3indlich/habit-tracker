@@ -1,5 +1,5 @@
-import { addDays, key, parseKey } from './core.js?v=1.1l';
-import { firstOn, REP_MAX } from './repeat.js?v=1.1l';
+import { addDays, key, parseKey } from './core.js?v=1.1m';
+import { firstOn, REP_MAX } from './repeat.js?v=1.1m';
 
 const WEEK_ACC = ['понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
 const WEEK_GEN = ['понедельника', 'вторника', 'среды', 'четверга', 'пятницы', 'субботы', 'воскресенья'];
