@@ -33,7 +33,7 @@ export function renderSettings() {
   if ($('vaultBtnTitle')) {
     const on = vaultEnabled();
     $('vaultBtnTitle').textContent = on ? 'Шифрование данных' : 'Шифрование данных';
-    $('vaultBtnSub').textContent = on ? 'Включено · управление способами разблокировки' : 'Зашифровать все данные на устройстве и в облаке';
+    $('vaultBtnSub').textContent = on ? 'Включено · на устройстве открыто до «Заблокировать данные»' : 'Зашифровать все данные на устройстве и в облаке';
   }
   renderCatsInfo();
   renderAccount();

@@ -110,11 +110,11 @@ ok('unlocked: private habit shown in private goal', $('gGoalView').textContent.i
 ok('strip still ignores private goal', $('gsText').textContent.includes('Обычная цель'));
 Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
 document.dispatchEvent(new Event('visibilitychange'));
-ok('hidden: locked and private goal closed', !unlocked && gv.id === null && !leaks().length, leaks());
+ok('hidden: private goal stays open', unlocked && gv.id === 'pg');
 delete document.visibilityState;
 await wait(400);
 render(); renderGoals(); await wait(100);
-ok('after hidden and redraw nothing leaks', !leaks().length, leaks());
+ok('after hidden still unlocked', unlocked && !!$('gItems').querySelector('[data-id=pg]'));
 
 unlock(); await wait(300);
 openGoalForm(); await wait(300);

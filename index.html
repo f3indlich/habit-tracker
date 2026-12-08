@@ -419,6 +419,11 @@
           <span class="set-txt"><b>Как пользоваться</b><small>Отметки, жесты, сводка и синхронизация</small></span>
           <svg class="ic set-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
         </button>
+        <button type="button" class="set-row" id="logBtn">
+          <span class="set-ic"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 11h16"/><path d="M8 15h5M8 18h8"/></svg></span>
+          <span class="set-txt"><b>История изменений</b><small>Что нового в версиях</small></span>
+          <svg class="ic set-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
         <div class="set-row static">
           <span class="set-txt"><b id="tipsLbl">Обучающие подсказки</b><small>Всплывающие советы и анимации, которые показывают жесты</small></span>
           <button type="button" class="switch" id="tipsSwitch" role="switch" aria-checked="true" aria-labelledby="tipsLbl"><span></span></button>
@@ -467,6 +472,16 @@
     </div>
     <div id="helpList"></div>
     <p class="help-empty" id="helpEmpty" hidden>Ничего не нашлось. Попробуйте другое слово.</p>
+  </div>
+</div>
+
+<div class="overlay page" id="logOv" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+    <div class="page-head">
+      <button class="ghost icon-btn" data-close title="Назад"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <h2 id="logTitle">История изменений</h2>
+    </div>
+    <div class="log-body" id="logBody"></div>
   </div>
 </div>
 
