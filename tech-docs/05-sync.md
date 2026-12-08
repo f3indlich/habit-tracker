@@ -23,7 +23,7 @@
 | Колонка | Тип | Смысл |
 |---|---|---|
 | `user_id` | uuid, PK, → `auth.users` | Владелец |
-| `data` | jsonb | Всё состояние `state` |
+| `data` | jsonb | Всё состояние `state`, либо sealed-снимок `{ sealed, v, iv, ct }` при включённом vault |
 | `version` | bigint | Номер версии для оптимистичной блокировки |
 | `updated_at` | timestamptz | Время изменения |
 

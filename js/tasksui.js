@@ -173,7 +173,7 @@ function paintWeekHead(today) {
     p.inert = true;
     p.setAttribute('aria-hidden', 'true');
     p.style.left = s * page() + 'px';
-    p.innerHTML = weekHTML(screenTasks(), todayKey(), wk);
+    p.innerHTML = weekHTML(withoutPriv(screenTasks()), todayKey(), wk);
     track.append(p);
     peeks[s] = p;
   };
@@ -278,18 +278,48 @@ function groupHTML(title, list, mode, today, extra = {}) {
   </section>`;
 }
 
+/** Active private tasks for the dedicated section (habits-style). */
+const activePriv = tasks => tasks.filter(t => isPrivate(t) && !t.done && !t.archivedAt);
+const withoutPriv = tasks => unlocked ? tasks.filter(t => !isPrivate(t)) : tasks;
+
+function privSectionHTML(all, today) {
+  if (!unlocked) return '';
+  const list = activePriv(all).slice().sort((a, b) => {
+    const x = effDay(a) || '', y = effDay(b) || '';
+    return x < y ? -1 : x > y ? 1 : orderOf(a) - orderOf(b);
+  });
+  const empty = !list.length;
+  return `<section class="t-group t-priv-sec" data-priv="1">
+    <h3 class="sec-h"><span class="sec-t">${IC.lock}<span>Личные</span></span><span class="cnt">${list.length || ''}</span></h3>
+    ${empty
+      ? `<p class="t-priv-empty">Отметьте задачу как личную в карточке — она будет только здесь, пока личное открыто.</p>`
+      : `<div class="card t-list">${list.map(t => rowHTML(t, 'list', today)).join('')}</div>`}
+  </section>`;
+}
+
 function emptyHTML() {
   return `<div class="empty t-empty"><div class="t-empty-ic">${IC_LIST}</div><b>Здесь будут Ваши дела</b><p>Нажмите «+», запишите первое дело и выберите день, когда им заняться. Оно появится на экране этого дня.</p></div>`;
 }
 
 function renderList() {
   closeRow();
-  const today = todayKey(), all = screenTasks(), g = taskGroups(all, today);
+  const today = todayKey(), all = screenTasks(), main = withoutPriv(all), g = taskGroups(main, today);
   paintListChips();
-  $('tWeek').innerHTML = weekHTML(all, today);
+  $('tWeek').innerHTML = weekHTML(main, today);
   paintWeekHead(today);
-  if (tv.wday) { $('tItems').innerHTML = oneDayHTML(all, tv.wday, today); return; }
-  $('tItems').innerHTML = !all.length ? (curList() === 'all' ? emptyHTML() : '<p class="t-snone">В этом списке пока нет задач</p>') : [
+  const priv = privSectionHTML(all, today);
+  if (tv.wday) {
+    $('tItems').innerHTML = priv + oneDayHTML(main, tv.wday, today);
+    return;
+  }
+  const nothing = !main.length && !activePriv(all).length;
+  if (nothing) {
+    const bare = curList() === 'all' ? emptyHTML() : '<p class="t-snone">В этом списке пока нет задач</p>';
+    // Keep the usual empty state; private tip stays discoverable when unlocked.
+    $('tItems').innerHTML = unlocked ? bare + priv : bare;
+    return;
+  }
+  $('tItems').innerHTML = priv + [
     lateHTML(g.overdue, today),
     agendaHTML(g, today),
     groupHTML('Без даты', g.nodate, 'none', today, { g: 'nodate' }),
@@ -322,11 +352,12 @@ export function monthMarks(tasks, today = todayKey(), month = null) {
 }
 function renderMonth() {
   closeRow();
-  const today = todayKey(), all = screenTasks(), list = dayTasks(all, tv.day, today);
+  const today = todayKey(), all = screenTasks(), main = withoutPriv(all), list = dayTasks(main, tv.day, today);
   paintListChips();
-  $('tCal').innerHTML = calHTML(tv.month, tv.day, monthMarks(all, today, tv.month), today, true);
+  $('tCal').innerHTML = calHTML(tv.month, tv.day, monthMarks(main, today, tv.month), today, true);
   $('tMonthHead').innerHTML = `<span>${esc(tv.day === today ? `Сегодня, ${dayLong(tv.day, today)}` : dayLong(tv.day, today))}</span><span class="cnt">${list.length}</span>`;
-  $('tMonthItems').innerHTML = list.map(t => rowHTML(t, t.due === tv.day && t.date !== tv.day ? 'dueday' : t.date && t.date !== tv.day ? 'list' : 'none', today)).join('');
+  $('tMonthItems').innerHTML = privSectionHTML(all, today)
+    + list.map(t => rowHTML(t, t.due === tv.day && t.date !== tv.day ? 'dueday' : t.date && t.date !== tv.day ? 'list' : 'none', today)).join('');
 }
 
 export function renderTasks() {
@@ -346,8 +377,24 @@ export function renderTasks() {
   }
   $('tListView').hidden = !sm && tv.tab !== 'list';
   $('tMonthView').hidden = !!sm || tv.tab !== 'month';
-  if (sm) renderSmart(); else if (tv.tab === 'list') renderList(); else renderMonth();
+  // Clear inactive panes so locked private HTML never lingers in hidden DOM.
+  if (sm) {
+    $('tItems').innerHTML = '';
+    $('tWeek').innerHTML = '';
+    $('tMonthItems').innerHTML = '';
+    $('tCal').innerHTML = '';
+    renderSmart();
+  } else if (tv.tab === 'list') {
+    $('tMonthItems').innerHTML = '';
+    $('tCal').innerHTML = '';
+    renderList();
+  } else {
+    $('tItems').innerHTML = '';
+    $('tWeek').innerHTML = '';
+    renderMonth();
+  }
   if (!$('tSearch').hidden) renderSearch();
+  else $('tsResults').innerHTML = '';
 }
 
 export function openTasks() {
@@ -575,7 +622,8 @@ export function openMove(list, done = null) {
   pickDate(one ? (one.someday ? SOMEDAY : one.date) : null, v => { moveTasks(list, v); done?.(); }, 'move', { rep: list.some(t => t.rep) });
 }
 export function allToToday() {
-  const today = todayKey(), now = Date.now(), moved = screenTasks().filter(t => isOverdue(t, today)).map(t => [t.id, t.date, t.due]);
+  // Match the late bar: never drag private tasks from a mass «На сегодня».
+  const today = todayKey(), now = Date.now(), moved = withoutPriv(screenTasks()).filter(t => isOverdue(t, today)).map(t => [t.id, t.date, t.due]);
   for (const [id] of moved) {
     const t = findTask(id);
     if (t.date && t.date < today) t.date = today;
@@ -608,7 +656,8 @@ export function restoreTask(t) {
   touchTasks();
 }
 export function archiveOverdue() {
-  const today = todayKey(), now = Date.now(), moved = screenTasks().filter(t => isOverdue(t, today));
+  // Same scope as the late bar / allToToday — private stay in «Личные».
+  const today = todayKey(), now = Date.now(), moved = withoutPriv(screenTasks()).filter(t => isOverdue(t, today));
   for (const t of moved) { t.archivedAt = today; t.updatedAt = now; }
   touchTasks();
   if (moved.length) toast('Просроченные задачи в архиве', () => {
@@ -1370,6 +1419,8 @@ export function tasksLocked() {
     $('tfParse').hidden = true;
   }
   syncTaskPriv();
+  if (tv.smart === 'priv') tv.smart = null;
+  if ($('tasksOv')._shown) renderTasks();
 }
 
 export const listsOf = (s = state) => s.taskLists || (s.taskLists = []);
@@ -1914,7 +1965,8 @@ export function setSmart(id) {
 }
 function filterChipHTML(id, name, n, on, custom = false) {
   const off = !custom && !n && !on;
-  return `<button type="button" class="t-chip t-chip-sec${custom ? ' t-chip-mine' : ''}" data-f="${esc(id)}" aria-pressed="${on}"${off ? ' disabled' : ''}><span>${esc(name)}</span><span class="cnt">${n}</span></button>`;
+  const priv = id === 'priv';
+  return `<button type="button" class="t-chip t-chip-sec${custom ? ' t-chip-mine' : ''}${priv ? ' t-chip-priv' : ''}" data-f="${esc(id)}" aria-pressed="${on}"${off ? ' disabled' : ''}><span>${priv ? IC.lock : ''}${esc(name)}</span><span class="cnt">${n}</span></button>`;
 }
 function filterChipsHTML(counts, { add = false } = {}) {
   const built = SMART.filter(([id]) => id !== 'priv' || unlocked).map(([id, name]) => {

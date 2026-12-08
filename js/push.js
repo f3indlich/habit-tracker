@@ -6,6 +6,7 @@ import { form } from './form.js?v=1.1k';
 import { openSetPage, renderSettings } from './settings.js?v=1.1k';
 import { cloud, cloudCfg, renderAccount } from './sync.js?v=1.1k';
 import { isPrivate, unlocked, visibleHabits } from './privacy.js?v=1.1k';
+import { vaultEnabled } from './vault.js?v=1.1k';
 import { doneTaskFromPush } from './tasksui.js?v=1.1k';
 
 export const push = {
@@ -37,20 +38,24 @@ export const NOTIFY_MODES = {
   show: { label: 'Показывать название привычки', hint: 'Например: «Бег» — пора выполнить, осталось 3 из 5 км' },
   hide: { label: 'Скрывать содержимое', hint: 'Только «Пора отметить привычку», без названий и цифр' },
 };
-export const notifyMode = () => NOTIFY_MODES[getPref(NOTIFY_STORE, 'show')] ? getPref(NOTIFY_STORE, 'show') : 'show';
+export const notifyMode = () => {
+  if (vaultEnabled()) return 'hide';
+  return NOTIFY_MODES[getPref(NOTIFY_STORE, 'show')] ? getPref(NOTIFY_STORE, 'show') : 'show';
+};
 export async function storeNotifyMode(mode) {
   try { await (await caches.open('prefs')).put(new URL(TEST_MODE ? '__prefs/notify-test' : '__prefs/notify', document.baseURI).href, new Response(mode)); } catch {}
 }
 export function renderNotify() {
   const cur = notifyMode();
+  const locked = vaultEnabled();
   $('notifyList').innerHTML = Object.entries(NOTIFY_MODES).map(([id, m]) =>
-    `<button type="button" class="set-row" role="radio" aria-checked="${id === cur}" data-n="${id}">
-      <span class="set-txt"><b>${m.label}</b><small>${m.hint}</small></span><span class="check"></span>
-    </button>`).join('');
+    `<button type="button" class="set-row" role="radio" aria-checked="${id === cur}" data-n="${id}" ${locked && id === 'show' ? 'disabled' : ''}>
+      <span class="set-txt"><b>${m.label}</b><small>${locked && id === 'show' ? 'Недоступно при шифровании данных' : m.hint}</small></span><span class="check"></span>
+    </button>`).join('') + (locked ? '<p class="acct-note">При шифровании сервер не видит привычки, поэтому названия в уведомлениях скрыты.</p>' : '');
 }
 $('notifyList').onclick = e => {
   const b = e.target.closest('[data-n]');
-  if (!b) return;
+  if (!b || b.disabled || vaultEnabled()) return;
   setPref(NOTIFY_STORE, b.dataset.n);
   storeNotifyMode(b.dataset.n);
   renderNotify();

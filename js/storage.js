@@ -6,8 +6,17 @@ import { cloud, cloudQueue } from './sync.js?v=1.1k';
 import { visibleHabits } from './privacy.js?v=1.1k';
 import { normGoals } from './goals.js?v=1.1k';
 import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.1k';
+import { adoptVaultMetaFromSealed, dek, hasDek, isSealed, sealState, unsealState, vaultEnabled } from './vault.js?v=1.1k';
 
 export let state;
+/** Last sealed blob on disk / pending unlock. */
+export let sealedPending = null;
+/** True when vault is on and DEK is not in RAM (cold start or after lock). */
+export let vaultLocked = false;
+export const SAVE_DEBOUNCE_MS = 500;
+const emptyPlain = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], taskFilters: [] });
+let saveTimer = null;
+
 onPrefWrite((k, v) => {
   const id = syncPrefId(k);
   if (!id || !state) return;
@@ -16,23 +25,44 @@ onPrefWrite((k, v) => {
   state.prefs = { ...normPrefs(state.prefs), [id]: String(v) };
   save();
 });
-export function load() {
-  let s = null, bad = false;
+
+export function loadRaw() {
   try {
     const raw = localStorage.getItem(STORE);
-    if (raw) s = JSON.parse(raw);
-  } catch { bad = true; }
+    if (raw) return JSON.parse(raw);
+  } catch {
+    return { __bad: true };
+  }
+  return null;
+}
+
+export function load() {
+  const raw = loadRaw();
+  if (raw?.__bad) {
+    sealedPending = null;
+    vaultLocked = false;
+    const out = normalize(null);
+    try { localStorage.setItem(STORE, JSON.stringify(out)); } catch {}
+    setTimeout(() => toast('Локальные данные повреждены. Список сброшен — восстановите из облака или импорта'), 0);
+    return out;
+  }
+  if (isSealed(raw)) {
+    adoptVaultMetaFromSealed(raw);
+    sealedPending = raw;
+    vaultLocked = true;
+    return normalize(emptyPlain());
+  }
+  sealedPending = null;
+  vaultLocked = false;
+  const s = raw;
   const beforeFilters = Array.isArray(s?.taskFilters) ? s.taskFilters.length : 0;
   const out = normalize(s);
   const afterFilters = out.taskFilters?.length || 0;
   const dropped = beforeFilters > afterFilters;
-  if (bad || dropped) {
+  if (dropped) {
     try { localStorage.setItem(STORE, JSON.stringify(out)); } catch {}
-    if (bad) setTimeout(() => toast('Локальные данные повреждены. Список сброшен — восстановите из облака или импорта'), 0);
-    else {
-      const n = beforeFilters - afterFilters;
-      setTimeout(() => toast(n === 1 ? 'Удалён устаревший вид задач' : `Удалено устаревших видов: ${n}`), 0);
-    }
+    const n = beforeFilters - afterFilters;
+    setTimeout(() => toast(n === 1 ? 'Удалён устаревший вид задач' : `Удалено устаревших видов: ${n}`), 0);
   }
   return out;
 }
@@ -236,15 +266,95 @@ export function normalize(s) {
   return s;
 }
 export let saveWarned = false;
-export function save() {
-  try { localStorage.setItem(STORE, JSON.stringify(state)); saveWarned = false; }
+
+function writePlain(s) {
+  try { localStorage.setItem(STORE, JSON.stringify(s)); saveWarned = false; }
   catch {
     if (!saveWarned) {
       saveWarned = true;
       setTimeout(() => toast('Не удалось сохранить: в браузере закончилось место или сохранение запрещено'), 0);
     }
   }
+}
+
+/** Flush sealed snapshot to disk when vault is on and unlocked. */
+export async function flushVaultSave() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (!vaultEnabled() || !hasDek()) return sealedPending;
+  try {
+    const sealed = await sealState(state, dek);
+    localStorage.setItem(STORE, JSON.stringify(sealed));
+    sealedPending = sealed;
+    saveWarned = false;
+    return sealed;
+  } catch {
+    if (!saveWarned) {
+      saveWarned = true;
+      setTimeout(() => toast('Не удалось сохранить зашифрованные данные'), 0);
+    }
+    return sealedPending;
+  }
+}
+
+export function save() {
+  if (vaultEnabled()) {
+    if (!hasDek()) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { flushVaultSave().then(() => cloudQueue()); }, SAVE_DEBOUNCE_MS);
+    return;
+  }
+  writePlain(state);
   cloudQueue();
+}
+
+/** After DEK is in RAM: decrypt sealedPending into state. */
+export async function openVaultSession() {
+  if (!hasDek()) throw new Error('Сначала разблокируйте хранилище');
+  if (!isSealed(sealedPending)) {
+    // Already plaintext in RAM (e.g. just enabled) — just mark session open.
+    vaultLocked = false;
+    return;
+  }
+  const plain = await unsealState(sealedPending, dek);
+  setState(normalize(plain));
+  vaultLocked = false;
+  writePrefsToLocal(state.prefs);
+}
+
+/** Replace RAM with empty shell after lock (ciphertext stays in sealedPending). */
+export function lockVaultSession() {
+  if (!vaultEnabled()) return;
+  vaultLocked = true;
+  setState(normalize(emptyPlain()));
+}
+
+export async function enableVaultPersist() {
+  if (!hasDek()) throw new Error('Сначала разблокируйте хранилище');
+  vaultLocked = false;
+  await flushVaultSave();
+  cloudQueue();
+}
+
+export function disableVaultPersist() {
+  sealedPending = null;
+  vaultLocked = false;
+  writePlain(state);
+  cloudQueue();
+}
+
+/** Adopt a sealed blob from cloud while vault is locked (no DEK in RAM). */
+export function adoptSealed(raw) {
+  if (!isSealed(raw)) return;
+  adoptVaultMetaFromSealed(raw);
+  sealedPending = raw;
+  vaultLocked = true;
+}
+
+/** Drop in-memory sealed markers (e.g. account switch / wipe). */
+export function clearSealedPending() {
+  sealedPending = null;
+  vaultLocked = false;
 }
 
 export const logVal = (h, d, s = state) => Math.min(MAX_COUNT, Math.max(0, Math.floor(s.log?.[key(d)]?.[h.id] || 0)));

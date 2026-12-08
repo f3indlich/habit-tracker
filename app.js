@@ -1,6 +1,6 @@
 import { $, ensureEmojiFont, esc, framedByOther, getPref, GROUP_STORE, ICON_STORE, setPref, TEST_MODE, THEME_STORE, todayKey, VIEW_STORE } from './js/core.js?v=1.1k';
 import { ICON_STYLES } from './js/icons.js?v=1.1k';
-import { count, isDue, isStat, load, setState, state, targetOn, writePrefsToLocal } from './js/storage.js?v=1.1k';
+import { count, isDue, isStat, load, setState, state, targetOn, vaultLocked, writePrefsToLocal } from './js/storage.js?v=1.1k';
 import { shownOverlays, toast } from './js/ui.js?v=1.1k';
 import { applyCards, applyView, CARDS_STORE, GROUPS, render, setGroupMode, viewDate } from './js/render.js?v=1.1k';
 import { openForm } from './js/form.js?v=1.1k';
@@ -22,6 +22,7 @@ import * as summaryMod from './js/summary.js?v=1.1k';
 import * as tipsMod from './js/tips.js?v=1.1k';
 import * as guideMod from './js/guide.js?v=1.1k';
 import * as privacyMod from './js/privacy.js?v=1.1k';
+import * as vaultMod from './js/vault.js?v=1.1k';
 import * as lockMod from './js/lock.js?v=1.1k';
 import * as planMod from './js/plan.js?v=1.1k';
 import * as goalsMod from './js/goals.js?v=1.1k';
@@ -47,7 +48,7 @@ if (framedByOther(window)) {
 }
 
 if (TEST_MODE) {
-  for (const m of [core, icons, storage, ui, renderMod, formMod, historyMod, settings, sync, pushMod, summaryMod, tipsMod, guideMod, privacyMod, lockMod, planMod, goalsMod, goalsUi, tasksMod, tasksUi, taskParse, taskMeta, repeatMod, wheelMod, tabsMod]) {
+  for (const m of [core, icons, storage, ui, renderMod, formMod, historyMod, settings, sync, pushMod, summaryMod, tipsMod, guideMod, privacyMod, vaultMod, lockMod, planMod, goalsMod, goalsUi, tasksMod, tasksUi, taskParse, taskMeta, repeatMod, wheelMod, tabsMod]) {
     for (const k of Object.keys(m)) {
       const set = typeof m[k] !== 'function' && m['set' + k[0].toUpperCase() + k.slice(1)];
       try { Object.defineProperty(window, k, { configurable: true, get: () => m[k], set: set || undefined }); } catch {}
@@ -67,6 +68,7 @@ document.body.dataset.icons = ICON_STYLES[getPref(ICON_STORE, 'art')] ? getPref(
 setGroupMode(GROUPS[getPref(GROUP_STORE, 'time')] ? getPref(GROUP_STORE, 'time') : 'time');
 render();
 if (!TEST_MODE) requestAnimationFrame(() => ensureEmojiFont());
+if (vaultLocked) lockMod.openLock();
 if (!CSS.supports('color', 'color-mix(in srgb, red 50%, blue)') || !CSS.supports('height', '100dvh')) {
   const bar = document.createElement('div');
   bar.className = 'legacy soft';

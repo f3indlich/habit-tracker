@@ -231,7 +231,8 @@ if (usesHistory(isIOS)) {
     ok('last week summary has real numbers', !$('sBody').hidden && /\d/.test($('sSum').textContent), $('sSum').textContent);
     $('sBack').querySelector('button').click(); await wait(100);
     ok('this week button returns to the current week', $('sLabel').textContent === thisWeek && $('sBack').hidden);
-    $('sPrev').click(); await wait(400);
+    $('sPrev').click();
+    await waitFor(() => $('sLabel').textContent === prevWeek && $('sBack').hidden);
     ok('arrows work as before without the caption', $('sLabel').textContent === prevWeek && $('sBack').hidden);
     closeOverlay($('sumOv')); await wait(400);
 

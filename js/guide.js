@@ -1,5 +1,6 @@
 import { $, addDays, getPref, HERO_C, key, NS, setPref, TEST_MODE, todayKey } from './core.js?v=1.1k';
-import { normalize, save, setState, state } from './storage.js?v=1.1k';
+import { normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1k';
+import { isSealed, vaultEnabled } from './vault.js?v=1.1k';
 import { closeOverlay, openOverlay, toast, trackTouch } from './ui.js?v=1.1k';
 import { buildCard, render, updateCard } from './render.js?v=1.1k';
 import { openForm } from './form.js?v=1.1k';
@@ -117,7 +118,10 @@ trackTouch($('obView'), {
 
 export function maybeOnboard() {
   if (getPref(ONBOARD_STORE, '')) return false;
-  if (state.habits.length || cloud.session) { setPref(ONBOARD_STORE, '1'); return false; }
+  if (state.habits.length || cloud.session || vaultLocked || vaultEnabled() || isSealed(sealedPending)) {
+    setPref(ONBOARD_STORE, '1');
+    return false;
+  }
   if (TEST_MODE || /access_token|refresh_token|error/.test(location.hash) || new URLSearchParams(location.search).has('action')) return false;
   openOnboarding();
   return true;
@@ -191,23 +195,80 @@ export const HELP = [
       'Привычки хранятся на этом устройстве и работают без интернета. Войдите по почте в настройках, без пароля, — и они появятся на всех Ваших устройствах.',
       'Копию всех данных можно сохранить в файл: «Сохранить копию» в настройках.',
     ] },
-    { id: 'private', icon: P.lock, title: 'Личное и PIN', sub: 'Скрытые привычки и задачи', body: [
+    { id: 'private', icon: P.lock, title: 'Личное и шифрование', sub: 'PIN, скрытые записи, шифрование данных', body: [
       'Привычку или задачу можно отметить как личную — тогда она скрыта, пока не введён PIN.',
       'PIN задаётся в настройках. Чтобы быстро открыть замок, удерживайте кнопку шестерёнки на главном экране. Через две минуты бездействия личное снова скрывается.',
+      'Пока личное открыто, на экране «Задачи» сверху появляется секция «Личные». В карточке задачи включите переключатель «Личная» — она будет только там. Есть и вид «Личные» в меню «Виды…».',
+      'В разделе «Данные» можно включить шифрование: тогда весь список хранится зашифрованным на устройстве и в облаке. Сохраните код восстановления — без него доступ не вернуть.',
     ] },
   ] },
   { group: 'Управление', items: [
     { id: 'gestures', icon: P.hand, title: 'Жесты и клавиши', sub: 'Смахивание, удержание, клавиши', html: gestHTML },
+    { id: 'changelog', icon: P.cal, title: 'История изменений', sub: 'Что появилось в версиях', html: () => changelogHTML() },
     { id: 'reset', icon: P.reset, title: 'Показать подсказки заново', act: true },
     { id: 'replay', icon: P.play, title: 'Пройти приветствие ещё раз', act: true },
   ] },
 ];
 
+/** User-facing changelog, newest first. Keep copy plain — no file/tech jargon. */
+export const CHANGELOG = [
+  { ver: '1.1k', title: 'Проще задачи', items: [
+    'С экрана задач убрана лишняя строка быстрого ввода — список стал спокойнее.',
+    'Задачи без приоритетов и меток: меньше полей, проще выбрать, что сделать.',
+  ] },
+  { ver: '1.1h', title: 'Подсказки и удобства', items: [
+    'В первые дни приложение мягко подсказывает, куда нажать.',
+    'Можно сохранить красивую картинку со сводкой.',
+    'Быстрый взгляд на день без полного открытия приложения.',
+    'Оформление и часть настроек лучше переносятся между устройствами.',
+  ] },
+  { ver: '1.1e', title: 'Воздержание', items: [
+    'Новый тип привычки — «Воздержание»: отмечаете срыв, а не выполнение раз.',
+    'Тепловая карта «Когда отмечали» показывает, в какие часы Вы обычно держите ритм.',
+  ] },
+  { ver: '1.1d', title: 'График отметок', items: [
+    'В «Когда отмечали» появился график по часам — видно профиль дня.',
+    'Больше иконок на выбор для привычек.',
+  ] },
+  { ver: '1.1c', title: 'Когда отмечали', items: [
+    'В истории привычки можно посмотреть, в какое время дня Вы чаще всего ставите отметки.',
+  ] },
+  { ver: '1.1a', title: 'Плавнее интерфейс', items: [
+    'Окна и отметки открываются быстрее и ровнее.',
+    'Повседневные анимации стали короче и спокойнее.',
+  ] },
+  { ver: '1.0', title: 'Основа приложения', items: [
+    'Привычки с целью на день, расписанием и напоминаниями.',
+    'Задачи с датами, списками, поиском и напоминаниями.',
+    'Цели со сроками и шагами.',
+    'Сводка, серии и кольцо дня.',
+    'Вход по почте и синхронизация между телефоном и компьютером.',
+    'Личные привычки и задачи под PIN.',
+    'Работает без интернета; можно поставить на экран «Домой».',
+    'Тёмная тема, свои цвета и стили иконок.',
+  ] },
+];
+
+const changelogHTML = () => `<div class="help-log">${CHANGELOG.map((v, i) => `
+  <section class="help-log-ver" style="--i:${i}">
+    <h4><span class="help-log-v">${v.ver}</span>${v.title ? ` · ${v.title}` : ''}</h4>
+    <ul>${v.items.map((t, j) => `<li style="--j:${j}">${t}</li>`).join('')}</ul>
+  </section>`).join('')}</div>`;
+
 const ic = d => `<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
 const CHEV = '<svg class="ic set-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
 export const helpNorm = s => String(s).toLowerCase().replace(/ё/g, 'е').replace(/<[^>]+>/g, ' ');
-const bodyHTML = it => it.html || it.body.map(p => `<p>${p}</p>`).join('');
+const resolveHtml = it => typeof it.html === 'function' ? it.html() : it.html;
+const bodyHTML = it => resolveHtml(it) || it.body.map(p => `<p>${p}</p>`).join('');
 let helpOpen = new Set();
+
+function playChangelog(body) {
+  const log = body?.querySelector('.help-log');
+  if (!log) return;
+  log.classList.remove('play');
+  void log.offsetWidth;
+  log.classList.add('play');
+}
 
 export function renderHelp() {
   const q = helpNorm($('helpQ').value.trim());
@@ -223,6 +284,8 @@ export function renderHelp() {
     }).join('')}</div></section>`;
   }).join('');
   $('helpEmpty').hidden = any;
+  const openLog = $('helpList').querySelector('.help-item[data-id="changelog"].open .help-body');
+  if (openLog) playChangelog(openLog);
 }
 
 export function openHelp() {
@@ -245,7 +308,12 @@ $('helpList').addEventListener('click', e => {
   open ? helpOpen.add(id) : helpOpen.delete(id);
   item.classList.toggle('open', open);
   item.querySelector('.set-row').setAttribute('aria-expanded', open);
-  item.querySelector('.help-body').hidden = !open;
+  const body = item.querySelector('.help-body');
+  body.hidden = !open;
+  if (open && id === 'changelog') {
+    body.innerHTML = changelogHTML();
+    playChangelog(body);
+  }
 });
 $('helpQ').addEventListener('input', renderHelp);
 $('helpBtn').onclick = openHelp;
