@@ -160,10 +160,14 @@ ok('settings have a help group before data', groups.indexOf('Помощь') === 
 $('helpBtn').click(); await wait(500);
 ok('help page opens over settings', $('helpOv')._shown && shownOverlays().pop() === $('helpOv'));
 const rows = () => [...$('helpList').querySelectorAll('.help-item')];
-ok('help has three groups and thirteen rows', $('helpList').querySelectorAll('.set-group').length === 3 && rows().length === 13, rows().length);
+ok('help has three groups and fourteen rows', $('helpList').querySelectorAll('.set-group').length === 3 && rows().length === 14, rows().length);
 ok('articles start closed', rows().filter(r => r.dataset.id).every(r => r.querySelector('.help-body').hidden));
 rows()[0].querySelector('.set-row').click(); await wait(100);
 ok('tap opens an article', !rows()[0].querySelector('.help-body').hidden && rows()[0].querySelector('.set-row').getAttribute('aria-expanded') === 'true');
+const logRow = rows().find(r => r.dataset.id === 'changelog');
+logRow.querySelector('.set-row').click(); await wait(80);
+ok('changelog lists versions from 1.1k to 1.0', /1\.1k/.test(logRow.textContent) && /1\.0/.test(logRow.textContent) && logRow.querySelectorAll('.help-log-ver').length >= 5);
+ok('changelog cascade class plays', logRow.querySelector('.help-log')?.classList.contains('play'));
 const q = $('helpQ');
 q.value = 'пропуск'; q.dispatchEvent(new Event('input')); await wait(50);
 ok('search finds the skip article', rows().some(r => r.dataset.id === 'sched') && rows().length < 10, rows().map(r => r.dataset.id || r.textContent));

@@ -147,6 +147,10 @@ function dueReminders(data, tz, now) {
   return out;
 }
 
+function isSealed(data) {
+  return !!(data && data.sealed === true && data.v === 1 && typeof data.iv === 'string' && typeof data.ct === 'string');
+}
+
 function payloadFor(all) {
   const habits = all.filter(h => h.private !== true);
   if (!habits.length) return { title: 'Трекер привычек', body: 'Пора заглянуть в приложение', tag: 'habit-private', ids: [] };
@@ -440,6 +444,8 @@ if (typeof Deno !== 'undefined') {
       const list = byUser.get(row.user_id);
       const latestSub = [...list].sort((a, b) => String(b.last_seen).localeCompare(String(a.last_seen)))[0];
       const tz = latestSub.tz || 'UTC';
+      // Sealed B1 snapshot: server cannot read habits/reminders → skip push (no plaintext schedule).
+      if (isSealed(row.data)) continue;
       let smart = null;
       if (smartCfg(row.data?.smart).on) {
         const day = localNow(tz, now).day;

@@ -1,5 +1,5 @@
 import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.1k';
-import { findHabit, normalize, save, setState, state, writePrefsToLocal } from './storage.js?v=1.1k';
+import { adoptSealed, clearSealedPending, findHabit, flushVaultSave, normalize, save, sealedPending, setState, state, writePrefsToLocal } from './storage.js?v=1.1k';
 import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1k';
 import { render } from './render.js?v=1.1k';
 import { pick } from './form.js?v=1.1k';
@@ -8,6 +8,7 @@ import { pushDisable, pushRefresh, renderPush } from './push.js?v=1.1k';
 import { lockNow } from './lock.js?v=1.1k';
 import { mergeGoals as mergeGoalList } from './goals.js?v=1.1k';
 import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.1k';
+import { clearDek, dek, disableVault, hasDek, isSealed, unsealState, vaultEnabled } from './vault.js?v=1.1k';
 
 let prefsApplier = null;
 export const onPrefsApplied = fn => { prefsApplier = fn; };
@@ -138,6 +139,15 @@ export function cloudQueue() {
   if (cloud.status !== 'syncing') setSync('syncing');
 }
 
+async function plainFromMaybeSealed(raw) {
+  if (!raw) return emptyState();
+  if (isSealed(raw)) {
+    if (!hasDek()) throw new Error('vault locked');
+    return normalize(await unsealState(raw, dek));
+  }
+  return normalize(raw);
+}
+
 export async function cloudPull() {
   const uid = cloud.session.user.id;
   const { data: row, error } = await cloud.sb.from('habit_data').select('data, version').eq('user_id', uid).maybeSingle();
@@ -146,6 +156,34 @@ export async function cloudPull() {
   if (!row) {
     if (base.version != null) saveBase(null, null);
     return true;
+  }
+  if (isSealed(row.data) || vaultEnabled()) {
+    if (row.version === base.version) {
+      if (!hasDek()) return !same(sealedPending, base.data);
+      const sealed = await flushVaultSave();
+      return !same(sealed, base.data);
+    }
+    if (!hasDek()) {
+      adoptSealed(row.data);
+      saveBase(row.version, row.data);
+      return false;
+    }
+    let remotePlain;
+    try {
+      remotePlain = await plainFromMaybeSealed(row.data);
+    } catch (e) {
+      console.warn('sealed pull decrypt failed', e);
+      toast('Не удалось расшифровать данные из облака. Проверьте способ разблокировки на этом устройстве.', null, '');
+      setSync('error', 'Не удалось расшифровать облако');
+      return false;
+    }
+    let basePlain = emptyState();
+    try { basePlain = await plainFromMaybeSealed(base.data); } catch { basePlain = emptyState(); }
+    const merged = normalize(mergeStates(basePlain, state, keepTasksFromOldApp(remotePlain, remotePlain, state)));
+    saveBase(row.version, row.data);
+    if (!same(merged, state)) applyState(merged);
+    const sealed = await flushVaultSave();
+    return !same(sealed, row.data);
   }
   if (row.version === base.version) return !same(state, base.data);
   const remote = normalize(row.data);
@@ -164,8 +202,16 @@ export async function cloudPush() {
     let done = false;
     for (let attempt = 0; attempt < 4; attempt++) {
       const base = loadBase(), uid = cloud.session.user.id;
-      if (base.version != null && same(state, base.data)) { done = true; break; }
-      const payload = JSON.parse(JSON.stringify(state));
+      let payload;
+      if (vaultEnabled()) {
+        if (hasDek()) payload = await flushVaultSave();
+        else payload = sealedPending;
+        if (!payload) { done = true; break; }
+        if (base.version != null && same(payload, base.data)) { done = true; break; }
+      } else {
+        if (base.version != null && same(state, base.data)) { done = true; break; }
+        payload = JSON.parse(JSON.stringify(state));
+      }
       if (base.version == null) {
         const { error, status } = await cloud.sb.from('habit_data').insert({ user_id: uid, data: payload, version: 1 });
         if (!error) { saveBase(1, payload); done = true; break; }
@@ -204,7 +250,8 @@ export async function cloudCheck() {
     const { data: row, error } = await cloud.sb.from('habit_data').select('version').eq('user_id', cloud.session.user.id).maybeSingle();
     if (error) throw error;
     const base = loadBase();
-    if (row?.version === base.version && same(state, base.data)) return;
+    const localSnap = vaultEnabled() ? (hasDek() ? await flushVaultSave() : sealedPending) : state;
+    if (row?.version === base.version && same(localSnap, base.data)) return;
   } catch (e) {
     if (isAccountGone(e)) return accountGone();
     console.warn('cloud check failed', e);
@@ -225,6 +272,8 @@ export async function startSync() {
   let owner = null; try { owner = localStorage.getItem(OWNER_STORE); } catch {}
   if (owner && owner !== uid) {
     try { localStorage.removeItem(BASE_STORE); } catch {}
+    if (vaultEnabled()) { clearDek(); disableVault(); }
+    clearSealedPending();
     applyState(emptyState());
   }
   try { localStorage.setItem(OWNER_STORE, uid); } catch {}
@@ -275,7 +324,11 @@ export async function deleteAccount(wipe) {
     const { error } = await cloud.sb.rpc('delete_my_account');
     if (error) { console.warn('account delete failed', error); toast(delFailText(), null, ''); return false; }
     await leave();
-    if (wipe) applyState(emptyState());
+    if (wipe) {
+      if (vaultEnabled()) { clearDek(); disableVault(); }
+      clearSealedPending();
+      applyState(emptyState());
+    }
     closeOverlay($('delOv'));
     toast(wipe ? 'Аккаунт и данные в облаке и на этом устройстве удалены' : 'Аккаунт и данные в облаке удалены', null, '');
     return true;

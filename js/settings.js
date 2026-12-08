@@ -7,6 +7,8 @@ import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v
 import { hist, renderHistory } from './history.js?v=1.1k';
 import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.1k';
 import { pushState } from './push.js?v=1.1k';
+import { openVaultSetup } from './lock.js?v=1.1k';
+import { hasDek, vaultEnabled } from './vault.js?v=1.1k';
 
 export function applyIcons(style) {
   document.body.dataset.icons = style;
@@ -28,6 +30,11 @@ export function renderSettings() {
     `<button type="button" class="icon-style" role="radio" aria-checked="${id === cur}" data-s="${id}">
       <span class="row">${sample.map(([k, c]) => previewIcon(id, k, c)).join('')}</span><b>${label}</b>
     </button>`).join('');
+  if ($('vaultBtnTitle')) {
+    const on = vaultEnabled();
+    $('vaultBtnTitle').textContent = on ? 'Шифрование данных' : 'Шифрование данных';
+    $('vaultBtnSub').textContent = on ? 'Включено · управление способами разблокировки' : 'Зашифровать все данные на устройстве и в облаке';
+  }
   renderCatsInfo();
   renderAccount();
   renderAbout();
@@ -247,6 +254,7 @@ $('swRow').onclick = e => {
 };
 
 export async function exportData() {
+  if (vaultEnabled() && !hasDek()) return toast('Сначала разблокируйте данные', null, '');
   const name = `habits-${todayKey()}.json`;
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const file = new File([blob], name, { type: 'application/json' });
@@ -261,11 +269,16 @@ export async function exportData() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 $('exportBtn').onclick = exportData;
-$('importBtn').onclick = () => $('importFile').click();
+$('vaultBtn').onclick = () => { closeOverlay($('setOv')); openVaultSetup(); };
+$('importBtn').onclick = () => {
+  if (vaultEnabled() && !hasDek()) return toast('Сначала разблокируйте данные', null, '');
+  $('importFile').click();
+};
 $('importFile').onchange = async e => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
+  if (vaultEnabled() && !hasDek()) return toast('Сначала разблокируйте данные', null, '');
   let data;
   try { data = JSON.parse(await file.text()); } catch { return toast('Не удалось прочитать файл'); }
   if (!data || !Array.isArray(data.habits) || !data.log || typeof data.log !== 'object') return toast('Это не файл трекера привычек');

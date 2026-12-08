@@ -1228,6 +1228,32 @@ button, .info, .dot { touch-action: manipulation; }
 .help-body b { color: var(--text); font-weight: 600; }
 .help-act .set-ic, .help-act .set-txt b { color: var(--accent); }
 .help-empty { text-align: center; color: var(--muted); padding: 28px 0; margin: 0; }
+.help-log { display: grid; gap: 16px; margin: 2px 0 4px; }
+.help-log-ver h4 { margin: 0 0 6px; font-size: 14px; font-weight: 650; color: var(--text); letter-spacing: .01em; }
+.help-log-v {
+  display: inline-block; font-variant-numeric: tabular-nums; font-weight: 700;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 8px; padding: 1px 7px; margin-right: 2px;
+}
+.help-log-ver ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.help-log-ver li {
+  position: relative; padding-left: 14px; font-size: 14px; line-height: 1.45; color: var(--muted);
+}
+.help-log-ver li::before {
+  content: ''; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.help-log.play .help-log-ver {
+  animation: rise .42s var(--ease-std) both;
+  animation-delay: calc(var(--i, 0) * 75ms);
+}
+.help-log.play .help-log-ver li {
+  animation: rise .36s var(--ease-std) both;
+  animation-delay: calc(var(--i, 0) * 75ms + var(--j, 0) * 48ms + 40ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-log.play .help-log-ver, .help-log.play .help-log-ver li { animation: none !important; }
+}
 .gest { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; }
 .gest > span:first-child { width: 40px; height: 40px; border-radius: 14px; background: var(--track); display: grid; place-items: center; }
 .gest svg { width: 28px; height: 28px; }
@@ -1767,6 +1793,19 @@ body.recede .wrap { transform: scale(var(--recede)); }
 #tleOk:disabled { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--faint); box-shadow: none; }
 .t-lock { display: inline-flex; margin-right: 5px; vertical-align: -2px; color: var(--muted); }
 .t-lock svg { width: 14px; height: 14px; }
+.t-priv-sec {
+  padding: 12px 10px 8px; margin-bottom: 18px; border-radius: 22px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.t-priv-sec .sec-h { color: var(--accent); margin: 0 4px 8px; }
+.t-priv-sec .sec-t { display: inline-flex; align-items: center; gap: 6px; }
+.t-priv-sec .sec-t .ic { width: 15px; height: 15px; }
+.t-priv-sec .cnt { color: color-mix(in srgb, var(--accent) 70%, var(--muted)); }
+.t-priv-empty { margin: 0 6px 4px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.t-chip-priv { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); color: var(--accent); }
+.t-chip-priv .ic { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; }
+.t-chip-priv[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
 #tfPrivSlot:empty { display: none; }
 #tfPrivSlot .rem { --fc: var(--accent); }
 .t-subs { flex: none; align-self: center; min-width: 60px; min-height: 44px; margin-right: 6px; padding: 0 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
