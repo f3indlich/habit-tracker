@@ -1,6 +1,6 @@
 import { COLORS, parseKey, plural, todayKey } from './core.js?v=1.1m';
 import { ICONS } from './icons.js?v=1.1m';
-import { isQuant, targetOn } from './storage.js?v=1.1m';
+import { isAbstain, isStat, targetOn } from './storage.js?v=1.1m';
 import { planStats } from './plan.js?v=1.1m';
 
 export const GOAL_LIM = { active: 20, total: 100, steps: 30, habits: 3, title: 80, step: 120, note: 1000, unit: 20, history: 20 };
@@ -24,14 +24,20 @@ export function expectedFraction(g, today = todayKey()) {
 
 const habitOf = (s, id) => (s?.habits || []).find(h => h.id === id);
 export const linkedHabits = (g, s) => (g.habitIds || []).map(id => habitOf(s, id)).filter(Boolean);
+/** One linked habit can drive volume: once → days done; multi/portions → sum of logged amounts (incl. partial days). */
 export function canAuto(g, s) {
   const hs = linkedHabits(g, s);
-  return (g.habitIds || []).length === 1 && hs.length === 1 && isQuant(hs[0]) && (hs[0].private !== true || g.private === true);
+  if ((g.habitIds || []).length !== 1 || hs.length !== 1) return false;
+  const h = hs[0];
+  if (isStat(h) || isAbstain(h)) return false;
+  if (h.private === true && g.private !== true) return false;
+  return true;
 }
 export const autoHabit = (g, s) => g.volume?.auto && canAuto(g, s) ? linkedHabits(g, s)[0] : null;
 
 export function volumeDone(g, s, today = todayKey()) {
   const h = autoHabit(g, s);
+  // planStats.fact = сумма отметок (25 из 30 за день тоже входит).
   if (h) return g.start > today ? 0 : planStats(h, s, g.start, today, today).fact;
   return Math.max(0, num(g.volume?.done));
 }
@@ -102,7 +108,8 @@ export function statusText(g, s, today = todayKey()) {
 export function paceText(g, s, today = todayKey()) {
   const p = pacePerDay(g, s, today);
   if (p == null) return '';
-  return p === 0 ? 'Объём выполнен' : `${fmtNum(p)}${unitOf(g, s)} в день`;
+  // Без сырой единицы («1 таблеток»): единица уже в строке прогресса.
+  return p === 0 ? 'Объём выполнен' : `по ${fmtNum(p)} в день`;
 }
 
 export function leftParts(g, today = todayKey()) {
@@ -169,6 +176,7 @@ export function normGoal(g, i, habitIds, ids) {
   if (typeof g.icon === 'string' && ICONS[g.icon]) o.icon = g.icon;
   if (g.private === true) o.private = true;
   if (g.hinted === true) o.hinted = true;
+  if (g.autoOfferHide === true) o.autoOfferHide = true;
   o.dueHistory = (Array.isArray(g.dueHistory) ? g.dueHistory : []).filter(h => isObj(h) && isKey(h.from) && isKey(h.to))
     .map(h => ({ from: h.from, to: h.to, at: num(h.at) })).sort((a, b) => a.at - b.at).slice(-GOAL_LIM.history);
   o.createdAt = num(g.createdAt);

@@ -552,6 +552,7 @@ export function setCount(h, d, n, atTime) {
     setMap(state.skip, k, h.id, 0);
     syncLogAt(h.id, k, prev ? 1 : 0, slip, atTime, 1);
     save(); render();
+    queueMicrotask(() => window.dispatchEvent(new CustomEvent('habit-progress', { detail: { id: h.id } })));
     return;
   }
   n = Math.max(0, Math.min(countCap(targetOn(h, d)), n));
@@ -560,6 +561,7 @@ export function setCount(h, d, n, atTime) {
   if (n) setMap(state.skip, k, h.id, 0);
   syncLogAt(h.id, k, prev, n, atTime, step);
   save(); render();
+  queueMicrotask(() => window.dispatchEvent(new CustomEvent('habit-progress', { detail: { id: h.id } })));
 }
 export function setSkip(h, d, on) {
   const k = key(d);

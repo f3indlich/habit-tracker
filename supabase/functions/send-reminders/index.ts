@@ -256,8 +256,8 @@ function goalNumbers(g, data, today) {
   const span = daysBetween(g.due, g.start), expected = span <= 0 ? 1 : Math.max(0, Math.min(1, daysBetween(today, g.start) / span));
   const ids = Array.isArray(g.habitIds) ? g.habitIds : [];
   const hs = ids.map(id => (data?.habits || []).find(h => h && h.id === id)).filter(Boolean);
-  const quant = h => (h.target || 1) > 1 || (Array.isArray(h.goals) && h.goals.some(x => x.target > 1));
-  const auto = g.volume?.auto && ids.length === 1 && hs.length === 1 && quant(hs[0]) ? hs[0] : null;
+  const okAuto = h => h && h.stat !== true && h.abstain !== true && (h.private !== true || g.private === true);
+  const auto = g.volume?.auto && ids.length === 1 && hs.length === 1 && okAuto(hs[0]) ? hs[0] : null;
   let done = 0, total = 0, unit = '', kind = 'time';
   if (g.volume && g.volume.total > 0) {
     kind = 'volume';
