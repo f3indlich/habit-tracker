@@ -1,6 +1,6 @@
 import { $, ensureEmojiFont, esc, framedByOther, getPref, GROUP_STORE, ICON_STORE, setPref, TEST_MODE, THEME_STORE, todayKey, VIEW_STORE } from './js/core.js?v=1.1l';
 import { ICON_STYLES } from './js/icons.js?v=1.1l';
-import { count, isDue, isStat, load, setState, state, targetOn, vaultLocked, writePrefsToLocal } from './js/storage.js?v=1.1l';
+import { count, isDue, isStat, load, setState, state, targetOn, tryRestoreVaultSession, vaultLocked, writePrefsToLocal } from './js/storage.js?v=1.1l';
 import { shownOverlays, toast } from './js/ui.js?v=1.1l';
 import { applyCards, applyView, CARDS_STORE, GROUPS, render, setGroupMode, viewDate } from './js/render.js?v=1.1l';
 import { openForm } from './js/form.js?v=1.1l';
@@ -68,7 +68,14 @@ document.body.dataset.icons = ICON_STYLES[getPref(ICON_STORE, 'art')] ? getPref(
 setGroupMode(GROUPS[getPref(GROUP_STORE, 'time')] ? getPref(GROUP_STORE, 'time') : 'time');
 render();
 if (!TEST_MODE) requestAnimationFrame(() => ensureEmojiFont());
-if (vaultLocked) lockMod.openLock();
+(async () => {
+  if (!vaultLocked) return;
+  if (await tryRestoreVaultSession()) {
+    render();
+    return;
+  }
+  lockMod.openLock();
+})();
 if (!CSS.supports('color', 'color-mix(in srgb, red 50%, blue)') || !CSS.supports('height', '100dvh')) {
   const bar = document.createElement('div');
   bar.className = 'legacy soft';

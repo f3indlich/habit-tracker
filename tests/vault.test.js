@@ -6,8 +6,9 @@ const R = [], ok = (name, cond, info = '') => R.push((cond ? 'PASS ' : 'FAIL ') 
 
 const STORE_KEY = STORE;
 const wipe = () => {
-  try { localStorage.removeItem(LOCK_STORE); localStorage.removeItem(STORE_KEY); } catch {}
+  try { localStorage.removeItem(LOCK_STORE); localStorage.removeItem(STORE_KEY); localStorage.removeItem(VAULT_SESSION); } catch {}
   clearDek();
+  clearDekSession();
 };
 
 wipe();
@@ -124,12 +125,32 @@ wipe();
   ok('other-device style unlock works', state.habits?.[0]?.name === 'СекретПривычка');
 
   clearDek();
+  clearDekSession();
   lockVaultSession();
   openLock();
   ok('vault enter after hard lock', lockMode === 'vault-enter' && !!$('lockOv')._shown, lockMode);
   lockNow();
   ok('soft lock keeps vault enter open', !!$('lockOv')._shown && lockMode === 'vault-enter', lockMode);
 
+  disableVault();
+  clearSealedPending();
+  disableVaultPersist();
+}
+
+wipe();
+{
+  await enableVault({ pin: '9753', wraps: ['pin', 'recovery'] });
+  state = normalize({ habits: [{ id: 's', name: 'СессияВода', icon: 'water', created: todayKey() }], log: {} });
+  await enableVaultPersist();
+  ok('session key stored after enable', !!localStorage.getItem(VAULT_SESSION));
+  clearDek();
+  lockVaultSession();
+  ok('RAM locked but session remains', vaultLocked && !hasDek() && !!localStorage.getItem(VAULT_SESSION));
+  ok('restore opens without PIN', await tryRestoreVaultSession() && !vaultLocked && state.habits?.[0]?.name === 'СессияВода' && hasDek());
+  lockVaultHard();
+  await wait(80);
+  ok('hard lock clears device session', !localStorage.getItem(VAULT_SESSION) && vaultLocked && !hasDek());
+  ok('hard lock needs PIN again', !(await tryRestoreVaultSession()) && vaultLocked);
   disableVault();
   clearSealedPending();
   disableVaultPersist();

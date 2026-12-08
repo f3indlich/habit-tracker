@@ -10,7 +10,7 @@ import { goalsLocked } from './goalsui.js?v=1.1l';
 import { tasksLocked } from './tasksui.js?v=1.1l';
 import { cloud } from './sync.js?v=1.1l';
 import { addLongPress, b64, hasPin, IDLE_MS, isPrivate, LOCK_STORE, lockWait, readLock, setPin, setUnlocked, tryPin, unb64, unlocked, validPin, writeLock } from './privacy.js?v=1.1l';
-import { addPasswordWrap, addPrfWrap, clearDek, disableVault, enableVault, hasDek, isSealed, rewrapPin, unlockWithPassword, unlockWithPin, unlockWithPrf, unlockWithRecovery, vaultEnabled, vaultKinds } from './vault.js?v=1.1l';
+import { addPasswordWrap, addPrfWrap, clearDek, clearDekSession, disableVault, enableVault, hasDek, isSealed, rewrapPin, unlockWithPassword, unlockWithPin, unlockWithPrf, unlockWithRecovery, vaultEnabled, vaultKinds } from './vault.js?v=1.1l';
 
 export const FACE = isIOS ? 'Face ID или Touch ID' : 'отпечаток пальца или распознавание лица';
 export const WIPE_WORD = 'СТЕРЕТЬ';
@@ -89,7 +89,7 @@ export function lockNow() {
   if (was) render();
 }
 
-/** Full vault lock: flush sealed, drop DEK, empty RAM — next open needs unwrap. */
+/** Full vault lock: flush sealed, drop DEK + device session — next open needs unwrap. */
 export function lockVaultHard() {
   clearTimeout(idleTimer);
   const finish = () => {
@@ -104,11 +104,13 @@ export function lockVaultHard() {
   if (vaultEnabled() && hasDek()) {
     flushVaultSave().finally(() => {
       clearDek();
+      clearDekSession();
       lockVaultSession();
       finish();
     });
     return;
   }
+  clearDekSession();
   lockNow();
 }
 
@@ -164,8 +166,8 @@ function bumpIdle() {
 }
 function onBackground() {
   if (authBusy) return;
+  // Keep private + vault session open — only flush ciphertext so disk stays sealed.
   if (vaultEnabled() && hasDek()) flushVaultSave();
-  lockNow();
 }
 for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, () => { if (unlocked) bumpIdle(); }, { capture: true, passive: true });
 addEventListener('scroll', () => { if (unlocked) bumpIdle(); }, { capture: true, passive: true });
@@ -337,7 +339,7 @@ export function openLockSettings() {
       ${vaultOn ? `<div class="set-row static"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Шифрование включено</b><small>Способы: ${esc(kinds.map(k => ({ pin: 'PIN', password: 'пароль', recovery: 'код', prf: FACE })[k] || k).join(', '))}</small></span></div>
       <button type="button" class="set-row" id="vaultAddPw" ${kinds.includes('password') ? 'hidden' : ''}><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Добавить пароль</b><small>Дополнительный способ разблокировки</small></span></button>
       <button type="button" class="set-row" id="vaultAddPrf" hidden><span class="set-ic">${IC.face}</span><span class="set-txt"><b>Добавить ${esc(FACE)}</b><small>Разблокировка на этом устройстве</small></span></button>
-      <button type="button" class="set-row" id="vaultHard"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Заблокировать данные</b><small>Стереть ключ из памяти — снова понадобится PIN или пароль</small></span></button>
+      <button type="button" class="set-row" id="vaultHard"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Заблокировать данные</b><small>Сбросить сессию на этом устройстве — снова понадобится PIN или пароль</small></span></button>
       <button type="button" class="set-row danger" id="vaultOff"><span class="set-ic">${IC.trash.replace(' del-ic', '')}</span><span class="set-txt"><b>Отключить шифрование</b><small>Данные снова будут храниться открытым текстом</small></span></button>` : ''}
       <button type="button" class="set-row" id="lockChange"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Сменить PIN</b></span></button>
       <button type="button" class="set-row" id="lockFaceRow" hidden><span class="set-ic">${IC.face}</span><span class="set-txt"><b>${esc(FACE[0].toUpperCase() + FACE.slice(1))}</b></span>
@@ -415,7 +417,7 @@ function showVaultEnter() {
   const hasPrf = kinds.includes('prf');
   const hasRec = kinds.includes('recovery');
   sheet('vault-enter', 'Разблокировка', `
-    ${note('Данные зашифрованы. Введите способ разблокировки, чтобы продолжить.')}
+    ${note('Данные зашифрованы. Введите способ разблокировки один раз — дальше на этом устройстве сессия сохранится, пока не нажмёте «Заблокировать данные».')}
     <form class="lock-form" id="lockForm" novalidate>
       ${hasPinWrap ? pinField('lockPin', 'PIN', true) : ''}
       ${hasPw ? `<label class="pin-lbl" for="lockPw">Пароль</label><input class="pin-in" id="lockPw" type="password" autocomplete="current-password" spellcheck="false" enterkeyhint="done"${hasPinWrap ? '' : ' autofocus'}>` : ''}

@@ -1,8 +1,37 @@
+import { NS } from './core.js?v=1.1l';
 import { b64, unb64, PIN_ITER, readLock, writeLock } from './privacy.js?v=1.1l';
 
 export let dek = null;
 export const hasDek = () => !!dek;
 export function clearDek() { dek = null; }
+
+/** Device session: keep DEK across soft restarts until hard lock. */
+export const VAULT_SESSION = NS + '-vault-session';
+export function clearDekSession() {
+  try { localStorage.removeItem(VAULT_SESSION); } catch {}
+}
+export async function persistDekSession() {
+  if (!dek) return;
+  try {
+    localStorage.setItem(VAULT_SESSION, b64(await exportDekRaw(dek)));
+  } catch {}
+}
+export async function restoreDekSession() {
+  let raw;
+  try { raw = localStorage.getItem(VAULT_SESSION); } catch { return false; }
+  if (!raw) return false;
+  try {
+    dek = await importDekRaw(unb64(raw));
+    return true;
+  } catch {
+    clearDekSession();
+    return false;
+  }
+}
+async function setDek(key) {
+  dek = key;
+  await persistDekSession();
+}
 
 export const SEALED_META = 'sealed';
 
@@ -150,7 +179,7 @@ export async function enableVault({ pin, password, recoverySecret, wraps } = {})
   }
 
   persistVaultMeta({ v: 1, wraps: built });
-  dek = dekKey;
+  await setDek(dekKey);
   return outRecovery ? { recoverySecret: outRecovery } : {};
 }
 
@@ -159,7 +188,7 @@ async function unlockWithKind(kind, secret) {
   if (!vaultEnabled(rec)) throw new Error('Шифрование не включено');
   const wrap = rec.vault.wraps.find(w => w.kind === kind);
   if (!wrap) throw new Error('Этот способ разблокировки не настроен');
-  dek = await unwrapDek(wrap, secret);
+  await setDek(await unwrapDek(wrap, secret));
 }
 
 export async function unlockWithPin(pin) {
@@ -202,6 +231,7 @@ export function disableVault() {
   delete rec.vault;
   writeLock(rec);
   clearDek();
+  clearDekSession();
 }
 
 function rpId() {
@@ -317,5 +347,5 @@ export async function unlockWithPrf() {
   const prfOut = prfResultFirst(assertion.getClientExtensionResults()?.prf);
   if (!prfOut) throw new Error('PRF недоступен на этом устройстве');
 
-  dek = await unwrapDekFromPrf(wrap, prfOut);
+  await setDek(await unwrapDekFromPrf(wrap, prfOut));
 }

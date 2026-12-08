@@ -149,16 +149,15 @@ openHistory('p'); await wait(600);
 ok('unlocked: private history opens', $('hName').textContent === SECRET && $('histOv')._shown);
 Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
 document.dispatchEvent(new Event('visibilitychange'));
-ok('hidden: locked synchronously', !unlocked && !document.querySelector('.priv-sec, .priv-bar') && !leaks().length, leaks());
-ok('hidden: private history closed', !$('histOv')._shown && $('histOv').hidden);
+ok('hidden: stays unlocked for quick return', unlocked && !!document.querySelector('.priv-sec, .priv-bar'));
+ok('hidden: private history stays open', $('histOv')._shown);
 delete document.visibilityState;
 await wait(400);
-ok('after hidden still nothing', !leaks().length, leaks());
+ok('after hidden still unlocked', unlocked && !!document.querySelector('.priv-sec, .priv-bar'));
 
-unlock(); await wait(200);
 addEventListener('pagehide', () => {}, { once: true });
 dispatchEvent(new Event('pagehide'));
-ok('pagehide locks', !unlocked && !document.querySelector('.priv-sec'));
+ok('pagehide keeps private open', unlocked && !!document.querySelector('.priv-sec'));
 
 const realST = window.setTimeout;
 let idleFn = null;

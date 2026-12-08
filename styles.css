@@ -1228,6 +1228,7 @@ button, .info, .dot { touch-action: manipulation; }
 .help-body b { color: var(--text); font-weight: 600; }
 .help-act .set-ic, .help-act .set-txt b { color: var(--accent); }
 .help-empty { text-align: center; color: var(--muted); padding: 28px 0; margin: 0; }
+.log-body { padding: 8px 18px 28px; }
 .help-log { display: grid; gap: 16px; margin: 2px 0 4px; }
 .help-log-ver h4 { margin: 0 0 6px; font-size: 14px; font-weight: 650; color: var(--text); letter-spacing: .01em; }
 .help-log-v {

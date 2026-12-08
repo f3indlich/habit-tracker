@@ -199,12 +199,11 @@ export const HELP = [
       'Привычку или задачу можно отметить как личную — тогда она скрыта, пока не введён PIN.',
       'PIN задаётся в настройках. Чтобы быстро открыть замок, удерживайте кнопку шестерёнки на главном экране. Через две минуты бездействия личное снова скрывается.',
       'Пока личное открыто, на экране «Задачи» сверху появляется секция «Личные». В карточке задачи включите переключатель «Личная» — она будет только там. Есть и вид «Личные» в меню «Виды…».',
-      'В разделе «Данные» можно включить шифрование: тогда весь список хранится зашифрованным на устройстве и в облаке. Сохраните код восстановления — без него доступ не вернуть.',
+      'В разделе «Данные» можно включить шифрование: тогда весь список хранится зашифрованным на устройстве и в облаке. На своём телефоне приложение не будет каждый раз спрашивать PIN — только если Вы сами нажмёте «Заблокировать данные». Сохраните код восстановления — без него доступ не вернуть.',
     ] },
   ] },
   { group: 'Управление', items: [
     { id: 'gestures', icon: P.hand, title: 'Жесты и клавиши', sub: 'Смахивание, удержание, клавиши', html: gestHTML },
-    { id: 'changelog', icon: P.cal, title: 'История изменений', sub: 'Что появилось в версиях', html: () => changelogHTML() },
     { id: 'reset', icon: P.reset, title: 'Показать подсказки заново', act: true },
     { id: 'replay', icon: P.play, title: 'Пройти приветствие ещё раз', act: true },
   ] },
@@ -284,8 +283,6 @@ export function renderHelp() {
     }).join('')}</div></section>`;
   }).join('');
   $('helpEmpty').hidden = any;
-  const openLog = $('helpList').querySelector('.help-item[data-id="changelog"].open .help-body');
-  if (openLog) playChangelog(openLog);
 }
 
 export function openHelp() {
@@ -293,6 +290,13 @@ export function openHelp() {
   $('helpQ').value = '';
   renderHelp();
   openOverlay($('helpOv'));
+}
+
+export function openChangelog() {
+  const body = $('logBody');
+  body.innerHTML = changelogHTML();
+  openOverlay($('logOv'));
+  playChangelog(body);
 }
 
 $('helpList').addEventListener('click', e => {
@@ -308,12 +312,8 @@ $('helpList').addEventListener('click', e => {
   open ? helpOpen.add(id) : helpOpen.delete(id);
   item.classList.toggle('open', open);
   item.querySelector('.set-row').setAttribute('aria-expanded', open);
-  const body = item.querySelector('.help-body');
-  body.hidden = !open;
-  if (open && id === 'changelog') {
-    body.innerHTML = changelogHTML();
-    playChangelog(body);
-  }
+  item.querySelector('.help-body').hidden = !open;
 });
 $('helpQ').addEventListener('input', renderHelp);
 $('helpBtn').onclick = openHelp;
+$('logBtn').onclick = openChangelog;

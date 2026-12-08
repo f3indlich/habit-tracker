@@ -6,7 +6,7 @@ import { cloud, cloudQueue } from './sync.js?v=1.1l';
 import { visibleHabits } from './privacy.js?v=1.1l';
 import { normGoals } from './goals.js?v=1.1l';
 import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.1l';
-import { adoptVaultMetaFromSealed, dek, hasDek, isSealed, sealState, unsealState, vaultEnabled } from './vault.js?v=1.1l';
+import { adoptVaultMetaFromSealed, clearDek, clearDekSession, dek, hasDek, isSealed, restoreDekSession, sealState, unsealState, vaultEnabled } from './vault.js?v=1.1l';
 
 export let state;
 /** Last sealed blob on disk / pending unlock. */
@@ -322,6 +322,20 @@ export async function openVaultSession() {
   writePrefsToLocal(state.prefs);
 }
 
+/** Cold start: reopen sealed data from device session without PIN. */
+export async function tryRestoreVaultSession() {
+  if (!vaultLocked || !isSealed(sealedPending)) return false;
+  if (!(await restoreDekSession())) return false;
+  try {
+    await openVaultSession();
+    return true;
+  } catch {
+    clearDek();
+    clearDekSession();
+    return false;
+  }
+}
+
 /** Replace RAM with empty shell after lock (ciphertext stays in sealedPending). */
 export function lockVaultSession() {
   if (!vaultEnabled()) return;
@@ -355,6 +369,7 @@ export function adoptSealed(raw) {
 export function clearSealedPending() {
   sealedPending = null;
   vaultLocked = false;
+  clearDekSession();
 }
 
 export const logVal = (h, d, s = state) => Math.min(MAX_COUNT, Math.max(0, Math.floor(s.log?.[key(d)]?.[h.id] || 0)));
