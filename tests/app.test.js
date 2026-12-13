@@ -156,8 +156,17 @@ ok('art is the default and draws illustrations', !!card('p').querySelector('.hic
 renderSettings();
 const prevs = [...$('iconStyles').querySelectorAll('.icon-style')].map(b => { const i = b.querySelector('.hicon'), cs = getComputedStyle(i); return [cs.backgroundColor, cs.borderRadius, cs.color, i.firstElementChild?.getAttribute('class') || 'text'].join('|'); });
 ok('settings previews differ', new Set(prevs).size === Object.keys(ICON_STYLES).length, prevs);
-ok('style labels', Object.values(ICON_STYLES).join() === 'Иллюстрации,Контурные,Чёрно-белые,Эмодзи', Object.values(ICON_STYLES));
+ok('style labels', Object.values(ICON_STYLES).join() === 'Иллюстрации,Контурные,Силуэты,Чёрно-белые,Эмодзи', Object.values(ICON_STYLES));
 
+{
+  const picker = $('iconStyles'), duo = picker.querySelector('[data-s=duo]');
+  const previous = getPref(ICON_STORE, 'art');
+  duo.click();
+  ok('silhouettes are saved and appear in cards', getPref(ICON_STORE) === 'duo' && duo.getAttribute('aria-checked') === 'true' && !!card('p').querySelector('svg.duo'));
+  picker.querySelector('[data-s=art]').click();
+  ok('illustrations replace silhouettes', !card('p').querySelector('svg.duo') && !!card('p').querySelector('svg.ha'));
+  setPref(ICON_STORE, previous);
+}
 const exported = JSON.parse(JSON.stringify(state));
 const re = normalize(exported);
 ok('export/import keeps step', re.habits.find(h => h.id === 'p').step === 5);

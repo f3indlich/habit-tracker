@@ -1,5 +1,5 @@
 import { $, addDays, COLORS, days, EASE_IN, EASE_STD, esc, fromMin, HHMM, isIOS, key, parseKey, plural, reducedMotion, redUi, schedText, scheduleOf, spring, TEMPLATES, TIMES, todayKey, toMin, weekday, WEEKDAYS } from './core.js?v=1.1o';
-import { guessIcon, IC, ICON_KEYS, iconHTML, setIcon } from './icons.js?v=1.1o';
+import { guessIcon, IC, ICONS, ICON_KEYS, iconHTML, setIcon } from './icons.js?v=1.1o';
 import { isPrivate, privateHabits, unlocked, visibleHabits } from './privacy.js?v=1.1o';
 import { findHabit, goalOn, isAbstain, isStat, migrateAbstainOff, migrateAbstainOn, normRemind, normSchedule, noteGoalChange, sameSchedule, save, state } from './storage.js?v=1.1o';
 import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1o';
@@ -30,7 +30,7 @@ $('iconsMore').onclick = () => { iconsOpen = !iconsOpen; fitIcons(); };
 new ResizeObserver(() => fitIcons()).observe($('emojis'));
 new ResizeObserver(([e]) => $('formOv').querySelector('.sheet').style.setProperty('--dock-h', Math.ceil(e.target.getBoundingClientRect().height) + 'px')).observe(document.querySelector('#formOv .prev-dock'));
 export function drawIconPickers() {
-  $('emojis').innerHTML = ICON_KEYS.map(k => `<button type="button" data-v="${k}" title="${k}"><span class="hicon">${iconHTML(k)}</span></button>`).join('');
+  $('emojis').innerHTML = ICON_KEYS.map(k => `<button type="button" data-v="${k}" title="${ICONS[k].label}" aria-label="${ICONS[k].label}"><span class="hicon" aria-hidden="true">${iconHTML(k)}</span></button>`).join('');
   $('templates').innerHTML = TEMPLATES.map((t, i) => tplBtn(i)).join('');
 }
 const tplBtn = i => `<button type="button" data-i="${i}"><span class="hicon ti" style="--c:${TEMPLATES[i].color}">${iconHTML(TEMPLATES[i].icon)}</span>${esc(TEMPLATES[i].name)}</button>`;
@@ -41,7 +41,7 @@ export function drawEmptyTpl() {
   $('emptyTpl').dataset.s = style;
   $('emptyTpl').innerHTML = EMPTY_TPL.map(tplBtn).join('');
 }
-$('colors').innerHTML = COLORS.map(c => `<button type="button" data-v="${c}" style="--sw:${c}" aria-label="Цвет ${c}"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`).join('');
+$('colors').innerHTML = COLORS.map(c => `<button type="button" data-v="${c}" style="--sw:${c}" aria-label="Цвет ${c}"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg></button>`).join('');
 $('weekdays').innerHTML = WEEKDAYS.map((w, i) => `<button type="button" data-v="${i}">${w}</button>`).join('');
 $('timesChips').innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<button type="button" data-v="${n}">${n}</button>`).join('');
 $('everyChips').innerHTML = [2, 3, 4, 5, 6, 7, 8].map(n => `<button type="button" data-v="${n}">${n}</button>`).join('');
@@ -151,10 +151,10 @@ $('remDays').innerHTML = WEEKDAYS.map((w, i) => `<button type="button" data-v="$
 export function renderTimes(enterIndex = -1) {
   const t = form.rem.times;
   $('remTimes').innerHTML = t.map((v, i) => `<span class="tchip${t.length > 1 ? '' : ' solo'}" data-i="${i}">
-      <label class="tpick"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><b>${v}</b><input class="native" type="time" step="300" value="${v}" aria-label="Время напоминания ${i + 1}"></label>
-      ${t.length > 1 ? `<button type="button" class="x" aria-label="Убрать ${v}"><svg class="ic" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>` : ''}
+      <label class="tpick"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l4 2.5"/></svg><b>${v}</b><input class="native" type="time" step="300" value="${v}" aria-label="Время напоминания ${i + 1}"></label>
+      ${t.length > 1 ? `<button type="button" class="x" aria-label="Убрать ${v}"><svg class="ic" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg></button>` : ''}
     </span>`).join('')
-    + (t.length < 6 ? `<button type="button" class="tadd" id="remAdd"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>` : '');
+    + (t.length < 6 ? `<button type="button" class="tadd" id="remAdd"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg>Добавить</button>` : '');
   const chip = $('remTimes').querySelector(`.tchip[data-i="${enterIndex}"]`);
   if (chip && !reducedMotion) chip.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: spring() });
 }
@@ -227,7 +227,7 @@ export function remToggle() {
   if (r.on && !reducedMotion) {
     const ic = $('remIc');
     ic.classList.remove('ringing'); void ic.offsetWidth; ic.classList.add('ringing');
-    setTimeout(() => $('rem').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 380);
+    setTimeout(() => $('rem').scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' }), 380);
   }
   remChanged();
 }
@@ -532,8 +532,8 @@ function syncAbstainRow() {
   abstainRow.querySelector('.rem').classList.toggle('on', form.abstain);
   abstainRow.querySelector('.switch').setAttribute('aria-checked', !!form.abstain);
 }
-const IC_STAT = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>';
-const IC_ABSTAIN = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg>';
+const IC_STAT = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>';
+const IC_ABSTAIN = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>';
 
 export const nextColor = () => {
   const last = [...state.habits].sort((a, b) => (a.created < b.created ? -1 : a.created > b.created ? 1 : 0)).at(-1);
@@ -551,8 +551,8 @@ export function openForm(id = null, priv = false) {
   $('form').reset();
   $('formTitle').textContent = h ? 'Изменить привычку' : 'Новая привычка';
   $('submit').innerHTML = h
-    ? '<svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Сохранить'
-    : '<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Добавить';
+    ? '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>Сохранить'
+    : '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg>Добавить';
   $('tplField').hidden = !!h;
   Object.assign(form, h
     ? { icon: h.icon, color: h.color, goal: h.step ? 'step' : h.target > 1 ? 'multi' : 'once', sched: h.days ? 'days' : 'daily', days: h.days ? [...h.days] : [0, 1, 2, 3, 4], time: h.time, cat: h.cat }
@@ -605,9 +605,9 @@ export function renderCats() {
     list.innerHTML = '<div class="cat-empty">Пока нет ни одной категории. Добавьте первую ниже.</div>';
     return;
   }
-  const IC_UP = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>';
-  const IC_DOWN = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
-  const IC_DEL = '<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+  const IC_UP = '<svg class="ic" viewBox="0 0 24 24"><path d="M6.5 14.5L12 9l5.5 5.5"/></svg>';
+  const IC_DOWN = '<svg class="ic" viewBox="0 0 24 24"><path d="M6.5 9.5L12 15l5.5-5.5"/></svg>';
+  const IC_DEL = '<svg class="ic" viewBox="0 0 24 24"><path d="M3.5 6.5h17M9 6V3h6v3M6 7l1 12q0 2 2 2h6q2 0 2-2l1-12M10 10.5v6m4-6v6"/></svg>';
   list.innerHTML = state.categories.map((c, i) => {
     const n = shownHabits().filter(h => h.cat === c.id).length;
     return `<div class="cat-row" data-id="${esc(c.id)}">
@@ -668,7 +668,7 @@ $('form').onsubmit = async e => {
   }
   if ((form.sched === 'days' || form.sched === 'everyNWeeks') && !form.days.length) return toast('Выберите хотя бы один день недели');
   if (form.rem.on && remIsSpread() && toMin(form.rem.to) <= toMin(form.rem.from)) {
-    $('rem').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    $('rem').scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
     return toast('Напоминания: конец промежутка должен быть позже начала', null, '');
   }
   const target = formTarget(), step = form.goal === 'step' ? formStep() : 0;

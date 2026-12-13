@@ -6,6 +6,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\bump-version.ps1 -DryRun
 param(
   [string]$Set = '',
+  [string]$TechnicalReason = '',
   [switch]$DryRun
 )
 
@@ -42,6 +43,29 @@ if ($Set) {
 
 if ($new -eq $old) {
   throw "New version equals current: $old"
+}
+
+# Check before writing any files. DryRun also serves as a next-version preview.
+$guide = [IO.File]::ReadAllText((Join-Path $root 'js/guide.js'))
+$log = [regex]::Match($guide, '(?ms)^export const CHANGELOG\s*=\s*\[(.*?)^\];')
+if (-not $log.Success) { throw 'Cannot read CHANGELOG in js/guide.js' }
+$entries = $log.Groups[1].Value
+$versions = [regex]::Matches($entries, "(?m)^\s*\{\s*ver:\s*'([^']+)'")
+$matching = @($versions | Where-Object { $_.Groups[1].Value -ceq $new })
+if (!$matching.Count) {
+  $message = "Add $new first in js/guide.js CHANGELOG before release."
+  if ($TechnicalReason.Trim()) {
+    Write-Host "Technical release $new - $TechnicalReason"
+  } elseif ($DryRun) {
+    Write-Warning $message
+  } else {
+    throw "$message For technical releases only, specify -TechnicalReason with a reason."
+  }
+} else {
+  $first = "^\s*\{\s*ver:\s*'" + [regex]::Escape($new) + "'\s*,\s*title:\s*'\s*[^'\s][^']*'\s*,\s*items:\s*\[\s*'\s*[^'\s]"
+  if ($matching.Count -ne 1 -or $entries -cnotmatch $first) {
+    throw "Expected one $new entry at the top of CHANGELOG with a title and at least one note."
+  }
 }
 
 $targets = @(

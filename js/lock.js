@@ -297,7 +297,7 @@ async function tryFace() {
 function showWipe() {
   sheet('wipe', 'Забыли PIN?', `
     ${note(`PIN нельзя восстановить. Единственный способ — стереть личные привычки${cloud.session ? '. Вы вошли в аккаунт, поэтому они будут удалены и из облака, и со всех устройств' : ' на этом устройстве'}. Обычные привычки не пострадают.`)}
-    <button type="button" class="del-export" id="lockExport"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Сначала скачать копию данных</button>
+    <button type="button" class="del-export" id="lockExport"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 19v1h16v-1"/></svg>Сначала скачать копию данных</button>
     <form class="lock-form" id="lockForm" novalidate>
       <label class="del-label" for="lockWord">Чтобы подтвердить, введите слово <b>${WIPE_WORD}</b></label>
       <input type="text" id="lockWord" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
@@ -493,7 +493,7 @@ function showVaultRecovery() {
 function showVaultOrphan() {
   sheet('vault-orphan', 'Нет доступа к данным', `
     ${note(`Зашифрованные данные есть, но ключ недоступен. Можно стереть их на этом устройстве${cloud.session ? ' (облачная копия останется, пока не разблокируете на другом устройстве)' : ''}.`)}
-    <button type="button" class="del-export" id="lockExport"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Сначала скачать копию (если уже открыто)</button>
+    <button type="button" class="del-export" id="lockExport"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 19v1h16v-1"/></svg>Сначала скачать копию (если уже открыто)</button>
     <form class="lock-form" id="lockForm" novalidate>
       <label class="del-label" for="lockWord">Чтобы подтвердить, введите слово <b>${WIPE_WORD}</b></label>
       <input type="text" id="lockWord" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">

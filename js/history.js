@@ -43,9 +43,9 @@ const fmtDec = x => (Math.round(x * 10) / 10).toLocaleString('ru-RU');
 const daysPct = p => p.plannedDays ? Math.round(p.daysDone / p.plannedDays * 100) : null;
 const RING_R = 15.5, RING_C = 2 * Math.PI * RING_R;
 
-export const IC_GOAL = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>';
-export const IC_DONE = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.5 2.5 5-5.3"/></svg>';
-export const IC_FIRE = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 21a6.5 6.5 0 0 0 6.5-6.5c0-4.6-4.2-6.6-4.6-11.5-2.6 2-4 4.6-4 7.3-1.1-.6-1.9-1.7-2.1-3.2-1.5 1.8-2.3 4.4-2.3 7.4A6.5 6.5 0 0 0 12 21z"/></svg>';
+export const IC_GOAL = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0ZM12 12v.1"/></svg>';
+export const IC_DONE = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12l3 3 6-6"/></svg>';
+export const IC_FIRE = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 21a7 7 0 0 1-6-11l2 2q0-6 6-10-1 5 3 8a7 7 0 0 1-5 11ZM10 18q0-3 2-4"/></svg>';
 export const fact = (icon, l, v, sub = '') => `<div class="fact"><span class="fi">${icon}</span><span class="fl">${l}</span>
     <span class="fv">${esc(v)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></div>`;
 export const goalText = g => (g.target > 1 ? `${g.target} ${g.unit || 'раз'} в день` : '1 раз в день') + (g.step > 1 ? ` · по ${g.step} за нажатие` : '');
@@ -209,10 +209,10 @@ export function renderHistory() {
     const n = Math.round((parseKey(todayKey()) - parseKey(k)) / 864e5);
     return n === 0 ? 'сегодня' : n === 1 ? 'вчера' : `${days(n)} назад`;
   };
-  const IC_CAL = '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
-  const IC_PEN = '<svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>';
-  const IC_REP = '<svg class="ic" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg>';
-  const IC_BOX = '<svg class="ic" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg>';
+  const IC_CAL = '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3.5"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>';
+  const IC_PEN = '<svg class="ic" viewBox="0 0 24 24"><path d="M3 21l1-5L16 4q1.5-1.5 3 0l1 1q1.5 1.5 0 3L8 20ZM13 7l4 4"/></svg>';
+  const IC_REP = '<svg class="ic" viewBox="0 0 24 24"><path d="M16 2.5L19.5 6 16 9.5M4 11q0-5 5-5h10M8 14.5L4.5 18 8 21.5M20 13q0 5-5 5H5"/></svg>';
+  const IC_BOX = '<svg class="ic" viewBox="0 0 24 24"><path d="M3 4h18v5H3ZM5 9v9q0 2 2 2h10q2 0 2-2V9M10 13h4"/></svg>';
   const sched = schedText(h);
   return fact(IC_CAL, 'Создана', fmtLong(h.created), ago(h.created)) +
     (h.updated && h.updated !== h.created ? fact(IC_PEN, 'Изменена', fmtLong(h.updated), ago(h.updated)) : '') +
@@ -633,9 +633,9 @@ function markUi(h, d) {
   const b = planBar({ plan: g.target, fact: c, credited: Math.min(c, g.target), over: Math.max(0, c - g.target) });
   const unit = g.unit || 'раз', step = g.step && g.step > 1 ? g.step : 1;
   $('dMark').innerHTML = `<div class="d-step">
-      <button type="button" class="d-rb" data-m="minus" aria-label="Убрать ${step}"${c ? '' : ' disabled'}><svg class="ic" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+      <button type="button" class="d-rb" data-m="minus" aria-label="Убрать ${step}"${c ? '' : ' disabled'}><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
       <div class="d-val" aria-live="polite"><b>${fmtNum(c)}</b><span>из ${fmtNum(g.target)} ${esc(unit)}</span></div>
-      <button type="button" class="d-rb" data-m="plus" aria-label="Добавить ${step}"><svg class="ic" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+      <button type="button" class="d-rb" data-m="plus" aria-label="Добавить ${step}"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg></button>
     </div>
     <div class="plan-bar d-bar"><i class="pb-in" style="width:${b.inW}%"></i><i class="pb-over" style="width:${b.overW}%"></i></div>
     <div class="d-row">${c < g.target ? '<button type="button" class="primary d-btn" data-m="full">Выполнить полностью</button>' : ''}${c ? '<button type="button" class="d-btn" data-m="reset">Сбросить</button>' : ''}</div>

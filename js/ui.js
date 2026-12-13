@@ -12,13 +12,13 @@ export function rollNumber(slot, text, dir, animate) {
   const old = [...slot.children];
   slot.append(nu);
   if (!animate || reducedMotion || !text) { old.forEach(o => o.remove()); return; }
-  const opts = { duration: 300, easing: EASE_STD };
+  const opts = { duration: 240, easing: EASE_STD };
   if (!old.length) {
     nu.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: spring() });
     return;
   }
   for (const o of old) {
-    if (o._leaving) continue;
+    if (o._leaving) { o.remove(); continue; }
     o._leaving = true;
     const cs = getComputedStyle(o), from = { transform: cs.transform === 'none' ? 'none' : cs.transform, opacity: cs.opacity };
     o.getAnimations().forEach(a => a.cancel());
@@ -80,7 +80,7 @@ export function morph(fn, reveal = false) {
   if (!reveal) return;
   t.ready.then(() => {
     const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: mv(420, 680), easing: EASE, pseudoElement: '::view-transition-new(root)' });
+    root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: mv(340, 520), easing: EASE, pseudoElement: '::view-transition-new(root)' });
   }).catch(() => {});
   t.finished.finally(() => root.classList.remove('vt-reveal'));
 }
@@ -129,6 +129,7 @@ document.addEventListener('click', () => {
   slidePick(tap.box, tap.from);
 });
 export function flash(el) {
+  if (reducedMotion) return;
   el.animate([{ opacity: .22, transform: 'scale(.72)' }, { opacity: 0, transform: 'scale(1)' }],
     { duration: 300, easing: EASE_STD });
 }
@@ -178,8 +179,9 @@ document.addEventListener('click', e => {
 });
 function cascade(sheet) {
   const items = [...sheet.children].filter(e => !e.hidden && e.offsetParent !== null && !e.matches('[data-close], .tip-layer')).slice(0, 9);
-  items.forEach((e, i) => e.animate([{ opacity: 0, transform: mv('translateY(8px)', 'translateY(18px) scale(.97)') }, { opacity: 1, transform: 'none' }],
-    { duration: mv(260, 320), delay: 50 + i * mv(24, 20), easing: mv(EASE_STD, spring()), fill: 'backwards' }));
+  for (const a of sheet._entrance || []) a.cancel();
+  sheet._entrance = items.map((e, i) => e.animate([{ opacity: 0, transform: mv('translateY(4px)', 'translateY(9px)') }, { opacity: 1, transform: 'none' }],
+    { id: 'sheet-enter', duration: mv(180, 240), delay: 24 + i * mv(10, 15), easing: EASE_STD, fill: 'backwards' }));
 }
 function syncRecede(mid = null) {
   const on = !reducedMotion && shownOverlays().some(o => !o.classList.contains('page'));
@@ -193,13 +195,17 @@ const flingOut = (el, dist, speed) => {
   setTimeout(() => { el.style.transition = ''; }, ms + 40);
 };
 const isTabPage = ov => ov.classList.contains('tab-page');
+const focusScope = ov => isTabPage(ov) ? [ov, $('tabbar')] : [ov];
 const FAB_LABELS = { today: 'Добавить: привычку, задачу или цель', tasks: 'Новая задача', goals: 'Новая цель', settings: 'Добавить: привычку, задачу или цель' };
 const TAB_ORDER = ['today', 'tasks', 'goals', 'settings'];
+let homeSlides = [];
 function shiftHome(from, to) {
   if (reducedMotion) return;
   const kf = { transform: [`translateX(${from})`, `translateX(${to})`] }, o = { duration: 300, easing: 'cubic-bezier(.32, .72, 0, 1)' };
-  document.querySelector('.wrap').animate(kf, o);
-  document.body.animate(kf, { ...o, pseudoElement: '::before' });
+  for (const a of homeSlides) a.cancel();
+  homeSlides = [document.querySelector('.wrap').animate(kf, o)];
+  if (typeof KeyframeEffect !== 'undefined' && 'pseudoElement' in KeyframeEffect.prototype)
+    homeSlides.push(document.body.animate(kf, { ...o, pseudoElement: '::before' }));
 }
 export function syncTabs() {
   const shown = shownOverlays(), tabs = shown.filter(isTabPage), tab = tabs.length ? tabs[tabs.length - 1].dataset.tab : 'today';
@@ -211,7 +217,7 @@ export function syncTabs() {
     b.setAttribute('aria-current', 'page');
     $('tabLens').style.setProperty('--tab-i', i);
   });
-  if (moved && !reducedMotion) $('tabLens').animate({ scale: [1, '1.16 .92', 1] }, { duration: 300, easing: EASE_STD });
+  if (moved && !reducedMotion) $('tabLens').animate({ scale: [1, '1.06 .97', 1] }, { duration: 300, easing: EASE_STD });
   if (FAB_LABELS[tab]) $('fab').setAttribute('aria-label', FAB_LABELS[tab]);
   if (tab === 'tasks' || tab === 'goals') $('fab').removeAttribute('aria-haspopup'); else $('fab').setAttribute('aria-haspopup', 'menu');
 }
@@ -222,7 +228,13 @@ export function openOverlay(ov) {
     if (histSkip) histWant = true;
     else { history.pushState({ sheet: true }, ''); histHeld = true; }
   }
-  if (fresh) { ov._opener = document.activeElement; hideToast(); if (ov.parentElement.lastElementChild !== ov) ov.parentElement.append(ov); }
+  if (fresh) {
+    ov._closing = null;
+    ov.inert = false;
+    ov._opener = document.activeElement;
+    hideToast();
+    if (ov.parentElement.lastElementChild !== ov) ov.parentElement.append(ov);
+  }
   ov._shown = true;
   ov.hidden = false;
   if (isTabPage(ov)) {
@@ -273,7 +285,11 @@ export function closeOverlay(ov) {
   }
   ov.classList.remove('open');
   const sheet = ov.querySelector('.sheet');
-  if (sheet) sheet.style.height = '';
+  if (sheet) {
+    for (const a of sheet._entrance || []) a.cancel();
+    sheet._entrance = null;
+    sheet.style.height = '';
+  }
   syncRecede();
   syncTabs();
   if (!shownOverlays().length) {
@@ -281,8 +297,25 @@ export function closeOverlay(ov) {
     window.visualViewport?.removeEventListener('resize', keepFieldInView);
     if (histHeld) { histHeld = false; histSkip++; history.back(); }
   }
-  setTimeout(() => { if (!ov._shown) ov.hidden = true; }, reducedMotion ? 0 : 320);
-  if (ov._opener?.isConnected) ov._opener.focus({ preventScroll: true });
+  // Exiting layers must not intercept taps or steal focus from the next tab.
+  ov.inert = true;
+  const closing = ov._closing = {};
+  const hide = () => {
+    if (ov._closing !== closing || ov._shown) return;
+    ov.hidden = true;
+    ov._closing = null;
+  };
+  const exits = reducedMotion ? [] : [ov, sheet].flatMap(el =>
+    (el?.getAnimations?.() || []).filter(a => ['transform', 'opacity'].includes(a.transitionProperty)));
+  if (exits.length) Promise.allSettled(exits.map(a => a.finished)).then(hide);
+  else hide();
+  const top = shownOverlays().pop(), opener = ov._opener;
+  const inScope = el => !top || focusScope(top).some(root => root.contains(el));
+  if (opener?.isConnected && !opener.closest('[inert], [hidden]') && inScope(opener)) {
+    opener.focus({ preventScroll: true });
+  } else if (!inScope(document.activeElement)) {
+    top.querySelector('.sheet')?.focus({ preventScroll: true });
+  }
   ov._opener = null;
 }
 addEventListener('popstate', async () => {
@@ -302,12 +335,17 @@ addEventListener('keydown', e => {
   if (e.key !== 'Tab') return;
   const ov = shownOverlays().pop();
   if (!ov) return;
-  const scope = isTabPage(ov) ? [ov, $('tabbar')] : [ov];
-  const items = scope.flatMap(el => [...el.querySelectorAll('button, input, textarea, [tabindex="0"]')]).filter(x => !x.disabled && x.offsetParent && !x.closest('[inert]'));
+  if (menuEl || document.body.classList.contains('dial-on')) return;
+  const scope = focusScope(ov);
+  const items = scope.flatMap(el => [...el.querySelectorAll('button, input, textarea, select, a[href], [tabindex]')])
+    .filter(x => x.tabIndex >= 0 && !x.matches(':disabled') && x.getClientRects().length && !x.closest('[inert], [hidden]') && getComputedStyle(x).visibility === 'visible');
   if (!items.length) return;
-  const first = items[0], last = items[items.length - 1];
-  if (e.shiftKey && (document.activeElement === first || !ov.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
-  else if (!e.shiftKey && (document.activeElement === last || !items.includes(document.activeElement) && !ov.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+  // The tab bar precedes the active page in the DOM but follows it in tab order.
+  const index = items.indexOf(document.activeElement);
+  const next = index < 0 ? (e.shiftKey ? items.length - 1 : 0)
+    : (index + (e.shiftKey ? -1 : 1) + items.length) % items.length;
+  e.preventDefault();
+  items[next].focus();
 });
 for (const ov of document.querySelectorAll('.overlay')) {
   ov.addEventListener('click', e => {

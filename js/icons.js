@@ -1,189 +1,336 @@
 import { $, esc } from './core.js?v=1.1o';
 
-export const ICONS = {
-  check:    { e: '✅', s: '<circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.5 2.5 5-5.3"/>' },
-  water:    { e: '💧', s: '<path d="M12 3.5c3.2 4.1 5.5 7.4 5.5 10.6a5.5 5.5 0 0 1-11 0C6.5 10.9 8.8 7.6 12 3.5z"/><path d="M9.3 14.5a2.8 2.8 0 0 0 2.4 2.6"/>' },
-  run:      { e: '🏃', s: '<path d="M3 12h3.5l2.5-6 4 12 2.5-6H21"/>' },
-  meditate: { e: '🧘', s: '<circle cx="12" cy="5.5" r="2"/><path d="M12 9v4.5M7 11.5l5 2 5-2M4.5 19c2.5-1.8 5-2.5 7.5-2.5s5 .7 7.5 2.5"/>' },
-  book:     { e: '📖', s: '<path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13"/>' },
-  books:    { e: '📚', s: '<rect x="3.5" y="15.5" width="17" height="4.5" rx="1.2"/><rect x="5.5" y="11" width="14" height="4.5" rx="1.2"/><rect x="4.5" y="6.5" width="13" height="4.5" rx="1.2"/><path d="M7 17.75h7M9 13.25h6.5M7.5 8.75h5"/>' },
-  dumbbell: { e: '💪', s: '<path d="M7 7.5v9M17 7.5v9M4 9.5v5M20 9.5v5M7 12h10"/>' },
-  strong:   { e: '🏋️', s: '<path d="M4.5 3.5v5M19.5 3.5v5M3 6h18"/><circle cx="12" cy="9.8" r="1.9"/><path d="M7.5 6l2 6.5h5l2-6.5M10 12.5l.6 4.5h2.8l.6-4.5M10.8 17l-1.8 3.5M13.2 17l1.8 3.5"/>' },
-  calfraise: { e: '🦶', s: '<circle cx="12.5" cy="4.4" r="1.9"/><path d="M12.5 6.8v6.8M12.5 9l-1.8 4.4M12.5 13.6l-.3 4.2 2.3 2.7M5 20.5h14M7 14V9.5M5.5 11L7 9.5 8.5 11"/>' },
-  kettlebell: { e: '🏋️‍♀️', s: '<circle cx="12" cy="4.2" r="1.9"/><path d="M12 6.6v5.8M12 12.4l-4.3 8.1M12 12.4l4.3 8.1M9.6 8.2h4.8M9.6 8.2l1.2 6.4M14.4 8.2l-1.2 6.4M10.7 15.4a1.3 1.3 0 0 1 2.6 0"/><circle cx="12" cy="17.6" r="2.2"/>' },
-  curl:     { e: '🏋️‍♂️', s: '<circle cx="12" cy="8.6" r="1.9"/><path d="M12 11v5M12 16l-2 4.5M12 16l2 4.5M12 11.6L7.5 10V5.5M12 11.6l4.5-1.6V5.5M5.5 5.5h4M5.5 4v3M9.5 4v3M14.5 5.5h4M14.5 4v3M18.5 4v3"/>' },
-  pullup:   { e: '🤸', s: '<path d="M3.5 20.5V4M20.5 20.5V4M3.5 5.5h17M9 5.5l1.6 5h2.8l1.6-5M12 10.5V16l-1.3 4.5M12 16l1.3 4.5"/><circle cx="12" cy="8.3" r="1.5"/>' },
-  salad:    { e: '🥗', s: '<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M8 11.5a4 4 0 0 1 4-4M13.5 11.5c0-3 1.5-5.5 4.5-6.5"/>' },
-  sleep:    { e: '😴', s: '<path d="M19.5 14.5A7.8 7.8 0 0 1 9.5 4.5a7.8 7.8 0 1 0 10 10z"/><path d="M15 4.5h3l-3 3.5h3"/>' },
-  walk:     { e: '🚶', s: '<path d="M8.5 3.5c1.6 0 2.5 1.8 2.5 4.2S10.1 12 8.5 12 6 10.1 6 7.7 6.9 3.5 8.5 3.5zM6.5 15h4v1.8a2 2 0 0 1-4 0zM15.5 8c1.6 0 2.5 1.8 2.5 4.2s-.9 4.3-2.5 4.3-2.5-1.9-2.5-4.3.9-4.2 2.5-4.2zM13.5 19.5h4v.3a2 2 0 0 1-4 0z"/>' },
-  tooth:    { e: '🦷', s: '<path d="M8 4c1.6 0 2.4.8 4 .8S14.4 4 16 4c2.3 0 3.5 1.9 3.5 4.3 0 2.8-1.8 3.9-2 6.6-.2 2.6-.8 5.1-2.2 5.1-1.6 0-1.6-4-3.3-4s-1.7 4-3.3 4c-1.4 0-2-2.5-2.2-5.1-.2-2.7-2-3.8-2-6.6C4.5 5.9 5.7 4 8 4z"/>' },
-  pill:     { e: '💊', s: '<path d="M10.2 4.7a4.6 4.6 0 0 1 6.5 6.5l-6.5 6.5a4.6 4.6 0 0 1-6.5-6.5z"/><path d="M7 8l6.5 6.5"/>' },
-  pen:      { e: '✍️', s: '<path d="M14.5 5.5l4 4L9 19H5v-4z"/><path d="M12.5 7.5l4 4M4 21h16"/>' },
-  target:   { e: '🎯', s: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6"/>' },
-  brain:    { e: '🧠', s: '<path d="M12 5.2C11.2 3.9 9.9 3.5 8.7 3.8 7.4 4.1 6.6 5.2 6.5 6.4 5 6.8 4 8.1 4.1 9.7 3.1 10.5 2.6 11.7 2.8 13 3 14.2 3.8 15.2 4.9 15.7 5 17.4 6.2 18.8 7.9 19.1 9.6 19.5 11 19.3 12 18.2zM12 5.2C12.8 3.9 14.1 3.5 15.3 3.8 16.6 4.1 17.4 5.2 17.5 6.4 19 6.8 20 8.1 19.9 9.7 20.9 10.5 21.4 11.7 21.2 13 21 14.2 20.2 15.2 19.1 15.7 19 17.4 17.8 18.8 16.1 19.1 14.4 19.5 13 19.3 12 18.2z"/><path d="M6.5 6.4c.1 1.2.9 2 2 2.3M4.1 9.7c.5.6 1.3 1 2.2 1M4.9 15.7c1.2.4 2.5 0 3.3-.9M17.5 6.4c-.1 1.2-.9 2-2 2.3M19.9 9.7c-.5.6-1.3 1-2.2 1M19.1 15.7c-1.2.4-2.5 0-3.3-.9"/>' },
-  bulb:     { e: '💡', s: '<path d="M9.5 17.5h5M10.5 20.5h3M12 3.5a5.8 5.8 0 0 0-3.7 10.3c.8.7 1.2 1.6 1.2 2.6v1.1h5v-1.1c0-1 .4-1.9 1.2-2.6A5.8 5.8 0 0 0 12 3.5z"/>' },
-  sunrise:  { e: '🌅', s: '<path d="M3 17.5h18M7 17.5a5 5 0 0 1 10 0M12 4v4.5M9.5 6.5L12 4l2.5 2.5M4.8 10.3l1.4 1.4M19.2 10.3l-1.4 1.4M8 20.5h8"/>' },
-  nosmoke:  { e: '🚭', s: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>' },
-  noalcohol: { e: '🚫', s: '<circle cx="12" cy="12" r="8.5"/><path d="M9 6.5h6l-.4 3.4a2.6 2.6 0 0 1-5.2 0zM12 12.5v4M10 16.5h4M6 6l12 12"/>' },
-  phoneoff: { e: '📵', s: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2M4 4l16 16"/>' },
-  nohand:   { e: '✋', s: '<path d="M9 12V6.5M11.6 11V4.8M14.2 11V5.5M16.8 12.5V8M8.8 15l-2.4-2.2"/><path d="M7.7 12h10.4v3.5a5 5 0 0 1-5 5h-.4a5 5 0 0 1-5-5z"/><path d="M4 4l16 16"/>' },
-  apple:    { e: '🍎', s: '<path d="M12 7.5c-1.8-1.2-6.5-1.3-6.5 4.3 0 4 2.3 8.2 4.3 8.2 1 0 1.4-.6 2.2-.6s1.2.6 2.2.6c2 0 4.3-4.2 4.3-8.2 0-5.6-4.7-5.5-6.5-4.3z"/><path d="M12 7.5c0-1.9.9-3.3 2.8-4"/>' },
-  bike:     { e: '🚴', s: '<circle cx="6" cy="16.5" r="3.5"/><circle cx="18" cy="16.5" r="3.5"/><path d="M6 16.5L9.5 9h5.5M18 16.5L14.5 7.5h2.5M9.5 9l3 7.5h-6.5"/>' },
-  swim:     { e: '🏊', s: '<path d="M2.5 17c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.1-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.1 1.2M2.5 20.5c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.1-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.1 1.2"/><circle cx="16.5" cy="7" r="2"/><path d="M5 13.5l4.5-4.5 3.5 3"/>' },
-  music:    { e: '🎸', s: '<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>' },
-  coin:     { e: '💰', s: '<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.3c-.4-.9-1.4-1.5-2.6-1.5-1.5 0-2.6.8-2.6 2s1 1.7 2.6 2.1 2.6.9 2.6 2.1-1.1 2-2.6 2c-1.2 0-2.2-.6-2.6-1.5M12 6.3v1.5M12 16.2v1.5"/>' },
-  home:     { e: '🧹', s: '<path d="M4 11l8-6.5 8 6.5M6 9.5v10h12v-10M10 19.5v-5h4v5"/>' },
-  leaf:     { e: '🌿', s: '<path d="M5 19c0-8.3 5.7-14 15-14 0 9.3-5.7 15-14 15"/><path d="M5 19l7.5-7.5"/>' },
-  flower:   { e: '🌷', s: '<path d="M7 3.5l2.6 2.6L12 2.5l2.4 3.6L17 3.5V8a5 5 0 0 1-10 0zM12 13v8.5"/><path d="M12 18.5c-1.2-2.6-3.3-4-6.3-4 .3 2.8 2.6 4.4 6.3 4zM12 17c1.2-2.3 3.1-3.4 5.8-3.4-.4 2.5-2.4 3.8-5.8 3.4z"/>' },
-  heart:    { e: '❤️', s: '<path d="M12 19.5s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/>' },
-  noheart:  { e: '💔', s: '<path d="M12 19.5s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/><path d="M4 4l16 16"/>' },
-  sun:      { e: '☀️', s: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>' },
-  smile:    { e: '🙏', s: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 13.8c.8 1.3 2 2 3.5 2s2.7-.7 3.5-2M9.2 9.6h.01M14.8 9.6h.01"/>' },
-  chat:     { e: '🗣️', s: '<path d="M4.5 5.5h15v10.5H9.5L5.5 19.5v-3.5h-1z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>' },
-  car:      { e: '🚗', s: '<path d="M5.6 16.5H4v-3.4c0-.8.5-1.4 1.2-1.7l1.5-.5 1.8-3.5c.4-.8 1.2-1.4 2.1-1.4h2.8c.9 0 1.7.6 2.1 1.4l1.8 3.5 1.5.5c.7.3 1.2.9 1.2 1.7v3.4h-1.6M9.4 16.5h5.2M6.7 10.9h10.6"/><circle cx="7.5" cy="16.7" r="1.9"/><circle cx="16.5" cy="16.7" r="1.9"/>' },
-  laptop:   { e: '💻', s: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 18.5h19"/>' },
-  paw:      { e: '🐶', s: '<circle cx="7" cy="10" r="1.8"/><circle cx="10.3" cy="6.3" r="1.8"/><circle cx="13.7" cy="6.3" r="1.8"/><circle cx="17" cy="10" r="1.8"/><path d="M12 11.5c-2.6 0-5 3.6-5 5.6 0 1.5 1.1 2.4 2.5 2.4 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.4 0 2.5-.9 2.5-2.4 0-2-2.4-5.6-5-5.6z"/>' },
-  coffee:   { e: '☕', s: '<path d="M4.5 9.5h12v4.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M16.5 10.5h1.3a2.3 2.3 0 0 1 0 4.6h-1.5M8.5 3.5v2.5M12.5 3.5v2.5"/>' },
-  clock:    { e: '⏰', s: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M4.5 5.5l2.5-2M19.5 5.5l-2.5-2"/>' },
-  squat:    { e: '🦵', s: '<circle cx="10.2" cy="4.6" r="2"/><path d="M9.6 7.6L6.8 13.5h7l-1.8 6.5h4M9.4 9.4h9"/>' },
-  stretch:  { e: '🙇', s: '<circle cx="8.2" cy="14.6" r="1.9"/><path d="M15.2 6.5l-.6 13.2h-3.4M15.2 6.5c-3.3-.6-5.4 1.6-5.4 5.8M10.3 11.6l1.6 7.4"/>' },
-  armwave:  { e: '🙌', s: '<circle cx="12" cy="4.2" r="1.9"/><path d="M12 6.6v7.2M12 9.2L4.5 5.5M12 9.2l7.5-3.7M12 13.8l-2.8 6.7M12 13.8l2.8 6.7"/>' },
-  legwave:  { e: '🕺', s: '<circle cx="12" cy="4.2" r="1.9"/><path d="M12 6.6v6.8M8.2 9.5h7.6M12 13.4L5.5 20.5M12 13.4l2.2 3.2 5.3-1.2"/>' },
-  video:    { e: '📹', s: '<rect x="3" y="7" width="12.5" height="10" rx="2"/><path d="M15.5 10.5l5.5-3v9l-5.5-3z"/>' },
-  razor:    { e: '🪒', s: '<g transform="rotate(32 12 12)"><rect x="6.5" y="2.5" width="11" height="4.5" rx="1.5"/><path d="M8.5 4.75h7M12 7v2.2M10.8 9.2h2.4l-.3 11.3a.9.9 0 0 1-1.8 0zM11 13h2M11 15.5h2"/></g>' },
-  eyedrop:  { e: '👁️', s: '<rect x="7.5" y="2.5" width="9" height="10.5" rx="2.5"/><path d="M9.5 13h5l-1.4 3.2h-2.2zM12 5.8v3.5M10.25 7.55h3.5M12 18.6c.8 1 1.3 1.7 1.3 2.4a1.3 1.3 0 0 1-2.6 0c0-.7.5-1.4 1.3-2.4z"/>' },
-  cat:      { e: '🐱', s: '<g style="stroke-width:1.45"><path d="M4.1 15.9C3.7 13.8 3.8 12 4.3 10.5l1.3-4.6 3.8 2.8q2.6-1 5.2 0l3.8-2.8 1.3 4.6c.5 1.5.6 3.3.2 5.4M3 17.1a2.55 1.6 0 0 1 5.1 0h7.8a2.55 1.6 0 0 1 5.1 0M1.4 12.8l2.4.3M1.7 15.2l2.1-.5M22.6 12.8l-2.4.3M22.3 15.2l-2.1-.5M11.25 13.7h1.5l-.75 1z"/><circle cx="8.5" cy="12.1" r="1.65"/><circle cx="15.5" cy="12.1" r="1.65"/></g>' },
-  wateringcan: { e: '🪴', s: '<path d="M5.5 9.5h9.5v8.5a2 2 0 0 1-2 2H7.5a2 2 0 0 1-2-2zM8 9.5V7.7a2.5 2.5 0 0 1 5 0v1.8M15 15l4.5-5.8M17.8 7.6l3.2 2.7M20.5 13.5v.5M19 16v.5"/>' },
-  glass:    { e: '🥛', s: '<path d="M6 3.5h12l-1.6 16a1.5 1.5 0 0 1-1.5 1.4H9.1a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M6.8 10c1.7-.9 3.5-.9 5.2 0s3.5.9 5.2 0"/>' },
-  pushup:   { e: '🤼', s: '<circle cx="12" cy="5.2" r="1.8"/><path d="M4.5 14.5h15M7 14.5l2-5h6l2 5M9.5 14.5v5M14.5 14.5v5"/>' },
-  plank:    { e: '🧍', s: '<circle cx="5.5" cy="8" r="1.7"/><path d="M5.5 10h12.5M5.5 10v2.5h13V10M7.5 12.5v7M16.5 12.5v7"/>' },
-  lunge:    { e: '🥾', s: '<circle cx="11" cy="4.2" r="1.8"/><path d="M11 6.5v5.5M11 12L5.5 20.5M11 12l2.5 3.5 5.5 1M8.5 9.5h7"/>' },
-  jump:     { e: '⬆️', s: '<circle cx="12" cy="3.8" r="1.7"/><path d="M12 6v5M8 9.5h8M12 11l-3.5 5.5M12 11l3.5 5.5M5 20.5h14"/>' },
-  boxing:   { e: '🥊', s: '<path d="M6 9.5h5.5v7.5H7.5A1.5 1.5 0 0 1 6 15.5zM12.5 9.5H18v6a1.5 1.5 0 0 1-1.5 1.5H12.5z"/><path d="M8.5 9.5V7.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M9 17.5v3M15 17.5v3"/>' },
-  martial:  { e: '🥋', s: '<circle cx="12" cy="4.5" r="1.8"/><path d="M12 6.8v4.5M7 9.5l5 1.5 5-1.5M12 11.3l-4 8.7M12 11.3l4 8.7M9.5 8.5h5"/>' },
-  climb:    { e: '🧗', s: '<circle cx="10" cy="4.5" r="1.7"/><path d="M10 6.5l2 4.5 3-1M12.5 11l-1.5 4.5 3.5 4M8 12.5V20M15.5 8V4.5M18 8v4M6 16v4"/>' },
-  row:      { e: '🚣', s: '<path d="M3 16.5h18M4.5 16.5c1.5-3 4-5 7.5-5s6 2 7.5 5"/><circle cx="10" cy="8" r="1.6"/><path d="M10 10v2.5l4 1.5M5 14.5l14-2"/>' },
-  soccer:   { e: '⚽', s: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5l2.2 4.2h4.3L15.2 14l1.5 4.5L12 16.2 7.3 18.5 8.8 14 3.5 7.7h4.3z"/>' },
-  basketball: { e: '🏀', s: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5v17M5.2 6.2c3 2.2 3 9.4 0 11.6M18.8 6.2c-3 2.2-3 9.4 0 11.6"/>' },
-  tennis:   { e: '🎾', s: '<circle cx="10" cy="13" r="6.5"/><path d="M5.5 9.5c2.5 1.2 4.5 4 5 7.5M14.5 16.5c-1.2-2.5-4-4.5-7.5-5M16.5 4.5l3.5 3.5M15 4v4.5h4.5"/>' },
-  hike:     { e: '🎒', s: '<circle cx="12" cy="4.2" r="1.7"/><path d="M12 6.5v5M9 9h6M12 11.5l-3 8.5M12 11.5l3 8.5M7 20.5h10M8.5 7.5V5.5h7v2"/>' },
-  yoga:     { e: '🕉️', s: '<circle cx="12" cy="5" r="1.8"/><path d="M12 7.5v3M6.5 12.5c2-2 4-2.5 5.5-2.5s3.5.5 5.5 2.5M8 18.5c1.5-3 2.8-4.5 4-4.5s2.5 1.5 4 4.5"/>' },
-  tea:      { e: '🍵', s: '<path d="M5 9.5h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2 2 0 0 1 0 4H16M8 4.5c0 1.5 1 2 1 3.5M12 4.5c0 1.5 1 2 1 3.5"/>' },
-  cook:     { e: '🍳', s: '<ellipse cx="12" cy="14" rx="8.5" ry="6"/><circle cx="11" cy="13.5" r="3.2"/><path d="M16.5 8.5c1.5-2 3.5-3 5-2.5"/>' },
-  shower:   { e: '🚿', s: '<path d="M5 4.5h8.5v3.5H8.5v4"/><path d="M6.5 14v6M9.5 14.5v6M12.5 14v6M15.5 14.5v5.5M18.5 15v5"/>' },
-  bath:     { e: '🛁', s: '<path d="M4 13.5h16v3.5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M6 13.5V8.5a2 2 0 0 1 2-2h1M9 5.5v2M12 4.5v2M15 5.5v2"/>' },
-  laundry:  { e: '🧺', s: '<ellipse cx="12" cy="8" rx="7" ry="3"/><path d="M5 8v8.5a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V8M9 12.5h6M9 15.5h6"/>' },
-  scale:    { e: '⚖️', s: '<path d="M12 4v16M8 20h8"/><path d="M12 6l-7 3.5L7.5 14h3.5M12 6l7 3.5L16.5 14H13"/><circle cx="12" cy="5" r="1.5"/>' },
-  breath:   { e: '🫁', s: '<path d="M12 4.5v6M9 10.5c-3 0-5 2.5-5 5.5 0 2 1.2 3.5 3.2 3.5 1.5 0 2.3-1 2.8-2.5M15 10.5c3 0 5 2.5 5 5.5 0 2-1.2 3.5-3.2 3.5-1.5 0-2.3-1-2.8-2.5"/><circle cx="12" cy="3.5" r="1.2"/>' },
-  cold:     { e: '🧊', s: '<path d="M12 3.5v17M5.5 7.5l13 9M18.5 7.5l-13 9"/><path d="M7.5 5.5h9l3 5.5-3 5.5h-9l-3-5.5z"/>' },
-  soap:     { e: '🧼', s: '<rect x="5" y="9" width="14" height="9" rx="2.5"/><circle cx="9" cy="13" r="1.3"/><circle cx="14" cy="15" r="1"/><path d="M8 6.5c1-.8 2-.8 3 0M13 5.5c1-.8 2-.8 3 0"/>' },
-  bed:      { e: '🛏️', s: '<path d="M3.5 14.5h17v5.5h-2v-3H5.5v3h-2z"/><path d="M5.5 14.5V9.5a2 2 0 0 1 2-2H11v7M13 12.5h5.5a2 2 0 0 1 2 2v0"/>' },
-  notes:    { e: '📝', s: '<path d="M6 3.5h9l3 3v14H6z"/><path d="M15 3.5v3h3M8.5 11h7M8.5 14.5h7M8.5 18h4.5"/>' },
-  photo:    { e: '📸', s: '<path d="M4 8.5h3l1.5-2.5h7L17 8.5h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/><circle cx="12" cy="13.5" r="1.5"/>' },
-  paint:    { e: '🎨', s: '<circle cx="12" cy="12" r="8.5"/><circle cx="8" cy="10" r="1.5"/><circle cx="12" cy="8" r="1.5"/><circle cx="16" cy="10" r="1.5"/><circle cx="14.5" cy="14.5" r="1.5"/><path d="M9 16.5c1.2 1.5 2.5 2 3.5 2s1.5-.8 1.5-2"/>' },
-  piano:    { e: '🎹', s: '<rect x="3" y="7" width="18" height="11" rx="1.5"/><path d="M6 7v7M9 7v7M12 7v7M15 7v7M18 7v7M6 14h2v4H6zM11 14h2v4h-2zM16 14h2v4h-2z"/>' },
-  mic:      { e: '🎤', s: '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M7 11.5a5 5 0 0 0 10 0M12 16.5v4M8.5 20.5h7"/>' },
-  podcast:  { e: '🎧', s: '<path d="M5 13.5v4.5a2 2 0 0 0 2 2h1.5v-5H5zM15.5 15v5H17a2 2 0 0 0 2-2v-4.5h-3.5z"/><path d="M5 13.5a7 7 0 0 1 14 0"/>' },
-  cart:     { e: '🛒', s: '<path d="M4 5.5h2.5l2 10h10.5l2-7H8"/><circle cx="10" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/>' },
-  gift:     { e: '🎁', s: '<rect x="4.5" y="10" width="15" height="10" rx="1"/><path d="M3.5 10h17v-3.5H3.5zM12 6.5v13.5M8 6.5c0-2 1.5-3 3-3 2 0 1 3 1 3M16 6.5c0-2-1.5-3-3-3-2 0-1 3-1 3"/>' },
-  moon:     { e: '🌙', s: '<path d="M16 3.5A8.5 8.5 0 1 0 20.5 14 7 7 0 0 1 16 3.5z"/>' },
-  seed:     { e: '🌱', s: '<path d="M12 20.5V11"/><path d="M12 14c-3-1-5-3.5-5-7 4 0 5 3 5 7zM12 12c3-1 5-3 5-6.5-3.5.5-5 3-5 6.5z"/>' },
-  mute:     { e: '🔇', s: '<path d="M4.5 9.5h3.5L13 5.5v13l-5-4H4.5z"/><path d="M16 9l4 4M20 9l-4 4"/>' },
-  family:   { e: '👪', s: '<circle cx="8" cy="7" r="2"/><circle cx="16" cy="7" r="2"/><circle cx="12" cy="9.5" r="1.5"/><path d="M3.5 19.5c0-3.5 2-5.5 4.5-5.5s4 2 4.5 4M12 19.5c.5-2 2-4 4.5-4s4.5 2 4.5 4"/>' },
-
+// 24 × 24 grid. The silhouette and details are shared by all vector styles.
+const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+const ring = circle(12, 12, 9);
+const head = (x = 12, y = 4) => circle(x, y, 1.8);
+const slash = 'M3 3l18 18';
+const shapes = {
+  check: ['Выполнено', '✅', ring, 'M7.5 12l3 3 6-6'],
+  target: ['Цель', '🎯', ring + circle(12, 12, 5), circle(12, 12, 1)],
+  clock: ['Часы', '⏰', ring, 'M12 6.5V12l4 2.5'],
+  sunrise: ['Рассвет', '🌅', 'M5 16a7 7 0 0 1 14 0Z', 'M2 16h20M5 20h14M12 3v2M3 7l2 2M21 7l-2 2'],
+  sun: ['Солнце', '☀️', circle(12, 12, 5), 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M19 5l-1.4 1.4M5 19l1.4-1.4M19 19l-1.4-1.4'],
+  sleep: ['Сон', '😴', 'M13 4a9 9 0 1 0 7 12A10 10 0 0 1 13 4Z', 'M16 4h5l-5 6h5'],
+  run: ['Бег', '🏃', head(15), 'M4 11l4-4 5 1-3 6 5 2 2 5M13 8l3 4 5-2M10 14l-3 4H2'],
+  walk: ['Ходьба', '🚶', head(13), 'M5 13l2-4 5-1-2 6 5 3 1 4M12 8l3 4 4 1M10 14l-4 7'],
+  squat: ['Приседания', '🦵', head(13), 'M12 8h9M12 8l-5 6h9l-2 7h4M5 10l-2 3'],
+  stretch: ['Растяжка', '🙇', head(15, 5), 'M5 8Q10 0 19 3M11 7q-3 3 0 7L6 21M11 14l5 7M11 8l8 6'],
+  armwave: ['Махи руками', '🙌', head(), 'M12 8v6M5 5l2 5 5-2 5 2 2-5M8 21l4-7 4 7M2 6l1 4M22 6l-1 4'],
+  legwave: ['Махи ногами', '🕺', head(9), 'M3 12l6-4 5 3M9 8l1 6-3 7M10 14l6 1 5-5M17 20q4-1 5-5'],
+  pushup: ['Отжимания', '🤼', head(20, 11), 'M2 17l8-4 6-1-3 3 4 2M3 21h18M10 4v5M7 6l3-3 3 3'],
+  plank: ['Планка', '🧍', head(20, 8), 'M2 17l8-5 6-2v7h5M3 21h18'],
+  lunge: ['Выпады', '🥾', head(), 'M12 8v6h6v7M12 14l-6 6H2M7 12l5-4 5 4'],
+  jump: ['Прыжки', '⬆️', head(12, 6), 'M5 3l7 7 7-7M12 10v5M6 19l6-4 6 4M3 10v5m18-5v5'],
+  calfraise: ['Подъёмы на носки', '🦶', head(), 'M12 8v6l-2 5 5 2M7 12l5-4 5 4M4 20v-5m-2 2 2-2 2 2M8 22h10'],
+  dumbbell: ['Гантели', '💪', 'M4 6h4v12H4ZM16 6h4v12h-4Z', 'M2 10v4m20-4v4M8 12h8'],
+  curl: ['Сгибание рук', '🏋️‍♂️', head(8), 'M8 8v7l-3 6M8 15l4 6M8 9l6 5 4-6M15 6l6 3M14 8l2-4M19 11l2-4'],
+  kettlebell: ['Гиря', '🏋️‍♀️', 'M7 9h10a7 7 0 0 1 0 12H7A7 7 0 0 1 7 9Z', 'M7 9V6q0-3 3-3h4q3 0 3 3v3M8 13l-1 2'],
+  strong: ['Сила', '🏋️', 'M3 17l3-12 5-2 2 4-4 2-1 5q7-8 13 0v4q-8 6-18-1Z', 'M8 14l-1 2M13 12q2-3 5-2'],
+  pullup: ['Подтягивания', '🤸', head(12, 7), 'M2 3h20M5 3v6l7 2 7-2V3M12 11v6l-4 4M12 17l4 4'],
+  boxing: ['Бокс', '🥊', 'M7 16l-3-5Q2 7 6 5l5-2q6-2 7 5 4 0 2 5l-2 3v5H7Z', 'M7 16h11M18 8l-4 1 1 3M10 19h3'],
+  martial: ['Единоборства', '🥋', head(8), 'M3 8l5 2 5-3M8 10l3 5-4 6M11 15l4-6 6-4M17 3l2-1M21 9l1 1'],
+  climb: ['Скалолазание', '🧗', head(13, 7), 'M4 9h4l4 2 6-8M12 11l-2 5 6-2 1 4M10 16l-4 5M3 4h3m12 17h3'],
+  row: ['Гребля', '🚣', 'M2 15h20l-4 5H6Z'+head(9), 'M8 15l2-4-2-3 7 2M13 7l7 14'],
+  bike: ['Велосипед', '🚴', circle(6, 16, 4)+circle(18, 16, 4), 'M6 16l4-8 3 8H6M13 16l3-8H10M18 16L15 4h4M7 6h4'],
+  swim: ['Плавание', '🏊', head(18, 10), 'M3 15l10-5-5-5 5-2M2 16q2 2 5 0t5 0 5 0 5 0M3 20q2 2 5 0t5 0 5 0 4 0'],
+  soccer: ['Футбол', '⚽', ring, 'M12 8l4 3-1.5 5h-5L8 11ZM12 8V3M8 11L4 9m12 2 4-2M9.5 16l-2 3m7-3 2 3'],
+  basketball: ['Баскетбол', '🏀', ring, 'M3 12h18M12 3v18M6 6q6 6 0 12M18 6q-6 6 0 12'],
+  tennis: ['Теннис', '🎾', 'M10 14C3 8 15-2 20 4S16 21 10 14Z'+circle(6, 6, 2), 'M3 21l7-7M12 7l5 5M12 12l5-5'],
+  hike: ['Поход', '🎒', head(12), 'M10 8l-2 7 5 1 2 5M8 15l-4 6M10 8l5 4 4-3M20 6l-2 15M6 7l-2 6'],
+  yoga: ['Йога', '🕉️', head(12, 8), 'M12 2L5 9l7 3 7-3-7-7M12 12v9M12 14l5 3-5 2'],
+  meditate: ['Медитация', '🧘', head(), 'M12 8v7M4 13l4-1 4-4 4 4 4 1M12 17C3 11 0 20 8 20h8c8 0 5-9-4-3l-4 3'],
+  water: ['Вода', '💧', 'M12 2Q5 10 5 14a7 7 0 0 0 14 0Q19 10 12 2Z', 'M8.5 14a3.5 3.5 0 0 0 3 3.5'],
+  glass: ['Стакан воды', '🥛', 'M5 3h14l-2 18H7Z', 'M6 10q3-2 6 0t6 0M10 14v3'],
+  tea: ['Чай', '🍵', 'M3 8h14v5a7 7 0 0 1-14 0Z', 'M17 9h2a3 3 0 0 1 0 6h-2M7 3v2m5-3v3M10 8v4l-2 1v3h4v-3l-2-1'],
+  coffee: ['Кофе', '☕', 'M3 9h14v4q0 6-7 6t-7-6Z', 'M17 10h2a3 3 0 0 1 0 6h-2M3 22h15M6 3v2m4-3v4m4-3v2'],
+  salad: ['Салат', '🥗', 'M2 12h20q-2 9-10 9T2 12Z', 'M4 12Q1 6 7 7q0-7 6-2l2 4M11 12q3-7 9-6l-1 6M7 10l2 2'],
+  apple: ['Яблоко', '🍎', 'M12 8C3 3 1 14 7 20q2 2 5 0 3 2 5 0c6-6 4-17-5-12Z', 'M12 8q-1-4-4-5M13 5q1-3 5-3-1 3-5 3M8 11l-1 2'],
+  cook: ['Готовка', '🍳', 'M4 10h16v7q0 3-3 3H7q-3 0-3-3Z', 'M3 7h18M10 4h4M2 13h2m16 0h2M8 14v2'],
+  pill: ['Таблетка', '💊', 'M4.5 11.5l7-7a5.66 5.66 0 0 1 8 8l-7 7a5.66 5.66 0 0 1-8-8Z', 'M8 8l8 8M14 7l1-1'],
+  eyedrop: ['Капли для глаз', '👁️', 'M10 7l7 7-7 7H3v-7Z', 'M9 6l9 9M13 9l5-6 3 3-6 5M7 14l3 3'],
+  tooth: ['Чистка зубов', '🦷', 'M12 5C5 1 1 6 5 13l2 7q2 3 3-2 2-9 4 0 1 5 3 2l2-7c4-7 0-12-7-8Z', 'M8 8q1-1 3 0'],
+  razor: ['Бритьё', '🪒', 'M4 3h16v6H4ZM10 9h4v10a2 2 0 0 1-4 0Z', 'M7 6h10M10 13h4'],
+  soap: ['Мыло', '🧼', 'M5 10h8q3 0 3 3v8H3v-8q0-3 2-3Z'+circle(19, 7, 2), 'M7 10V6h5v4M9 6V3h5M8 15h3m-1.5-1.5v3'],
+  shower: ['Душ', '🚿', 'M4 10a7 7 0 0 1 14 0Z', 'M2 10h18M11 3V2M6 14l-1 2m7-2-1 2m7-2-1 2M8 19l-1 2m7-2-1 2'],
+  bath: ['Ванна', '🛁', 'M3 12h18l-1 4q-1 3-4 3H8q-3 0-4-3Z', 'M2 12h20M5 12V6a3 3 0 0 1 6 0M9 7h4M7 19l-1 2m11-2 1 2'],
+  cold: ['Холод', '🧊', '', 'M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M3 17L21 7M4 11l3-2-1-4M18 19l-1-4 3-2M4 13l3 2-1 4M18 5l-1 4 3 2'],
+  breath: ['Дыхание', '🫁', '', 'M3 8h10a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2-4M5 16h9a3 3 0 1 1-3 3'],
+  scale: ['Весы', '⚖️', 'M7 3h10q5 0 4 5l-2 10q-.5 3-4 3H9q-3.5 0-4-3L3 8Q2 3 7 3Z', 'M7 9q5-5 10 0M12 12l3-4'],
+  heart: ['Здоровье', '❤️', 'M12 21S2 14 2 9a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5-10 12-10 12Z', 'M6 12h3l2-3 2 6 2-3h3'],
+  book: ['Чтение', '📖', 'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1Z', 'M12 6v14M6 9h3m6 0h3'],
+  books: ['Книги', '📚', 'M3 4h5v16H3ZM8 6h5v14H8ZM14 5l4-1 4 15-4 1Z', 'M4 8h3m2 8h3m5-2 3-1'],
+  pen: ['Письмо', '✍️', 'M3 21l1-6L16 3q1-1 2 0l3 3q1 1 0 2L9 20Z', 'M13 6l5 5M4 15l5 5'],
+  notes: ['Заметки', '📝', 'M6 3h13q2 0 2 2v14q0 2-2 2H6Z', 'M3 7h5M3 12h5M3 17h5M12 8h5m-5 4h4'],
+  brain: ['Мозг', '🧠', 'M12 5Q7 0 5 7q-5 2-2 7-1 5 4 5 2 4 5 1 3 3 5-1 5 0 4-5 3-5-2-7-2-7-7-2Z', 'M12 5v15M5 7q0 3 3 3M3 14q4-1 5 2m11-9q0 3-3 3m5 4q-4-1-5 2'],
+  bulb: ['Идея', '💡', 'M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4Z', 'M10 21h4M12 17v-6l-2-2m2 2 2-2'],
+  laptop: ['Ноутбук', '💻', 'M5 5h14v11H5ZM2 16h20l-2 3H4Z', 'M10 11l2 2 4-5'],
+  chat: ['Общение', '🗣️', 'M7 4h10q4 0 4 4v6q0 4-4 4h-7l-6 3 1-4q-2-1-2-4V8q0-4 4-4Z', 'M8 9h8m-8 4h5'],
+  home: ['Дом', '🧹', 'M4 10l8-7 8 7v10H4Z', 'M2 12l10-9 10 9M10 20v-7h4v7'],
+  bed: ['Кровать', '🛏️', 'M3 12h18v6H3ZM6 8h5v4H6Z', 'M3 5v16m18-3v3M13 12V9h5q3 0 3 3'],
+  laundry: ['Стирка', '🧺', 'M4 3h16v18H4Z', 'M4 8h16M8 5.5h1'+circle(12,14.5,4.5)+'M8 15q2-2 4 0t4 0'],
+  wateringcan: ['Полив', '🪴', 'M8 9h10v11H8ZM8 14L2 8l1 5 5 5Z', 'M11 9V7a5 5 0 0 1 10 0v6q0 3-3 3M12 13h2'],
+  flower: ['Цветок', '🌷', 'M9 7a3 3 0 0 1 6 0q7 0 4 6 0 5-5 3-2 5-5 0-6 1-4-4-4-5 4-5Z', circle(12,11,2.4)+'M12 18v4l4-2'],
+  leaf: ['Лист', '🌿', 'M5 19C-1 6 13 7 21 3c1 13-5 19-16 16Z', 'M3 21l13-12M9 15v-4m0 4h5'],
+  seed: ['Росток', '🌱', 'M12 13Q3 14 3 5q9 0 9 8ZM12 10q0-7 9-7 0 7-9 7Z', 'M12 10v10M6 21q6-3 12 0'],
+  paw: ['Питомцы', '🐶', 'M5 17q0-3 4-5 3-4 6 0 4 2 4 5 0 5-7 3-7 2-7-3Z'+circle(4,10,1.6)+circle(9,5,1.8)+circle(15,5,1.8)+circle(20,10,1.6)],
+  cat: ['Кот', '🐱', 'M4 11V4l5 3q3-1 6 0l5-3v7q4 10-8 10T4 11Z', 'M8 12v1m8-1v1M11 15h2l-1 1ZM2 15h3m14 0h3'],
+  car: ['Автомобиль', '🚗', 'M3 12l3-7h12l3 7v6H3Z', 'M3 11h18M6 15h2m8 0h2M6 18v2m12-2v2'],
+  cart: ['Покупки', '🛒', 'M5 7h16l-2 8H7Z', 'M2 3h2l3 12'+circle(9,19.5,1.3)+circle(18,19.5,1.3)],
+  coin: ['Сбережения', '💰', ring, 'M15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9M12 6v2m0 8v2'],
+  gift: ['Подарок', '🎁', 'M3 8h18v4H3ZM5 12h14v9H5Z', 'M12 8C3 8 6-3 12 8c6-11 9 0 0 0v13'],
+  family: ['Семья', '👪', head(6,6)+head(18,6)+head(12,11), 'M2 19v-5q0-4 4-4M22 19v-5q0-4-4-4M8 21v-2a4 4 0 0 1 8 0v2'],
+  music: ['Музыка', '🎸', circle(6,17,3)+circle(17,15,3), 'M9 17V6l11-3v12M9 10l11-3'],
+  piano: ['Пианино', '🎹', 'M3 5h18v14H3Z', 'M9 5v14m6-14v14M7 5v7h2m4-7v7h2'],
+  mic: ['Микрофон', '🎤', 'M9 6a3 3 0 1 1 6 0v5a3 3 0 1 1-6 0Z', 'M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6'],
+  podcast: ['Подкаст', '🎧', head(12,10)+'M10 15h4l-1 6h-2Z', 'M7 18a9 9 0 1 1 10 0M7 13a5.5 5.5 0 1 1 10 0'],
+  photo: ['Фотография', '📸', 'M3 7h5l2-3h4l2 3h5v13H3Z', circle(12,13,4)+'M18 10h.2'],
+  paint: ['Рисование', '🎨', 'M12 3a9 9 0 1 0 0 18q3 0 2-3-1-4 3-4 5 0 4-5-2-6-9-6Z', circle(7,12,1)+circle(11,7.5,1)+circle(16,9,1)],
+  video: ['Видео', '📹', 'M3 5h18v14H3Z', 'M10 9l5 3-5 3Z'],
+  smile: ['Улыбка', '🙏', ring, 'M9 9v1m6-1v1M8 14q4 5 8 0'],
+  moon: ['Луна', '🌙', 'M19 17Q8 18 10 3a9 9 0 1 0 9 14Z', 'M17 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z'],
+  mute: ['Без звука', '🔇', 'M3 9h4l6-5v16l-6-5H3Z', 'M17 10l4 4m0-4-4 4'],
+  nosmoke: ['Без курения', '🚭', 'M2 12h20v4H2Z', slash+'M6 12v4M17 9q0-2-2-3l-1-2M21 9q0-3-2-5'],
+  noalcohol: ['Без алкоголя', '🚫', 'M7 4h10l1 6a6 6 0 0 1-12 0Z', slash+'M12 16v5m-4 0h8M7 10h10'],
+  phoneoff: ['Без телефона', '📵', 'M7 3h10q2 0 2 2v14q0 2-2 2H7q-2 0-2-2V5q0-2 2-2Z', slash+'M11 18h2'],
+  nohand: ['Не трогать', '✋', 'M7 14V6q1-3 3 0V4q1-3 3 0v2q2-3 3 0v2q3-2 3 1v6a7 7 0 0 1-13 3l-3-5q-1-4 4 1Z', slash],
+  noheart: ['Перечёркнутое сердце', '💔', 'M12 21S2 14 2 9a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5-10 12-10 12Z', slash],
 };
-export const ICON_ART = {
-  check: '<circle cx="12" cy="12" r="10" fill="#22c55e"/><path d="M12 2a10 10 0 0 1 9.5 7A10 10 0 0 0 4 6.5 10 10 0 0 1 12 2z" fill="#4ade80"/><path d="M7.5 12.4l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
-  water: '<path d="M12 2.5c3.8 4.8 6.8 8.6 6.8 12.2a6.8 6.8 0 0 1-13.6 0C5.2 11.1 8.2 7.3 12 2.5z" fill="#38bdf8"/><path d="M12 2.5c3.8 4.8 6.8 8.6 6.8 12.2a6.8 6.8 0 0 1-6.8 6.8z" fill="#0ea5e9"/><ellipse cx="9.3" cy="14.6" rx="1.4" ry="2.4" fill="#e0f2fe" transform="rotate(-18 9.3 14.6)"/>',
-  run: '<path d="M2.5 15.5l1.3-7 4.9 1.3 2.6 2.3 5.6 1.6c2.6.8 4.6 1.7 4.6 3.6v.7H2.5z" fill="#f97316"/><path d="M2.5 17.6h19v1.2a1.7 1.7 0 0 1-1.7 1.7H4.2a1.7 1.7 0 0 1-1.7-1.7z" fill="#334155"/><path d="M8.6 11l1.7-1.4M10.6 12.6l1.7-1.4M12.8 13.6l1.5-1.3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><path d="M3.8 8.5l4.9 1.3-.6 2.4-4.8-.7z" fill="#fdba74"/>',
-  meditate: '<ellipse cx="12" cy="19.5" rx="9" ry="2.5" fill="#e9d5ff"/><path d="M12 9.5c-2.6 0-4.3 1.8-4.6 4.8l-.4 3.7h10l-.4-3.7c-.3-3-2-4.8-4.6-4.8z" fill="#a855f7"/><path d="M3.5 18c2-1.8 4.6-2.6 8.5-2.6s6.5.8 8.5 2.6c-2.3.9-5 1.3-8.5 1.3S5.8 18.9 3.5 18z" fill="#7e22ce"/><circle cx="12" cy="6" r="3" fill="#fbbf24"/><path d="M7.4 13.5L5 15.5M16.6 13.5l2.4 2" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/>',
-  book: '<path d="M12 6.2C9.8 4.6 7 4 3 4v14c4 0 6.8.6 9 2.2z" fill="#60a5fa"/><path d="M12 6.2C14.2 4.6 17 4 21 4v14c-4 0-6.8.6-9 2.2z" fill="#3b82f6"/><path d="M4.5 5.4c3.1.1 5.3.6 7 1.7v11.4c-1.8-1-4-1.6-7-1.7zM19.5 5.4c-3.1.1-5.3.6-7 1.7v11.4c1.8-1 4-1.6 7-1.7z" fill="#fff"/><path d="M6 8.5c1.6.1 2.9.4 4 .9M6 11c1.6.1 2.9.4 4 .9M14 9.4c1.1-.5 2.4-.8 4-.9M14 11.9c1.1-.5 2.4-.8 4-.9" stroke="#bfdbfe" stroke-width="1" stroke-linecap="round"/>',
-  dumbbell: '<rect x="7.5" y="11" width="9" height="2" rx="1" fill="#94a3b8"/><rect x="4.5" y="6.5" width="3.5" height="11" rx="1.4" fill="#475569"/><rect x="16" y="6.5" width="3.5" height="11" rx="1.4" fill="#475569"/><rect x="2" y="8.8" width="3" height="6.4" rx="1.2" fill="#334155"/><rect x="19" y="8.8" width="3" height="6.4" rx="1.2" fill="#334155"/><path d="M5.6 8v8M17.1 8v8" stroke="#64748b" stroke-width="1" stroke-linecap="round"/>',
-  salad: '<path d="M8 10.5c-1.5-2.8.3-5.6 3.5-5.5-.5 2.9-1.4 4.5-3.5 5.5z" fill="#22c55e"/><path d="M12.5 10.5c.3-3.4 3-5.4 6.3-4.6-1.3 2.7-3 4-6.3 4.6z" fill="#16a34a"/><circle cx="10.5" cy="10" r="2.2" fill="#ef4444"/><circle cx="15.3" cy="10.4" r="1.6" fill="#f97316"/><path d="M2.5 11h19a9.5 9.5 0 0 1-19 0z" fill="#14b8a6"/><path d="M2.5 11h19a9.6 9.6 0 0 1-.4 2.6H2.9A9.6 9.6 0 0 1 2.5 11z" fill="#2dd4bf"/>',
-  sleep: '<path d="M18.5 15.5A8.3 8.3 0 0 1 8.5 5.5a8.3 8.3 0 1 0 10 10z" fill="#facc15"/><path d="M18.5 15.5a8.3 8.3 0 0 1-12.3 3.6A8.3 8.3 0 0 0 18.5 15.5z" fill="#eab308"/><path d="M14 3h4l-4 4.5h4" fill="none" stroke="#6366f1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="9.5" r=".9" fill="#a5b4fc"/>',
-  walk: '<path d="M8.3 2.5c1.9 0 3 2.1 3 4.9S10.2 12.5 8.3 12.5 5.3 10.3 5.3 7.4 6.4 2.5 8.3 2.5z" fill="#8b5cf6"/><rect x="5.8" y="14" width="5" height="4" rx="2" fill="#8b5cf6"/><path d="M15.7 7c1.9 0 3 2.1 3 4.9s-1.1 5.1-3 5.1-3-2.2-3-5.1 1.1-4.9 3-4.9z" fill="#a78bfa"/><rect x="13.2" y="18.5" width="5" height="3.5" rx="1.75" fill="#a78bfa"/>',
-  tooth: '<path d="M7.8 3c1.8 0 2.6.9 4.2.9S14.4 3 16.2 3c2.6 0 4 2.1 4 4.8 0 3.1-2 4.4-2.3 7.3-.3 2.9-.9 5.9-2.6 5.9-1.9 0-1.8-4.4-3.3-4.4s-1.4 4.4-3.3 4.4c-1.7 0-2.3-3-2.6-5.9C5.8 12.2 3.8 10.9 3.8 7.8 3.8 5.1 5.2 3 7.8 3z" fill="#fff" stroke="#cbd5e1" stroke-width="1.2"/><path d="M7 6.2c.6-.9 1.6-1 2.6-.6" stroke="#93c5fd" stroke-width="1.4" stroke-linecap="round" fill="none"/>',
-  pill: '<path d="M10.4 3.9a5.2 5.2 0 0 1 7.4 7.4L14.1 15 6.7 7.6z" fill="#ef4444"/><path d="M6.7 7.6l7.4 7.4-3.7 3.7a5.2 5.2 0 0 1-7.4-7.4z" fill="#f1f5f9" stroke="#e2e8f0" stroke-width=".8"/><path d="M12 5.6a3 3 0 0 1 3.4-.2" stroke="#fecaca" stroke-width="1.3" stroke-linecap="round" fill="none"/>',
-  pen: '<path d="M4 16.5L15.5 5l3.5 3.5L7.5 20z" fill="#facc15"/><path d="M15.5 5l1.8-1.8a1.6 1.6 0 0 1 2.2 0l1.3 1.3a1.6 1.6 0 0 1 0 2.2L19 8.5z" fill="#f472b6"/><path d="M4 16.5l3.5 3.5L3 21z" fill="#fde68a"/><path d="M3.6 19.4l1 1L3 21z" fill="#334155"/><path d="M6 18.5L17.2 7.3" stroke="#eab308" stroke-width="1"/>',
-  target: '<circle cx="11" cy="13" r="9" fill="#ef4444"/><circle cx="11" cy="13" r="6.4" fill="#fff"/><circle cx="11" cy="13" r="3.8" fill="#ef4444"/><circle cx="11" cy="13" r="1.4" fill="#fff"/><path d="M11 13l9-9" stroke="#334155" stroke-width="1.6" stroke-linecap="round"/><path d="M17.5 3.5l3 .1.1 3-2 .2-1.3-1.3z" fill="#0ea5e9"/>',
-  bulb: '<path d="M12 2.5a6.5 6.5 0 0 0-4 11.6c.8.7 1.2 1.6 1.2 2.6v.8h5.6v-.8c0-1 .4-1.9 1.2-2.6A6.5 6.5 0 0 0 12 2.5z" fill="#fde047"/><path d="M12 2.5a6.5 6.5 0 0 1 4 11.6c-.8.7-1.2 1.6-1.2 2.6v.8H12z" fill="#facc15"/><rect x="9" y="17.5" width="6" height="2.2" rx=".8" fill="#94a3b8"/><rect x="10" y="19.7" width="4" height="1.8" rx=".9" fill="#64748b"/><path d="M9.4 6.4a3.4 3.4 0 0 1 2.4-1.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/>',
-  sunrise: '<path d="M5 16.5a7 7 0 0 1 14 0z" fill="#fb923c"/><path d="M8 16.5a4 4 0 0 1 8 0z" fill="#fdba74"/><path d="M12 3v3M4.6 8.6l1.8 1.8M19.4 8.6l-1.8 1.8M2 13.5h2.3M19.7 13.5H22" stroke="#f97316" stroke-width="1.8" stroke-linecap="round"/><rect x="2" y="16.5" width="20" height="5" rx="1.5" fill="#38bdf8"/><path d="M5 19h4M12 19.2h6" stroke="#e0f2fe" stroke-width="1.2" stroke-linecap="round"/>',
-  nosmoke: '<rect x="4.5" y="10.5" width="12" height="3" rx=".8" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".8"/><rect x="16.5" y="10.5" width="3" height="3" rx=".8" fill="#fb923c"/><path d="M17.5 8.5c0-1.2 1.2-1.4 1.2-2.6" stroke="#94a3b8" stroke-width="1.2" stroke-linecap="round" fill="none"/><circle cx="12" cy="12" r="9" fill="none" stroke="#ef4444" stroke-width="2.4"/><path d="M5.8 5.8l12.4 12.4" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/>',
-  phoneoff: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.6" fill="#334155"/><rect x="8" y="5" width="8" height="12.5" rx="1" fill="#93c5fd"/><circle cx="12" cy="19.4" r=".9" fill="#94a3b8"/><path d="M3.5 3.5l17 17" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M3.5 3.5l17 17" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>',
-  nohand: '<path d="M9 12V6.5M11.6 11V4.8M14.2 11V5.5M16.8 12.5V8" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/><path d="M8.8 15l-2.4-2.2" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/><path d="M7.7 11h10.4v4.5a5 5 0 0 1-5 5h-.4a5 5 0 0 1-5-5z" fill="#fbbf24"/><path d="M12.9 11h5.2v4.5a5 5 0 0 1-5 5h-.2z" fill="#f59e0b"/><path d="M3.5 3.5l17 17" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M3.5 3.5l17 17" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>',
-  apple: '<path d="M12 7.6c-2-1.3-7.5-1.3-7.5 5 0 4.4 2.6 9 4.9 9 1.1 0 1.6-.6 2.6-.6s1.5.6 2.6.6c2.3 0 4.9-4.6 4.9-9 0-6.3-5.5-6.3-7.5-5z" fill="#ef4444"/><path d="M12 7.6c2-1.3 7.5-1.3 7.5 5 0 4.4-2.6 9-4.9 9-1.1 0-1.6-.6-2.6-.6z" fill="#dc2626"/><path d="M12 7.6c0-2 .7-3.5 2-4.6" stroke="#92400e" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M13 5.5c.5-2 2.5-2.9 4.6-2.4-.5 2-2.5 2.9-4.6 2.4z" fill="#22c55e"/><ellipse cx="8" cy="11.5" rx="1.1" ry="1.9" fill="#fca5a5" transform="rotate(20 8 11.5)"/>',
-  bike: '<circle cx="5.8" cy="16.2" r="4" fill="none" stroke="#334155" stroke-width="2"/><circle cx="18.2" cy="16.2" r="4" fill="none" stroke="#334155" stroke-width="2"/><path d="M5.8 16.2L9.5 8.5h6M18.2 16.2l-3.6-9h2.6M9.5 8.5l3.2 7.7H5.8" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 7.5h3.5" stroke="#334155" stroke-width="2" stroke-linecap="round"/><circle cx="12.7" cy="16.2" r="1.2" fill="#334155"/>',
-  swim: '<rect x="2" y="14" width="20" height="8" rx="2" fill="#38bdf8"/><path d="M2 15.5c1.7 0 1.7-1.3 3.3-1.3s1.7 1.3 3.4 1.3 1.6-1.3 3.3-1.3 1.7 1.3 3.3 1.3 1.7-1.3 3.4-1.3 1.6 1.3 3.3 1.3M2 19c1.7 0 1.7-1.3 3.3-1.3s1.7 1.3 3.4 1.3 1.6-1.3 3.3-1.3 1.7 1.3 3.3 1.3 1.7-1.3 3.4-1.3 1.6 1.3 3.3 1.3" stroke="#e0f2fe" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M4.5 13l5-5 4 3.4" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.5" cy="8" r="2.6" fill="#fbbf24"/><path d="M13.9 8a2.6 2.6 0 0 1 5.2 0z" fill="#ef4444"/>',
-  music: '<path d="M9 17.5V5.8l11-2.3v12" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linejoin="round"/><path d="M9 5.8l11-2.3v3.4L9 9.2z" fill="#7c3aed"/><ellipse cx="6.2" cy="17.8" rx="3.2" ry="2.6" fill="#a855f7"/><ellipse cx="17.2" cy="15.8" rx="3.2" ry="2.6" fill="#a855f7"/>',
-  coin: '<circle cx="12" cy="12" r="9.5" fill="#eab308"/><circle cx="12" cy="12" r="7.3" fill="#facc15"/><path d="M14.6 9.4c-.4-.9-1.4-1.5-2.6-1.5-1.5 0-2.6.8-2.6 2s1 1.7 2.6 2.1 2.6.9 2.6 2.1-1.1 2-2.6 2c-1.2 0-2.2-.6-2.6-1.5M12 6.4v1.5M12 16.1v1.5" fill="none" stroke="#a16207" stroke-width="1.6" stroke-linecap="round"/>',
-  home: '<path d="M5 10.5h14V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" fill="#fde68a"/><path d="M2.5 11.5L12 3.5l9.5 8-1.4 1.6L12 6.3l-8.1 6.8z" fill="#ef4444"/><rect x="10" y="14.5" width="4" height="6.5" rx=".6" fill="#a16207"/><rect x="6.5" y="13" width="2.5" height="2.5" rx=".4" fill="#38bdf8"/><rect x="15" y="13" width="2.5" height="2.5" rx=".4" fill="#38bdf8"/>',
-  leaf: '<path d="M4.5 19.5C4.5 10.5 10.5 4 21 4c0 10-6.2 16.5-15 16.5z" fill="#22c55e"/><path d="M21 4c0 10-6.2 16.5-15 16.5z" fill="#16a34a"/><path d="M4.5 19.5l9.5-9.5M9.5 14.5h3.4M12.3 11.7V8.6" stroke="#bbf7d0" stroke-width="1.3" stroke-linecap="round"/>',
-  flower: '<path d="M12 12.5v9" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round"/><path d="M12 18.5c-1.2-2.6-3.3-4-6.3-4 .3 2.8 2.6 4.4 6.3 4z" fill="#22c55e"/><path d="M12 17c1.2-2.3 3.1-3.4 5.8-3.4-.4 2.5-2.4 3.8-5.8 3.4z" fill="#4ade80"/><path d="M7 3.5l2.6 2.6L12 2.5l2.4 3.6L17 3.5V8a5 5 0 0 1-10 0z" fill="#f472b6"/><path d="M12 2.5l2.4 3.6L17 3.5V8a5 5 0 0 1-5 5z" fill="#ec4899"/>',
-  heart: '<path d="M12 20.5S3 15.3 3 9.2A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.2c0 6.1-9 11.3-9 11.3z" fill="#ef4444"/><path d="M12 20.5s9-5.2 9-11.3a4.7 4.7 0 0 0-.4-1.9c-1 5.7-8.6 10.6-8.6 13.2z" fill="#dc2626"/><ellipse cx="7.3" cy="8.8" rx="1.3" ry="1.8" fill="#fca5a5" transform="rotate(35 7.3 8.8)"/>',
-  noheart: '<path d="M12 20.5S3 15.3 3 9.2A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.2c0 6.1-9 11.3-9 11.3z" fill="#ef4444"/><path d="M12 20.5s9-5.2 9-11.3a4.7 4.7 0 0 0-.4-1.9c-1 5.7-8.6 10.6-8.6 13.2z" fill="#dc2626"/><path d="M3.5 3.5l17 17" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M3.5 3.5l17 17" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/>',
-  sun: '<path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.8 4.8l2.1 2.1M17.1 17.1l2.1 2.1M4.8 19.2l2.1-2.1M17.1 6.9l2.1-2.1" stroke="#fb923c" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="5.2" fill="#facc15"/><path d="M12 6.8a5.2 5.2 0 0 1 0 10.4z" fill="#eab308"/>',
-  smile: '<circle cx="12" cy="12" r="9.5" fill="#facc15"/><path d="M12 2.5a9.5 9.5 0 0 1 0 19 9.5 9.5 0 0 0 0-19z" fill="#eab308" opacity=".5"/><circle cx="8.8" cy="10" r="1.3" fill="#78350f"/><circle cx="15.2" cy="10" r="1.3" fill="#78350f"/><path d="M8 13.8c.9 1.6 2.3 2.4 4 2.4s3.1-.8 4-2.4" fill="none" stroke="#78350f" stroke-width="1.6" stroke-linecap="round"/><circle cx="6.8" cy="13.4" r="1.1" fill="#fb923c" opacity=".6"/><circle cx="17.2" cy="13.4" r="1.1" fill="#fb923c" opacity=".6"/>',
-  chat: '<path d="M3.5 5.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.5l-4.5 4v-4h.5a2 2 0 0 1-2-2z" fill="#3b82f6"/><path d="M7.5 8h9M7.5 11.5h6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
-  laptop: '<rect x="4" y="4" width="16" height="11.5" rx="1.6" fill="#1e293b"/><rect x="5.5" y="5.5" width="13" height="8.5" rx=".6" fill="#60a5fa"/><path d="M7 8h6M7 10.5h4" stroke="#dbeafe" stroke-width="1.1" stroke-linecap="round"/><path d="M1.5 17h21l-1 2.5a1.5 1.5 0 0 1-1.4 1H3.9a1.5 1.5 0 0 1-1.4-1z" fill="#94a3b8"/><rect x="9.5" y="17" width="5" height="1" rx=".5" fill="#64748b"/>',
-  paw: '<ellipse cx="6.4" cy="10.2" rx="2" ry="2.5" fill="#b45309" transform="rotate(-18 6.4 10.2)"/><ellipse cx="10" cy="6" rx="2" ry="2.6" fill="#b45309"/><ellipse cx="14" cy="6" rx="2" ry="2.6" fill="#b45309"/><ellipse cx="17.6" cy="10.2" rx="2" ry="2.5" fill="#b45309" transform="rotate(18 17.6 10.2)"/><path d="M12 11.3c-2.9 0-5.6 4-5.6 6.2 0 1.7 1.2 2.8 2.8 2.8 1.1 0 1.8-.6 2.8-.6s1.7.6 2.8.6c1.6 0 2.8-1.1 2.8-2.8 0-2.2-2.7-6.2-5.6-6.2z" fill="#92400e"/>',
-  coffee: '<path d="M8 2.8c-.8 1 .8 1.8 0 2.8M11.5 2.8c-.8 1 .8 1.8 0 2.8" stroke="#94a3b8" stroke-width="1.3" stroke-linecap="round" fill="none"/><path d="M17 10h1.6a2.6 2.6 0 0 1 0 5.2H16.6" fill="none" stroke="#ef4444" stroke-width="2"/><path d="M3.5 8h14v6.2a5.5 5.5 0 0 1-5.5 5.5H9a5.5 5.5 0 0 1-5.5-5.5z" fill="#ef4444"/><path d="M4.5 9h12v1.6h-12z" fill="#92400e"/><rect x="2.5" y="20" width="16" height="1.8" rx=".9" fill="#cbd5e1"/>',
-  clock: '<path d="M3.5 6.5l3-3M20.5 6.5l-3-3" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="13" r="8.5" fill="#ef4444"/><circle cx="12" cy="13" r="6.6" fill="#fff"/><path d="M12 9v4l2.8 2" fill="none" stroke="#334155" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 21l1.5-1.6M17 21l-1.5-1.6" stroke="#334155" stroke-width="1.6" stroke-linecap="round"/>',
-  books: '<rect x="2.5" y="15.5" width="19" height="5.5" rx="1.4" fill="#3b82f6"/><rect x="18" y="16.5" width="2.5" height="3.5" rx=".5" fill="#eff6ff"/><rect x="4.5" y="10" width="16" height="5.5" rx="1.4" fill="#22c55e"/><rect x="5.5" y="11" width="2.5" height="3.5" rx=".5" fill="#f0fdf4"/><rect x="3.5" y="4.5" width="15" height="5.5" rx="1.4" fill="#f97316" transform="rotate(-4 11 7.2)"/><path d="M5 18.2h9M10 12.7h7.5M7 7.3h6" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>',
-  strong: '<rect x="2.2" y="2.5" width="3" height="7" rx="1.2" fill="#334155"/><rect x="18.8" y="2.5" width="3" height="7" rx="1.2" fill="#334155"/><path d="M4 6h16" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/><path d="M7.5 6l2.2 6.5M16.5 6l-2.2 6.5" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/><path d="M9.3 12h5.4l-.9 5.2h-3.6z" fill="#f97316"/><path d="M10.8 17l-1.9 3.6M13.2 17l1.9 3.6" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="9.6" r="2.2" fill="#fbbf24"/>',
-  calfraise: '<path d="M5 20.6h14" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/><path d="M7 13V8.6M5.4 10.2L7 8.6l1.6 1.6" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 13.6l-.3 4.2 2.3 2.7" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.2 7.2h2.6l.2 6.8h-3.1z" fill="#14b8a6"/><path d="M12.3 9l-1.7 4.2" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/><circle cx="12.5" cy="4.4" r="2.2" fill="#fbbf24"/>',
-  kettlebell: '<path d="M12 12.6l-4.5 7.9M12 12.6l4.5 7.9" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/><path d="M10.3 6.9h3.4l-.6 5.9h-2.2z" fill="#8b5cf6"/><path d="M9.7 8.2l1.1 6.4M14.3 8.2l-1.1 6.4" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round"/><path d="M10.5 15.6a1.5 1.5 0 0 1 3 0" fill="none" stroke="#334155" stroke-width="1.6"/><circle cx="12" cy="17.8" r="2.6" fill="#334155"/><path d="M10.6 16.9a1.8 1.8 0 0 1 1.4-1" stroke="#64748b" stroke-width="1" stroke-linecap="round"/><circle cx="12" cy="4.2" r="2.2" fill="#fbbf24"/>',
-  curl: '<path d="M12 16l-2 4.5M12 16l2 4.5" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/><path d="M10.7 10.8h2.6l-.3 5.4h-2z" fill="#ef4444"/><path d="M11.6 11.6L7.5 10V5.8M12.4 11.6l4.1-1.6V5.8" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 5.5h4M14.5 5.5h4" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round"/><rect x="4.4" y="3.6" width="2" height="3.8" rx=".8" fill="#334155"/><rect x="8.6" y="3.6" width="2" height="3.8" rx=".8" fill="#334155"/><rect x="13.6" y="3.6" width="2" height="3.8" rx=".8" fill="#334155"/><rect x="17.6" y="3.6" width="2" height="3.8" rx=".8" fill="#334155"/><circle cx="12" cy="8.6" r="2.2" fill="#fbbf24"/>',
-  pullup: '<rect x="2" y="4" width="2.6" height="17.5" rx="1" fill="#475569"/><rect x="19.4" y="4" width="2.6" height="17.5" rx="1" fill="#475569"/><path d="M3 5.5h18" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/><path d="M9 5.5l1.6 5M15 5.5l-1.6 5" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="8.3" r="1.7" fill="#fbbf24"/><path d="M10.2 10.3h3.6l-.5 5.9h-2.6z" fill="#3b82f6"/><path d="M11.3 16l-1 4.5M12.7 16l1 4.5" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>',
-  brain: '<path d="M12 5.2C11.2 3.9 9.9 3.5 8.7 3.8 7.4 4.1 6.6 5.2 6.5 6.4 5 6.8 4 8.1 4.1 9.7 3.1 10.5 2.6 11.7 2.8 13 3 14.2 3.8 15.2 4.9 15.7 5 17.4 6.2 18.8 7.9 19.1 9.6 19.5 11 19.3 12 18.2z" fill="#f9a8d4"/><path d="M12 5.2C12.8 3.9 14.1 3.5 15.3 3.8 16.6 4.1 17.4 5.2 17.5 6.4 19 6.8 20 8.1 19.9 9.7 20.9 10.5 21.4 11.7 21.2 13 21 14.2 20.2 15.2 19.1 15.7 19 17.4 17.8 18.8 16.1 19.1 14.4 19.5 13 19.3 12 18.2z" fill="#f472b6"/><path d="M12 5.2v13M6.5 6.4c.1 1.2.9 2 2 2.3M4.1 9.7c.5.6 1.3 1 2.2 1M4.9 15.7c1.2.4 2.5 0 3.3-.9M17.5 6.4c-.1 1.2-.9 2-2 2.3M19.9 9.7c-.5.6-1.3 1-2.2 1M19.1 15.7c-1.2.4-2.5 0-3.3-.9" fill="none" stroke="#be185d" stroke-width="1.3" stroke-linecap="round"/>',
-  noalcohol: '<path d="M8.4 5.5h7.2l-.5 4.3a3.1 3.1 0 0 1-6.2 0z" fill="#a855f7"/><path d="M8.6 7.6h6.8l-.3 2.2a3.1 3.1 0 0 1-6.2 0z" fill="#7e22ce"/><path d="M12 13v3.8M9.6 17h4.8" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="9" fill="none" stroke="#ef4444" stroke-width="2.4"/><path d="M5.8 5.8l12.4 12.4" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round"/>',
-  car: '<path d="M6.5 10.5l1.9-3.7c.4-.8 1.2-1.3 2.1-1.3h3c.9 0 1.7.5 2.1 1.3l1.9 3.7z" fill="#93c5fd"/><path d="M12 5.5v5" stroke="#ef4444" stroke-width="1.3"/><path d="M3 13c0-1.1.7-2 1.7-2.3l2-.7h10.6l2 .7c1 .3 1.7 1.2 1.7 2.3v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" fill="#ef4444"/><path d="M3 13.6h2.2M18.8 13.6H21" stroke="#fde68a" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.5" cy="17" r="2.6" fill="#334155"/><circle cx="16.5" cy="17" r="2.6" fill="#334155"/><circle cx="7.5" cy="17" r="1" fill="#cbd5e1"/><circle cx="16.5" cy="17" r="1" fill="#cbd5e1"/>',
-  squat: '<ellipse cx="12" cy="21" rx="9" ry="1.5" fill="#c4b5fd"/><path d="M9.6 7.8L6.8 13.5h7l-1.8 6.5h4" fill="none" stroke="#7c3aed" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 9.5h9" stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round"/><circle cx="10.2" cy="4.5" r="2.4" fill="#fbbf24"/>',
-  stretch: '<ellipse cx="12.5" cy="21" rx="8.5" ry="1.5" fill="#c4b5fd"/><path d="M15.2 6.5l-.6 13.2h-3.4M15.2 6.5c-3.3-.6-5.4 1.6-5.4 5.8" fill="none" stroke="#7c3aed" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.3 11.6l1.6 7.4" stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round"/><circle cx="8.2" cy="14.6" r="2.4" fill="#fbbf24"/>',
-  armwave: '<ellipse cx="12" cy="21" rx="8.5" ry="1.5" fill="#c4b5fd"/><path d="M12 6.8v7M12 13.8l-2.8 6.5M12 13.8l2.8 6.5" fill="none" stroke="#7c3aed" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9.4L4.2 5.6M12 9.4l7.8-3.8" stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="4.2" r="2.4" fill="#fbbf24"/>',
-  legwave: '<ellipse cx="12" cy="21" rx="8.5" ry="1.5" fill="#c4b5fd"/><path d="M12 6.8v6.6M12 13.4L5.2 20.4M12 13.4l2.4 3.4 5.6-1.4" fill="none" stroke="#7c3aed" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9.6h8" stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="4.2" r="2.4" fill="#fbbf24"/>',
-  video: '<rect x="2.5" y="6.5" width="13.5" height="11" rx="2.5" fill="#ef4444"/><path d="M2.5 9A2.5 2.5 0 0 1 5 6.5h8.5A2.5 2.5 0 0 1 16 9z" fill="#f87171"/><path d="M16 10.3l5.5-3.1v9.6L16 13.7z" fill="#b91c1c"/><circle cx="6.5" cy="12" r="1.6" fill="#fecaca"/>',
-  razor: '<g transform="rotate(32 12 12)"><rect x="6" y="2" width="12" height="5.2" rx="1.6" fill="#94a3b8"/><path d="M8 4.6h8" stroke="#f1f5f9" stroke-width="1.3" stroke-linecap="round"/><rect x="11" y="7.2" width="2" height="2.3" fill="#64748b"/><path d="M10.5 9.5h3l-.35 11.2a1.15 1.15 0 0 1-2.3 0z" fill="#2563eb"/><path d="M10.8 13h2.4M10.85 15.6h2.3" stroke="#93c5fd" stroke-width="1" stroke-linecap="round"/></g>',
-  eyedrop: '<rect x="7" y="2" width="10" height="11.2" rx="2.7" fill="#38bdf8"/><rect x="8.5" y="4.6" width="7" height="5.4" rx="1" fill="#fff"/><path d="M12 5.6v3.4M10.3 7.3h3.4" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round"/><path d="M9.2 13.2h5.6l-1.5 3.3h-2.6z" fill="#e2e8f0"/><path d="M12 18.2c.9 1.1 1.5 1.9 1.5 2.7a1.5 1.5 0 0 1-3 0c0-.8.6-1.6 1.5-2.7z" fill="#0ea5e9"/>',
-  cat: '<rect x="1" y="1" width="22" height="22" rx="5" fill="#173c27"/><g transform="translate(12 8.7) scale(.8) translate(-12 -11.5)" fill="none" stroke="#f5ecd7" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M4.1 15.9C3.7 13.8 3.8 12 4.3 10.5l1.3-4.6 3.8 2.8q2.6-1 5.2 0l3.8-2.8 1.3 4.6c.5 1.5.6 3.3.2 5.4M3 17.1a2.55 1.6 0 0 1 5.1 0h7.8a2.55 1.6 0 0 1 5.1 0M1.4 12.8l2.4.3M1.7 15.2l2.1-.5M22.6 12.8l-2.4.3M22.3 15.2l-2.1-.5M11.25 13.7h1.5l-.75 1z"/><circle cx="8.5" cy="12.1" r="1.65"/><circle cx="15.5" cy="12.1" r="1.65"/></g><path d="M5.6 16.4l.8.8 1.6-1.7M5.6 19.6l.8.8 1.6-1.7M10.2 16.6h8.2M10.2 19.8h8.2" fill="none" stroke="#f5ecd7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>',
-  wateringcan: '<path d="M14.5 15l5-6.2" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/><path d="M18 7.3l3.4 2.9-1.3 1.2-3.3-2.8z" fill="#15803d"/><path d="M8 9.5V7.7a2.5 2.5 0 0 1 5 0v1.8" fill="none" stroke="#15803d" stroke-width="1.8"/><path d="M5 9.5h10v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#22c55e"/><path d="M5 12h10" stroke="#86efac" stroke-width="1.4"/><path d="M21 13.5v1.2M19.2 15.5v1.2M22 17v1.2" stroke="#38bdf8" stroke-width="1.4" stroke-linecap="round"/>',
-  glass: '<path d="M5.5 3h13l-1.7 16.6a1.6 1.6 0 0 1-1.6 1.4H8.8a1.6 1.6 0 0 1-1.6-1.4z" fill="#e0f2fe" stroke="#94a3b8" stroke-width="1"/><path d="M6.3 10.5c1.9-.9 3.8-.9 5.7 0s3.8.9 5.7 0l-.9 9.1a1.6 1.6 0 0 1-1.6 1.4H8.8a1.6 1.6 0 0 1-1.6-1.4z" fill="#38bdf8"/><path d="M8.6 12.5l.7 6" stroke="#bae6fd" stroke-width="1.2" stroke-linecap="round"/>',
-  pushup: '<ellipse cx="12" cy="21" rx="9" ry="1.3" fill="#c4b5fd"/><path d="M4.5 14.5h15M7 14.5l2-5h6l2 5M9.5 14.5v5M14.5 14.5v5" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="5.2" r="2.1" fill="#fbbf24"/>',
-  plank: '<ellipse cx="12" cy="21" rx="9" ry="1.3" fill="#c4b5fd"/><path d="M5.5 10h12.5M5.5 10v2.5h13V10M7.5 12.5v7M16.5 12.5v7" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.5" cy="8" r="2" fill="#fbbf24"/>',
-  lunge: '<ellipse cx="12" cy="21" rx="9" ry="1.3" fill="#c4b5fd"/><path d="M11 6.5v5.5M11 12L5.5 20.5M11 12l2.5 3.5 5.5 1" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 9.5h7" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="4.2" r="2.1" fill="#fbbf24"/>',
-  jump: '<ellipse cx="12" cy="21" rx="9" ry="1.3" fill="#c4b5fd"/><path d="M12 6v5M12 11l-3.5 5.5M12 11l3.5 5.5" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9.5h8" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="3.8" r="2" fill="#fbbf24"/>',
-  boxing: '<path d="M6 9.5h5.5v7.5H7.5A1.5 1.5 0 0 1 6 15.5z" fill="#ef4444"/><path d="M12.5 9.5H18v6a1.5 1.5 0 0 1-1.5 1.5H12.5z" fill="#dc2626"/><path d="M8.5 9.5V7.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2" fill="none" stroke="#fbbf24" stroke-width="1.8"/><path d="M9 17.5v3M15 17.5v3" stroke="#334155" stroke-width="2" stroke-linecap="round"/>',
-  martial: '<ellipse cx="12" cy="21" rx="8" ry="1.3" fill="#c4b5fd"/><path d="M12 6.8v4.5M7 9.5l5 1.5 5-1.5M12 11.3l-4 8.7M12 11.3l4 8.7" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 8.5h5" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="4.5" r="2.1" fill="#fbbf24"/>',
-  climb: '<path d="M8 12.5V20M15.5 8V4.5M18 8v4M6 16v4" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><path d="M10 6.5l2 4.5 3-1M12.5 11l-1.5 4.5 3.5 4" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="4.5" r="2" fill="#fbbf24"/>',
-  row: '<path d="M3 16.5h18" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><path d="M4.5 16.5c1.5-3 4-5 7.5-5s6 2 7.5 5" fill="#7dd3fc"/><path d="M10 10v2.5l4 1.5M5 14.5l14-2" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="8" r="1.9" fill="#fbbf24"/>',
-  soccer: '<circle cx="12" cy="12" r="9" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/><path d="M12 3.8l2 3.8h4L15.2 14l1.4 4.2L12 16 7.4 18.2 8.8 14 5 7.6h4z" fill="#334155"/>',
-  basketball: '<circle cx="12" cy="12" r="9" fill="#f97316"/><path d="M3.5 12h17M12 3.5v17M5.5 6.5c2.8 2 2.8 9 0 11M18.5 6.5c-2.8 2-2.8 9 0 11" fill="none" stroke="#7c2d12" stroke-width="1.6"/>',
-  tennis: '<circle cx="10" cy="13" r="7" fill="#a3e635"/><path d="M5.8 9.8c2.4 1.1 4.2 3.8 4.7 7M14 16.2c-1.1-2.4-3.8-4.2-7-4.7" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M16.5 4.5l3.5 3.5M15 4v4.5h4.5" stroke="#a16207" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
-  hike: '<ellipse cx="12" cy="21" rx="8" ry="1.3" fill="#c4b5fd"/><path d="M12 6.5v5M12 11.5l-3 8.5M12 11.5l3 8.5" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 9h6" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><rect x="8.5" y="5.2" width="7" height="2.6" rx=".6" fill="#0ea5e9"/><circle cx="12" cy="4.2" r="2" fill="#fbbf24"/>',
-  yoga: '<ellipse cx="12" cy="21" rx="8" ry="1.3" fill="#c4b5fd"/><path d="M12 7.5v3M6.5 12.5c2-2 4-2.5 5.5-2.5s3.5.5 5.5 2.5M8 18.5c1.5-3 2.8-4.5 4-4.5s2.5 1.5 4 4.5" fill="none" stroke="#8b5cf6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="5" r="2.1" fill="#fbbf24"/>',
-  tea: '<path d="M5 9.5h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="#86efac"/><path d="M5 11h11v2.5H5z" fill="#4ade80"/><path d="M16 11h1.5a2 2 0 0 1 0 4H16" fill="none" stroke="#16a34a" stroke-width="1.6"/><path d="M8 4.5c0 1.5 1 2 1 3.5M12 4.5c0 1.5 1 2 1 3.5" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round" fill="none"/>',
-  cook: '<ellipse cx="12" cy="14" rx="9" ry="6.2" fill="#64748b"/><ellipse cx="12" cy="14" rx="7.5" ry="4.8" fill="#334155"/><circle cx="11" cy="13.5" r="3.4" fill="#f8fafc"/><circle cx="11" cy="13.5" r="2.2" fill="#facc15"/><path d="M16.5 8.5c1.5-2 3.5-3 5-2.5" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" fill="none"/>',
-  shower: '<path d="M5 4.5h8.5v3.5H8.5v4" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 14v6M9.5 14.5v6M12.5 14v6M15.5 14.5v5.5M18.5 15v5" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>',
-  bath: '<path d="M4 13.5h16v3.5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#38bdf8"/><path d="M4 13.5h16v2H4z" fill="#7dd3fc"/><path d="M6 13.5V8.5a2 2 0 0 1 2-2h1" stroke="#64748b" stroke-width="1.6" fill="none"/><path d="M9 5.5v2M12 4.5v2M15 5.5v2" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>',
-  laundry: '<ellipse cx="12" cy="8" rx="7.5" ry="3.2" fill="#cbd5e1"/><path d="M5 8v8.5a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/><path d="M9 12.5h6M9 15.5h6" stroke="#64748b" stroke-width="1.5" stroke-linecap="round"/>',
-  scale: '<path d="M12 4v16M8 20h8" stroke="#334155" stroke-width="2" stroke-linecap="round"/><path d="M12 6l-7 3.5L7.5 14h3.5M12 6l7 3.5L16.5 14H13" fill="#fbbf24" stroke="#d97706" stroke-width="1"/><circle cx="12" cy="5" r="1.8" fill="#64748b"/>',
-  breath: '<path d="M9 10.5c-3 0-5 2.5-5 5.5 0 2 1.2 3.5 3.2 3.5 1.5 0 2.3-1 2.8-2.5z" fill="#fb7185"/><path d="M15 10.5c3 0 5 2.5 5 5.5 0 2-1.2 3.5-3.2 3.5-1.5 0-2.3-1-2.8-2.5z" fill="#f43f5e"/><path d="M12 4.5v6" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="3.5" r="1.4" fill="#fda4af"/>',
-  cold: '<path d="M7.5 5.5h9l3 5.5-3 5.5h-9l-3-5.5z" fill="#bae6fd" stroke="#38bdf8" stroke-width="1"/><path d="M12 3.5v17M5.5 7.5l13 9M18.5 7.5l-13 9" stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round"/>',
-  soap: '<rect x="5" y="9" width="14" height="9" rx="2.5" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1"/><circle cx="9" cy="13" r="1.4" fill="#fff"/><circle cx="14" cy="15" r="1.1" fill="#fff"/><path d="M8 6.5c1-.8 2-.8 3 0M13 5.5c1-.8 2-.8 3 0" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round" fill="none"/>',
-  bed: '<path d="M3.5 14.5h17v5.5h-2v-3H5.5v3h-2z" fill="#64748b"/><path d="M5.5 14.5V9.5a2 2 0 0 1 2-2H11v7" fill="#93c5fd"/><path d="M13 12.5h5.5a2 2 0 0 1 2 2" fill="none" stroke="#cbd5e1" stroke-width="1.6"/>',
-  notes: '<path d="M6 3.5h9l3 3v14H6z" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/><path d="M15 3.5v3h3" fill="#fde68a"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4.5" stroke="#92400e" stroke-width="1.4" stroke-linecap="round"/>',
-  photo: '<path d="M4 8.5h3l1.5-2.5h7L17 8.5h3v11H4z" fill="#334155"/><path d="M4 10h16v1.5H4z" fill="#475569"/><circle cx="12" cy="13.5" r="3.8" fill="#94a3b8"/><circle cx="12" cy="13.5" r="2.2" fill="#1e293b"/><circle cx="17.5" cy="10.8" r=".8" fill="#fbbf24"/>',
-  paint: '<circle cx="12" cy="12" r="9" fill="#f472b6"/><circle cx="8" cy="10" r="1.7" fill="#38bdf8"/><circle cx="12" cy="8" r="1.7" fill="#facc15"/><circle cx="16" cy="10" r="1.7" fill="#4ade80"/><circle cx="14.5" cy="14.5" r="1.7" fill="#a78bfa"/><path d="M9 16.5c1.2 1.5 2.5 2 3.5 2s1.5-.8 1.5-2" fill="#fff"/>',
-  piano: '<rect x="3" y="7" width="18" height="11" rx="1.5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/><path d="M6 7v7M9 7v7M12 7v7M15 7v7M18 7v7" stroke="#cbd5e1" stroke-width="1"/><rect x="6" y="14" width="2" height="4" fill="#1e293b"/><rect x="11" y="14" width="2" height="4" fill="#1e293b"/><rect x="16" y="14" width="2" height="4" fill="#1e293b"/>',
-  mic: '<rect x="9" y="3.5" width="6" height="10" rx="3" fill="#ef4444"/><path d="M7 11.5a5 5 0 0 0 10 0" fill="none" stroke="#94a3b8" stroke-width="1.8"/><path d="M12 16.5v4M8.5 20.5h7" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>',
-  podcast: '<path d="M5 13.5v4.5a2 2 0 0 0 2 2h1.5v-5H5zM15.5 15v5H17a2 2 0 0 0 2-2v-4.5h-3.5z" fill="#8b5cf6"/><path d="M5 13.5a7 7 0 0 1 14 0" fill="none" stroke="#a78bfa" stroke-width="2"/>',
-  cart: '<path d="M4 5.5h2.5l2 10h10.5l2-7H8" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="19" r="1.7" fill="#334155"/><circle cx="16.5" cy="19" r="1.7" fill="#334155"/>',
-  gift: '<rect x="4.5" y="10" width="15" height="10" rx="1" fill="#ef4444"/><path d="M3.5 10h17v-3.5H3.5z" fill="#f87171"/><path d="M12 6.5v13.5" stroke="#fde68a" stroke-width="2"/><path d="M8 6.5c0-2 1.5-3 3-3 2 0 1 3 1 3M16 6.5c0-2-1.5-3-3-3-2 0-1 3-1 3" fill="#fbbf24"/>',
-  moon: '<path d="M16 3.5A8.5 8.5 0 1 0 20.5 14 7 7 0 0 1 16 3.5z" fill="#facc15"/><path d="M16 3.5a7 7 0 0 0 4.5 10.5 8.5 8.5 0 0 1-4.5-10.5z" fill="#eab308"/>',
-  seed: '<path d="M12 20.5V11" stroke="#92400e" stroke-width="2" stroke-linecap="round"/><path d="M12 14c-3-1-5-3.5-5-7 4 0 5 3 5 7z" fill="#22c55e"/><path d="M12 12c3-1 5-3 5-6.5-3.5.5-5 3-5 6.5z" fill="#4ade80"/>',
-  mute: '<path d="M4.5 9.5h3.5L13 5.5v13l-5-4H4.5z" fill="#64748b"/><path d="M16 9l4 4M20 9l-4 4" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>',
-  family: '<circle cx="8" cy="7" r="2.2" fill="#fbbf24"/><circle cx="16" cy="7" r="2.2" fill="#fbbf24"/><circle cx="12" cy="9.5" r="1.7" fill="#f59e0b"/><path d="M3.5 19.5c0-3.5 2-5.5 4.5-5.5s4 2 4.5 4" fill="#3b82f6"/><path d="M12 19.5c.5-2 2-4 4.5-4s4.5 2 4.5 4" fill="#60a5fa"/>',
 
+
+// Paired tones keep illustrations legible on both light and dark tiles.
+const tones = {
+  sky: ['#83dafa', '#076a9d'], iris: ['#c1b7ff', '#6047be'],
+  rose: ['#ffacba', '#b12e54'], mint: ['#77e1bd', '#06775b'],
+  amber: ['#ffd079', '#a95409'], blue: ['#94c4ff', '#285dba'],
 };
+const palette = {
+  sky: 'water glass swim shower bath cold breath soap tooth podcast',
+  iris: 'sleep moon yoga meditate stretch brain music mic video piano paint notes',
+  rose: 'heart noheart phoneoff nohand nosmoke noalcohol apple boxing flower family gift',
+  mint: 'salad leaf seed wateringcan hike climb walk bike tea home scale check soccer',
+  amber: 'sun sunrise coffee cat strong coin run basketball jump calfraise bulb paw smile',
+};
+const toneOf = new Map(Object.entries(palette).flatMap(([tone, keys]) => keys.split(' ').map(k => [k, tones[tone]])));
+// A 64-unit grid gives the small exercise figures room for bent knees and elbows.
+// Pose order: head, shoulders, hips, rear arm, rear leg, front leg, front arm.
+// Each limb is described by its middle and end joints.
+const poses = {
+  run:      [[43,11],[35,22],[26,35],[[44,30],[54,23]],[[17,47],[6,42]],[[40,41],[45,56]],[[22,19],[14,27]]],
+  squat:    [[40,11],[34,22],[20,36],[[45,20],[55,20]],[[36,35],[32,54]],[[41,39],[39,56]],[[44,24],[56,24]]],
+  legwave:  [[20,11],[21,23],[25,37],[[13,30],[6,25]],[[19,46],[14,56]],[[41,33],[54,21]],[[31,27],[38,20]]],
+  pushup:   [[55,30],[43,32],[25,36],[[40,42],[45,52]],[[16,42],[7,49]],[[16,42],[7,49]],[[32,41],[34,53]]],
+  meditate: [[32,13],[32,26],[32,43],[[21,37],[10,35]],[[49,44],[24,54]],[[14,44],[40,54]],[[43,37],[54,35]]],
+  walk:     [[36,10],[33,22],[29,37],[[41,30],[50,27]],[[21,47],[11,54]],[[39,45],[44,56]],[[23,25],[17,33]]],
+  armwave:  [[32,13],[32,26],[32,39],[[17,28],[12,12]],[[24,48],[21,56]],[[40,48],[43,56]],[[47,28],[52,12]]],
+  stretch:  [[40,15],[31,24],[28,37],[[41,32],[51,37]],[[21,45],[14,56]],[[38,46],[45,56]],[[27,9],[44,5]]],
+  jump:     [[32,17],[32,29],[32,39],[[19,20],[13,7]],[[22,46],[12,50]],[[42,46],[52,50]],[[45,20],[51,7]]],
+  plank:    [[54,24],[43,31],[25,38],[[47,39],[46,48]],[[15,43],[6,48]],[[15,43],[6,48]],[[41,49],[55,49]]],
+  lunge:    [[32,10],[31,22],[29,37],[[40,29],[46,23]],[[16,52],[6,49]],[[46,39],[46,56]],[[18,30],[24,38]]],
+  calfraise:[[33,10],[31,22],[30,36],[[39,30],[32,35]],[[28,45],[26,51]],[[35,44],[34,52]],[[21,29],[27,35]]],
+  curl:     [[24,11],[23,23],[23,37],[[15,29],[19,37]],[[18,46],[13,56]],[[29,46],[32,56]],[[32,35],[44,22]]],
+  pullup:   [[32,13],[32,25],[32,39],[[15,22],[12,7]],[[25,49],[29,56]],[[39,49],[36,56]],[[49,22],[52,7]]],
+  boxing:   [[30,11],[25,24],[21,38],[[41,24],[54,20]],[[15,47],[8,56]],[[37,42],[42,56]],[[33,32],[41,18]]],
+  martial:  [[17,12],[19,24],[26,38],[[11,34],[6,23]],[[21,47],[16,56]],[[41,24],[54,12]],[[31,29],[36,18]]],
+  climb:    [[35,12],[29,24],[24,38],[[18,22],[12,12]],[[16,46],[12,56]],[[42,34],[43,45]],[[44,18],[48,6]]],
+  row:      [[23,15],[21,27],[28,41],[[32,32],[41,30]],[[39,35],[48,44]],[[39,35],[48,44]],[[31,35],[39,32]]],
+  swim:     [[46,24],[36,32],[21,37],[[46,35],[56,32]],[[12,38],[6,38]],[[12,39],[6,40]],[[23,17],[36,9]]],
+  hike:     [[33,10],[29,23],[25,37],[[19,28],[13,35]],[[19,47],[9,55]],[[40,41],[42,54]],[[37,33],[48,25]]],
+  yoga:     [[32,18],[32,29],[32,41],[[17,16],[30,5]],[[31,48],[31,56]],[[48,43],[36,49]],[[47,16],[34,5]]],
+};
+
+const white = '#ffffff', navy = '#253f99', blue = '#3d64df', pale = '#8daffb';
+const ink = '#232a49', skin = '#f7b17e', dim = '#d17b56', hair = '#35263f';
+const teal = '#159e89', pink = '#ef5366', yellow = '#ffc14e', orange = '#ed7935', purple = '#845ada';
+const path = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
+const line = (d, color, width) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const dot = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+const group = (transform, content) => `<g transform="${transform}">${content}</g>`;
+const segment = (a, b) => 'M' + a + 'L' + b;
+const between = (a, b, fraction) => a.map((v, i) => +(v + (b[i] - v) * fraction).toFixed(2));
+const facing = new Set(['meditate', 'armwave', 'jump', 'pullup', 'yoga', 'stretch']);
+const shirts = {
+  run: pink, squat: teal, legwave: purple, pushup: orange, meditate: teal,
+  yoga: pink, stretch: purple, lunge: teal, armwave: orange, jump: pink,
+  climb: orange, row: teal, boxing: blue, hike: teal, curl: purple, walk: blue,
+};
+
+function portrait(key, [x, y]) {
+  const front = facing.has(key);
+  const bun = ['yoga', 'meditate', 'stretch', 'legwave', 'walk'].includes(key);
+  const eyes = key === 'meditate' ? line('M-4 0q1 2 2 0M2 0q1 2 2 0', hair, 1.1)
+    : dot(3, 0, 1, hair) + (front ? dot(-3, 0, 1, hair) : '');
+  return group(`translate(${x} ${y})`,
+    (bun ? dot(-5, -5, 4.1, hair) + line('M-7-3l3-3', yellow, 1.6) : '') +
+    dot(0, 0, 7, skin) +
+    path(front ? 'M-7 2Q-10-7-2-8Q7-10 7 1L4-3Q0 0-4-2Z' : 'M-6 4Q-11-4-5-7Q-2-9 2-8L8-7Q9-3 3-3L0-3L-2 2Z', hair) +
+    eyes + (front ? line('M-2 3Q0 5 2 3', dim, 1.2) : dot(-3, 1, 1.7, skin) + path('M6-1l2 3H5Z', skin)) +
+    (key === 'run' || key === 'swim' ? line('M-7-2Q0-5 6-4', key === 'run' ? yellow : blue, 2.5) : ''));
+}
+
+function athlete(key, art) {
+  const [face, shoulder, hips, rearArm, rearLeg, frontLeg, frontArm] = poses[key];
+  const shirt = art ? shirts[key] || blue : blue;
+  const accent = art ? orange : pale;
+  const front = facing.has(key);
+  const tilt = Math.atan2(hips[1] - shoulder[1], hips[0] - shoulder[0]) * 180 / Math.PI - 90;
+  const length = Math.round(Math.hypot(hips[0] - shoulder[0], hips[1] - shoulder[1]));
+  const torso = group(`translate(${shoulder}) rotate(${tilt.toFixed(1)})`,
+    path(`M-7 1Q-8-5 0-5T7 1L5 ${length}Q0 ${length + 4}-5 ${length}Z`, shirt) +
+    (art ? '<g opacity=".28">' + path(`M-7 0L-3 4L1 ${length}H-5Z`, ink) + '</g>' +
+      line('M-2-3Q0 0 2-3', white, 1.6) + line('M2 4h2', white, 1.6) : ''));
+  function arm([elbow, hand], far) {
+    const color = art ? far ? dim : skin : far ? pale : navy;
+    const sleeve = far && !front ? art ? ink : pale : shirt;
+    return line(segment(shoulder, elbow) + 'L' + hand, color, 5.1) +
+      line(segment(shoulder, between(shoulder, elbow, .46)), sleeve, 7.6) +
+      dot(...hand, key === 'boxing' ? 5.5 : 2.9, key === 'boxing' ? art ? pink : navy : color) +
+      (art ? line(segment(between(elbow, hand, .72), between(elbow, hand, .78)), white, 5.3) : '') +
+      (key === 'pushup' ? line(segment(hand, [hand[0]+4, hand[1]]), color, 4) : '');
+  }
+  function leg([knee, foot], far) {
+    const color = art ? far ? dim : skin : far ? pale : navy;
+    const shorts = art ? far ? '#3b4266' : ink : far ? pale : navy;
+    const angle = (key === 'legwave' || key === 'martial') && !far ? -62 : key === 'run' && far ? 102 :
+      ['plank','pushup','calfraise'].includes(key) ? 60 : front && far ? 165 : 0;
+    const shoe = group(`translate(${foot}) rotate(${angle})`,
+      path('M-3-3H2L5-1Q9 0 8 3H-3Z', shorts) +
+      (art ? line('M-2 3H8', shirt, 1.8) + line('M2-1h1', white, 1.2) : ''));
+    return line(segment(hips, knee) + 'L' + foot, color, 7) +
+      line(segment(hips, between(hips, knee, .62)), shorts, 10) +
+      (['meditate','yoga','swim'].includes(key) ? '' : shoe);
+  }
+  const base = art && !['jump','pullup','climb','swim','row'].includes(key)
+    ? `<ellipse cx="32" cy="${key === 'plank' ? 54 : 58}" rx="25" ry="3" fill="#828dab" opacity=".22"/>` : '';
+  let props = '', over = '';
+  switch (key) {
+    case 'run': props = line('M4 30h8M7 36h4', accent, 2.8); break;
+    case 'legwave': props = line('M45 47Q54 43 57 34', accent, 3); break;
+    case 'armwave': props = line('M4 12l2 9M60 12l-2 9', accent, 3); break;
+    case 'jump': props = line('M7 24v12M57 24v12', accent, 3); break;
+    case 'calfraise': props = line('M10 53V39m-5 5 5-5 5 5', accent, 3.5); break;
+    case 'pushup': props = line('M22 24V12m-5 5 5-5 5 5', art ? teal : pale, 3); break;
+    case 'pullup': props = line('M4 6H60', art ? ink : blue, 4); break;
+    case 'curl': over = line('M37 17l14 9M34 21l6-9M48 31l6-9', art ? ink : blue, 5); break;
+    case 'hike': props = line('M51 16L46 55', art ? ink : navy, 3); over = line('M18 19l-5 12', accent, 10); break;
+    case 'climb': props = line('M7 11h9M45 6h10M39 49h13', accent, 5); break;
+    case 'row': over = path('M2 46H62L52 56H12Z', accent) + line('M34 23l20 36', art ? ink : navy, 4); break;
+    case 'swim': over = line('M4 42q7-5 14 0t14 0 14 0 14 0M7 52q6-4 12 0t12 0 12 0 12 0', art ? '#17a6ca' : blue, 5); break;
+  }
+  return base + props + arm(rearArm, true) + leg(rearLeg, true) +
+    (art ? line(segment(shoulder, face), dim, 6) : '') + torso +
+    leg(frontLeg, false) + arm(frontArm, false) + (art ? portrait(key, face) : dot(...face, 6.4, navy)) + over;
+}
+
+// Large shapes and contrasting insets remain visible at 24–32 px.
+function illustration(key, art) {
+  if (poses[key]) return athlete(key, art);
+  switch (key) {
+    case 'water':
+      return path('M32 4C26 15 12 27 12 39a20 20 0 0 0 40 0C52 27 38 15 32 4Z', art ? teal : blue) +
+        path('M15 40Q18 56 34 55Q47 54 49 40Q42 46 32 40T15 40Z', art ? '#70ded2' : pale) +
+        line('M22 34l4-7', white, 4) + (art ? dot(22, 44, 2.5, white) + dot(29, 49, 1.5, white) : '');
+    case 'book':
+      return path('M5 15h54v38q-15-4-27 2Q19 49 5 53Z', art ? pink : navy) +
+        path('M9 9q14-1 21 6v34q-10-6-21-4Z', art ? '#ffdc96' : blue) +
+        path('M55 9q-14-1-21 6v34q10-6 21-4Z', art ? '#ffebbd' : pale) +
+        path('M40 12l8-2v18l-4-3-4 4Z', art ? pink : navy) +
+        line('M15 21l9 2m-9 6 9 2', art ? orange : white, 2.5) +
+        (art ? line('M39 35l10-2M15 37l6 1', orange, 2.2) : '');
+    case 'target':
+      return dot(30, 34, 25, art ? '#be3657' : navy) + dot(30, 34, 19, white) +
+        dot(30, 34, 14, art ? pink : blue) + dot(30, 34, 8, white) + dot(30, 34, 4, art ? pink : navy) +
+        line('M30 34L52 12', art ? ink : navy, 4) + path('M42 22V13L53 3V11H61L50 22Z', art ? yellow : pale) +
+        (art ? path('M42 22L53 11H61L50 22Z', orange) : '');
+    case 'sleep':
+      return path('M39 6A26 26 0 1 0 57 40Q24 42 39 6Z', art ? purple : navy) +
+        path('M49 7Q50 16 59 17Q50 18 49 27Q48 18 39 17Q48 16 49 7Z', art ? yellow : pale) +
+        path('M9 34Q19 54 44 52Q13 65 9 34Z', art ? '#b693ff' : blue) +
+        (art ? line('M17 28q4 6 8 0', ink, 2.5) + dot(17, 35, 2.8, '#ffabb7') : '');
+  }
+}
+
+const details = {
+  check: line('M7.5 12l3 3 6-6', white, 2.1),
+  sun: dot(10.5, 10.5, 1.6, '#fff4be'),
+  sunrise: path('M6 15a6 6 0 0 1 12 0Z', yellow),
+  dumbbell: line('M6 8v5M18 8v5', white, 1.5),
+  kettlebell: path('M8 11h8l-1 2H9Z', white),
+  strong: line('M13 15q3-2 5 0', white, 1.5),
+  soccer: path('M12 8l4 3-1.5 5h-5L8 11Z', white),
+  basketball: line('M6 6q6 6 0 12', white, 1.3),
+  tennis: dot(6, 6, 2.4, '#96c832'),
+  glass: path('M7 11q3-1 5 0t5 0l-1 9H8Z', '#36acd8') + dot(14, 15, 1.2, white),
+  tea: path('M8 13h4v3H8Z', yellow),
+  coffee: path('M4 11h12q0 7-6 7t-6-7Z', '#a85931') + line('M6 13q2 4 5 3', '#ffdaa7', 1.4),
+  salad: dot(11, 9, 2.4, pink) + dot(16, 10, 1.5, yellow) + line('M5 15h14', white, 1.4),
+  apple: path('M12 6Q13 1 20 2Q18 6 12 6Z', teal) + line('M7 13l1-2', white, 1.5),
+  cook: line('M8 14v2', white, 1.6) + line('M10 4h4', orange, 2.4),
+  pill: path('M9 8l3-3a5 5 0 0 1 7 7l-3 3Z', pink) + line('M14 7l1-1', white, 1.5),
+  eyedrop: path('M4 19v-4l4-4 5 5-4 4Z', '#38bde2'),
+  tooth: path('M14 6l1-3 1 3 3 1-3 1-1 3-1-3-3-1Z', white),
+  razor: line('M7 6h10', white, 1.4),
+  soap: line('M8 15h3m-1.5-1.5v3', white, 1.7),
+  shower: line('M6 14l-1 2m7-2-1 2m7-2-1 2M8 19l-1 2m7-2-1 2', '#26b3dd', 2),
+  bath: dot(16, 8, 2, '#5fc8f0') + dot(20, 5, 1.2, '#5fc8f0'),
+  cold: dot(12, 12, 2.5, white),
+  breath: line('M5 16h9a3 3 0 1 1-3 3', teal, 1.8),
+  scale: dot(12, 12, 1.7, pink),
+  heart: line('M6 12h3l2-3 2 6 2-3h3', white, 1.8),
+  books: path('M9 7h3v12H9Z', yellow) + line('M4 8h3m2 8h3', white, 1.3),
+  pen: path('M5 16l3 3-4 1Z', yellow) + line('M8 14l5-5', white, 1.3),
+  notes: line('M12 16h3', pink, 1.8),
+  brain: line('M12 5v15', white, 1.4),
+  bulb: path('M9 16q0-3-2-5a5.5 5.5 0 1 1 10 0q-2 2-2 5Z', yellow) + line('M10 11l2 2 2-2', white, 1.5),
+  laptop: path('M6 6h12v9H6Z', ink) + line('M10 11l2 2 4-5', '#69ebcd', 1.6),
+  chat: line('M8 9h8m-8 4h5', white, 1.6),
+  home: path('M10 20v-7h4v7Z', white) + line('M2 12l10-9 10 9', orange, 2.1),
+  bed: path('M6 8h5v4H6Z', white),
+  laundry: dot(12, 14, 3.6, navy) + path('M8.6 14q2-2 4 0t3 0a3.5 3.5 0 0 1-7 0Z', '#6adcea'),
+  wateringcan: dot(13, 15, 2.4, white),
+  flower: dot(12, 11, 2.8, yellow) + line('M12 18v4l4-2', teal, 1.8),
+  leaf: line('M6 18l10-9', white, 1.6),
+  seed: path('M13 9q0-5 7-5-1 5-7 5Z', '#7ec641'),
+  paw: path('M9 17q-2-4 3-2 5-2 3 2l-3 2Z', white),
+  cat: path('M10 15h4l-2 2Z', pink),
+  car: path('M5 10l2-4h10l2 4Z', white) + line('M6 15h2m8 0h2', yellow, 2),
+  cart: path('M7 7V4h5v3M13 7V2h5v5', orange),
+  coin: line('M15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9M12 6v2m0 8v2', white, 1.6),
+  gift: line('M12 9v12M4 10h16', yellow, 2.4),
+  family: dot(12, 11, 2.4, yellow),
+  music: dot(6, 17, 2.5, pink) + dot(17, 15, 2.5, blue),
+  piano: path('M7 5h2v7H7ZM13 5h2v7h-2Z', ink),
+  mic: line('M10 7h4M10 10h4', white, 1.3),
+  podcast: dot(12, 10, 2.5, pink),
+  photo: dot(12, 13, 3.5, ink) + dot(11, 12, 1.1, white),
+  paint: dot(7, 12, 1.5, pink) + dot(11, 7.5, 1.5, yellow) + dot(16, 9, 1.5, teal),
+  video: path('M9 8l7 4-7 4Z', white),
+  smile: dot(6.5, 13, 1.3, pink) + dot(17.5, 13, 1.3, pink),
+  moon: path('M17 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z', yellow),
+  mute: line('M17 10l4 4m0-4-4 4', pink, 2),
+};
+
+// The same keys and viewBox are used for every style, including saved selections.
+export const ICONS = {};
+export const ICON_ART = {};
+export const ICON_DUO = {};
+for (const [key, [label, e, body, detail = '']] of Object.entries(shapes)) {
+  const [fill, outline] = toneOf.get(key) || tones.blue;
+  const plain = d => d ? `<path d="${d}"/>` : '';
+  ICONS[key] = { label, e, s: plain(body) + plain(detail) };
+  const large = illustration(key, true);
+  if (large) {
+    ICON_ART[key] = group('translate(1 1) scale(.34375)', large);
+    ICON_DUO[key] = group('translate(1 1) scale(.34375)', illustration(key, false));
+    continue;
+  }
+  const tile = (paint, edge, strokes) => `<g fill="none" stroke="${edge}" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6">` +
+    (body ? `<path d="${body}" fill="${paint}" fill-rule="evenodd"/>` : '') +
+    (detail ? line(detail, strokes, 1.9) : '') + '</g>';
+  ICON_ART[key] = tile(fill, outline, outline) + (details[key] || (detail === slash ? line(slash, pink, 2.6) : ''));
+  ICON_DUO[key] = tile(pale, blue, navy);
+}
+
 export const ICON_GROUPS = [
   ['check', 'target', 'clock', 'sunrise', 'sun', 'sleep'],
   ['run', 'walk', 'squat', 'stretch', 'armwave', 'legwave', 'pushup', 'plank', 'lunge', 'jump', 'calfraise', 'dumbbell', 'curl', 'kettlebell', 'strong', 'pullup', 'boxing', 'martial', 'climb', 'row', 'bike', 'swim', 'soccer', 'basketball', 'tennis', 'hike', 'yoga', 'meditate'],
@@ -282,38 +429,39 @@ export const guessIcon = name => {
 };
 export const EMOJI_TO_ICON = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [v.e, k]));
 export const ICON_STYLES = Object.fromEntries(Object.entries({
-  mono: 'Чёрно-белые', art: 'Иллюстрации', emoji: 'Эмодзи', line: 'Контурные',
+  mono: 'Чёрно-белые', art: 'Иллюстрации', duo: 'Силуэты', emoji: 'Эмодзи', line: 'Контурные',
 }).sort((a, b) => a[1].localeCompare(b[1], 'ru')));
 export function setIcon(box, icon) {
   const html = iconHTML(icon);
   if (box._ic !== html) { box.innerHTML = html; box._ic = html; }
 }
-export function iconHTML(icon) {
+export function iconHTML(icon, style = document.body.dataset.icons) {
   const def = ICONS[icon];
   if (!def) return esc(icon);
-  if (document.body.dataset.icons === 'emoji') return def.e;
-  if (document.body.dataset.icons === 'art') return `<svg class="ha" viewBox="0 0 24 24" aria-hidden="true">${ICON_ART[icon]}</svg>`;
+  if (style === 'emoji') return def.e;
+  if (style === 'duo') return `<svg class="ha duo" viewBox="0 0 24 24" aria-hidden="true">${ICON_DUO[icon]}</svg>`;
+  if (style === 'art') return `<svg class="ha" viewBox="0 0 24 24" aria-hidden="true">${ICON_ART[icon]}</svg>`;
   return `<svg class="hi" viewBox="0 0 24 24" aria-hidden="true">${def.s}</svg>`;
 }
 export const IC = {
-  trash: '<svg class="ic del-ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
-  history: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-  skip: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>',
-  minus: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',
-  full: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  reset: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>',
-  note: '<svg class="ic" viewBox="0 0 24 24"><path d="M5.5 3.5h9l4 4v13h-13z"/><path d="M14.5 3.5v4h4M8.5 12h7M8.5 15.5h5"/></svg>',
-  edit: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
-  archive: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg>',
-  more: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>',
-  cal: '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
-  order: '<svg class="ic" viewBox="0 0 24 24"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/></svg>',
-  grip: '<svg class="ic" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></svg>',
-  sun: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-  moon: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
-  auto: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
-  lock: '<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
-  plus: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
-  face: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5V13h-1M9.5 16a4 4 0 0 0 5 0"/></svg>',
+  trash: '<svg class="ic del-ic" viewBox="0 0 24 24"><path d="M3.5 6.5h17M9 6V3h6v3M6 7l1 12q0 2 2 2h6q2 0 2-2l1-12M10 10.5v6m4-6v6"/></svg>',
+  history: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 20h18M6 16v-6m6 6V4m6 12v-4"/></svg>',
+  skip: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M13 6l6 6-6 6"/></svg>',
+  minus: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+  full: '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>',
+  reset: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5M4 5v6h6"/></svg>',
+  note: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h4"/></svg>',
+  edit: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 21l1-5L16 4q1.5-1.5 3 0l1 1q1.5 1.5 0 3L8 20ZM13 7l4 4"/></svg>',
+  archive: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 4h18v5H3ZM5 9v9q0 2 2 2h10q2 0 2-2V9M10 13h4"/></svg>',
+  more: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.55" stroke="none" fill="currentColor"/><circle cx="12" cy="12" r="1.55" stroke="none" fill="currentColor"/><circle cx="12" cy="19" r="1.55" stroke="none" fill="currentColor"/></svg>',
+  cal: '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3.5"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>',
+  order: '<svg class="ic" viewBox="0 0 24 24"><path d="M7 20V4L3 8m4-4 4 4M17 4v16l-4-4m4 4 4-4"/></svg>',
+  grip: '<svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.45" stroke="none" fill="currentColor"/><circle cx="9" cy="12" r="1.45" stroke="none" fill="currentColor"/><circle cx="9" cy="18" r="1.45" stroke="none" fill="currentColor"/><circle cx="15" cy="6" r="1.45" stroke="none" fill="currentColor"/><circle cx="15" cy="12" r="1.45" stroke="none" fill="currentColor"/><circle cx="15" cy="18" r="1.45" stroke="none" fill="currentColor"/></svg>',
+  sun: '<svg class="ic" viewBox="0 0 24 24"><path d="M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M19 5l-1.4 1.4M5 19l1.4-1.4M19 19l-1.4-1.4"/></svg>',
+  moon: '<svg class="ic" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg>',
+  auto: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>',
+  lock: '<svg class="ic" viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM12 14v3"/></svg>',
+  plus: '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg>',
+  face: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 8V5q0-2 2-2h3M16 3h3q2 0 2 2v3M3 16v3q0 2 2 2h3M16 21h3q2 0 2-2v-3M9 9v2m6-2v2M12 10v3h-1M9 16q3 3 6 0"/></svg>',
 };
 

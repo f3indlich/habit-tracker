@@ -1,5 +1,5 @@
 import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1o';
-import { IC, ICON_ART, ICON_STYLES, ICONS } from './icons.js?v=1.1o';
+import { IC, iconHTML, ICON_STYLES, ICONS } from './icons.js?v=1.1o';
 import { normalize, save, setState, state } from './storage.js?v=1.1o';
 import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.1o';
 import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone, sparks } from './render.js?v=1.1o';
@@ -17,18 +17,15 @@ export function applyIcons(style) {
   if ($('formOv')._shown) { drawIconPickers(); syncForm(); }
 }
 export function previewIcon(style, icon, c) {
-  const def = ICONS[icon];
-  const inner = style === 'emoji' ? def.e
-    : style === 'art' ? `<svg class="ha" viewBox="0 0 24 24" aria-hidden="true">${ICON_ART[icon]}</svg>`
-    : `<svg class="hi" viewBox="0 0 24 24" aria-hidden="true">${def.s}</svg>`;
+  const inner = iconHTML(icon, style);
   return `<span class="hicon" data-st="${style}" style="--c:${c}">${inner}</span>`;
 }
 export function renderSettings() {
   const cur = document.body.dataset.icons;
-  const sample = [['run', '#f97316'], ['book', '#3b82f6'], ['water', '#06b6d4'], ['leaf', '#22c55e']].filter(([k]) => ICONS[k]);
+  const sample = [['run', '#f97316'], ['book', '#3b82f6'], ['water', '#06b6d4'], ['squat', '#22c55e']].filter(([k]) => ICONS[k]);
   $('iconStyles').innerHTML = Object.entries(ICON_STYLES).map(([id, label]) =>
-    `<button type="button" class="icon-style" role="radio" aria-checked="${id === cur}" data-s="${id}">
-      <span class="row">${sample.map(([k, c]) => previewIcon(id, k, c)).join('')}</span><b>${label}</b>
+    `<button type="button" class="icon-style" role="radio" aria-checked="${id === cur}" tabindex="${id === cur ? 0 : -1}" data-s="${id}">
+      <span class="row" aria-hidden="true">${sample.map(([k, c]) => previewIcon(id, k, c)).join('')}</span><b>${label}</b>
     </button>`).join('');
   if ($('vaultBtnTitle')) {
     const on = vaultEnabled();
@@ -62,7 +59,7 @@ export function paintSetHome() {
   $('setMeName').textContent = name || 'Профиль';
   $('setMeSub').textContent = email ? `${email} · синхронизация включена` : 'Имя, вход и синхронизация';
   const ini = (name || email).trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-  $('setAva').innerHTML = ini ? esc(ini) : '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+  $('setAva').innerHTML = ini ? esc(ini) : '<svg class="ic" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM4 21q0-6 8-6t8 6"/></svg>';
   const theme = document.documentElement.dataset.theme || 'auto', motion = document.documentElement.dataset.motion || 'calm';
   $('tileThemeVal').textContent = (THEMES[getPref(THEME_STORE, 'auto')] || THEMES.auto)[0];
   $('tileMotionVal').textContent = (MOTION_MODES[getPref(MOTION_STORE, 'calm')] || MOTION_MODES.calm)[0];
@@ -129,10 +126,26 @@ $('tileMotion').onclick = () => {
 };
 $('setBtn').onclick = () => { renderSettings(); openSetPage(''); openOverlay($('setOv')); showChosenSwatch(); };
 $('setCats').onclick = openCats;
+$('iconStyles').onkeydown = e => {
+  const option = e.target.closest('[data-s]');
+  const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  if (!option || !step) return;
+  e.preventDefault();
+  const choices = [...$('iconStyles').children];
+  const next = choices[(choices.indexOf(option) + step + choices.length) % choices.length];
+  next.focus();
+  next.click();
+};
 $('iconStyles').onclick = e => {
   const b = e.target.closest('[data-s]');
   if (!b) return;
-  setPref(ICON_STORE, b.dataset.s); applyIcons(b.dataset.s); renderSettings();
+  if (b.dataset.s === document.body.dataset.icons) return;
+  setPref(ICON_STORE, b.dataset.s);
+  applyIcons(b.dataset.s);
+  for (const option of $('iconStyles').children) {
+    option.setAttribute('aria-checked', option === b);
+    option.tabIndex = option === b ? 0 : -1;
+  }
 };
 
 export function applyMotion(m) {
@@ -306,8 +319,8 @@ $('installBtn').onclick = async () => {
     updateInstallBtn();
     return;
   }
-  const share = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7.5l4-4 4 4M7 10.5H5.5v10h13v-10H17"/></svg>';
-  const plus = '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+  const share = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 13v5q0 3 3 3h10q3 0 3-3v-5"/></svg>';
+  const plus = '<svg class="ic" viewBox="0 0 24 24"><path d="M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4ZM8 12h8M12 8v8"/></svg>';
   const steps = isIOS ? [
     /CriOS|FxiOS|EdgiOS/.test(UA)
       ? `Нажмите <span class="k">${share} Поделиться</span> в адресной строке`

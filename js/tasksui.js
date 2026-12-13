@@ -19,19 +19,19 @@ export const TASK_LIMITS = [3, 5, 10];
 export const SWIPE_BTN = 72, DONE_CAN_ARCHIVE = false;
 export const swipeW = n => n * SWIPE_BTN + 14;
 export const SWIPE_W = swipeW(3);
-const IC_CHECK = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const IC_LIST = '<svg class="ic" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l.8.8L6.3 5M4 12l.8.8 1.5-1.8M4 18l.8.8 1.5-1.8"/></svg>';
-const IC_WARN = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.1M12 3.5l9.5 17h-19z"/></svg>';
-const IC_BACK = '<svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
-const IC_FWD = '<svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
-const IC_FLAG = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 21V4.5M6 4.5h11l-2.4 4 2.4 4H6"/></svg>';
-const IC_REP = '<svg class="ic" viewBox="0 0 24 24"><path d="M17 2.5l3 3-3 3M4 11.5v-1a5 5 0 0 1 5-5h11M7 21.5l-3-3 3-3M20 12.5v1a5 5 0 0 1-5 5H4"/></svg>';
-const IC_BELL = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 21h4"/></svg>';
-const IC_MOVE = '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4M10 13.5l2.5 2-2.5 2"/></svg>';
+const IC_CHECK = '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>';
+const IC_LIST = '<svg class="ic" viewBox="0 0 24 24"><path d="M11 6h10M11 12h10M11 18h10M3 6l1.5 1.5 3-3M3 12l1.5 1.5 3-3M3 18l1.5 1.5 3-3"/></svg>';
+const IC_WARN = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l10 17H2ZM12 9v5m0 3v.1"/></svg>';
+const IC_BACK = '<svg class="ic" viewBox="0 0 24 24"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg>';
+const IC_FWD = '<svg class="ic" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>';
+const IC_FLAG = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4q3-2 7 0t8 0v10q-4 2-8 0t-7 0"/></svg>';
+const IC_REP = '<svg class="ic" viewBox="0 0 24 24"><path d="M16 2.5L19.5 6 16 9.5M4 11q0-5 5-5h10M8 14.5L4.5 18 8 21.5M20 13q0 5-5 5H5"/></svg>';
+const IC_BELL = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0q0 4 2.5 7h-17Q6 14 6 10ZM10 20q2 2 4 0M12 4V2"/></svg>';
+const IC_MOVE = '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3.5"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="M11 13l2.5 2.5L11 18"/></svg>';
 
 const monthOf = k => { const d = parseKey(k); return new Date(d.getFullYear(), d.getMonth(), 1); };
 
-const IC_DOWN = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+const IC_DOWN = '<svg class="ic" viewBox="0 0 24 24"><path d="M6.5 9.5L12 15l5.5-5.5"/></svg>';
 export const tv = { sel: null, lateOpen: false, wday: null, wkOff: 0, tab: 'list', day: todayKey(), month: monthOf(todayKey()), dayOpen: null, shown: {}, subOpen: new Set(), smart: null, smartShown: 20 };
 const isSection = id => SECTIONS.some(x => x[0] === id);
 const tff = { id: null, rules: [] };
@@ -421,13 +421,13 @@ function toggleMonth() {
 }
 $('tWkMonth').onclick = () => toggleMonth();
 const IC_SEC = {
-  someday: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
-  done: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  arch: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg>',
+  someday: '<svg class="ic" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg>',
+  done: '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>',
+  arch: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 4h18v5H3ZM5 9v9q0 2 2 2h10q2 0 2-2V9M10 13h4"/></svg>',
 };
-const IC_SELECT = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-4.9"/></svg>';
-const IC_MONTH = '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>';
-const IC_LISTS = '<svg class="ic" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+const IC_SELECT = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12l3 3 6-6"/></svg>';
+const IC_MONTH = '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3.5"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>';
+const IC_LISTS = '<svg class="ic" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>';
 $('tMoreBtn').onclick = () => {
   const all = screenTasks(), today = todayKey(), sm = tv.smart ? tv.smart : null;
   openMenu($('tMoreBtn'), [
@@ -797,15 +797,15 @@ function listAct(el) {
 }
 for (const id of ['tItems', 'tMonthItems', 'dayTasks']) bindList($(id));
 
-const CAL_SVG = '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>';
+const CAL_SVG = '<rect x="3.5" y="5" width="17" height="16" rx="3.5"/><path d="M4 10h16M8 3v4M16 3v4"/>';
 const IC_D = {
-  today: `<svg class="ic" viewBox="0 0 24 24">${CAL_SVG}<circle cx="12" cy="15" r="1.4"/></svg>`,
-  tom: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 4.5v2.5M5.9 7.4l1.7 1.7M18.1 7.4l-1.7 1.7M3.5 15.5H6M18 15.5h2.5M8 15.5a4 4 0 0 1 8 0M3.5 19.5h17"/></svg>',
-  wknd: '<svg class="ic" viewBox="0 0 24 24"><path d="M5.5 11V8.5a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5V11M4 12a1.5 1.5 0 0 1 3 0v2h10v-2a1.5 1.5 0 0 1 3 0v6H4zM6 18v2M18 18v2"/></svg>',
+  today: `<svg class="ic" viewBox="0 0 24 24">${CAL_SVG}<circle cx="12" cy="15" r="1.65" fill="currentColor" stroke="none"/></svg>`,
+  tom: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 16h18M6 20h12M6 16a6 6 0 0 1 12 0M12 3v3M4 7l2 2M20 7l-2 2"/></svg>',
+  wknd: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 11V8q0-3 3-3h8q3 0 3 3v3M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v5H3ZM6 18v2m12-2v2"/></svg>',
   week: IC_MOVE,
-  month: `<svg class="ic" viewBox="0 0 24 24">${CAL_SVG}<path d="M15.5 16.5h.01"/></svg>`,
-  someday: '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.3"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg>',
-  none: `<svg class="ic" viewBox="0 0 24 24">${CAL_SVG}<path d="M4.5 4.5l15 15"/></svg>`,
+  month: `<svg class="ic" viewBox="0 0 24 24">${CAL_SVG}<path d="M8 15h7m-2-2 2 2-2 2"/></svg>`,
+  someday: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 4h18v5H3ZM5 9v9q0 2 2 2h10q2 0 2-2V9M10 13h4"/></svg>',
+  none: `<svg class="ic" viewBox="0 0 24 24">${CAL_SVG}<path d="M3 3l18 18"/></svg>`,
 };
 const PICK_TITLE = { when: 'Когда сделать', due: 'Срок', until: 'Повторять до', move: 'Перенести' };
 const ds = { sel: null, month: monthOf(todayKey()), cb: null, mode: 'when', rep: false };
@@ -1300,7 +1300,7 @@ export function parseLines(text) {
   }).filter(x => x.text);
 }
 
-const IC_X = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const IC_X = '<svg class="ic" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg>';
 const subRow = (s, i) => `<div class="t-sub" role="listitem" data-i="${i}"><button type="button" class="t-sbox" role="checkbox" aria-checked="${s.done}" aria-label="Подзадача выполнена">${IC_CHECK}</button><textarea class="t-sin" rows="1" maxlength="${TASK_LIM.sub}" enterkeyhint="next" autocomplete="off" aria-label="Подзадача ${i + 1}"></textarea><button type="button" class="ghost icon-btn t-sdel" aria-label="Удалить подзадачу">${IC_X}</button></div>`;
 let paintingSubs = false;
 function paintSubs(focus = -1) {
@@ -1433,7 +1433,7 @@ export function curList() {
 }
 export const inList = (t, v = curList()) => v === 'all' || (v === 'inbox' ? !t.list : t.list === v);
 export const screenTasks = () => { const v = curList(); return visTasks().filter(t => inList(t, v)); };
-const IC_PLUS_S = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+const IC_PLUS_S = '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg>';
 function paintListChips() {
   const lists = listsOf(), v = curList(), box = $('tLists'), lc = findList(v)?.color;
   if (lc) $('tasksOv').style.setProperty('--list-c', lc); else $('tasksOv').style.removeProperty('--list-c');

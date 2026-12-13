@@ -77,7 +77,9 @@ await wait(1500);
 {
   openHistory('a'); await wait(60);
   const kids = [...$('hSheet').children].filter(e => !e.hidden && e.offsetParent !== null);
-  const delays = kids.map(e => e.getAnimations().map(x => x.effect.getTiming().delay).find(d => d >= 70)).filter(d => d != null);
+  const entrance = kids.flatMap(e => e.getAnimations().filter(a => a.id === 'sheet-enter'));
+  const delays = entrance.map(a => a.effect.getTiming().delay);
+  ok('calm cascade finishes within 300 ms', entrance.every(a => a.effect.getComputedTiming().endTime <= 300));
   ok('sheet content appears in a cascade', delays.length >= 4 && delays.every((d, i) => !i || d > delays[i - 1]), delays);
   await wait(800);
   ok('cascade leaves content in place', kids.every(e => !e.getAnimations().length && getComputedStyle(e).opacity === '1'));
@@ -163,6 +165,19 @@ await wait(1500);
   applyMotion('nonsense');
   ok('unknown mode falls back to calm', root.dataset.motion === 'calm');
   setPref(MOTION_STORE, 'calm');
+}
+{
+  const ov = $('logOv');
+  openOverlay(ov);
+  await wait(80);
+  closeOverlay(ov);
+  ok('closing panel is not interactive', ov.inert);
+  openOverlay(ov);
+  await wait(400);
+  ok('rapid reopen keeps panel visible and interactive', !ov.inert && !ov.hidden && ov._shown && ov.contains(document.activeElement));
+  closeOverlay(ov);
+  await wait(450);
+  ok('panel hides when the exit ends', ov.hidden && !ov._shown);
 }
 ok('no page errors', __errs.length === 0, __errs);
 return R.join('\n');

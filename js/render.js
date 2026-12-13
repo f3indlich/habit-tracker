@@ -92,7 +92,7 @@ export function sectionEl(id) {
     el.className = 'section';
     el.hidden = true;
     el.dataset.sec = id;
-    el.innerHTML = `<div class="sec-h" role="button" tabindex="0" aria-expanded="true"><span class="sec-t"></span><span class="cnt"></span><svg class="ic sec-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div><div class="list"></div>`;
+    el.innerHTML = `<div class="sec-h" role="button" tabindex="0" aria-expanded="true"><span class="sec-t"></span><span class="cnt"></span><svg class="ic sec-chev" viewBox="0 0 24 24"><path d="M6.5 9.5L12 15l5.5-5.5"/></svg></div><div class="list"></div>`;
     sectionEls.set(id, el);
   }
   return el;
@@ -123,7 +123,7 @@ export function buildCard(id) {
         <circle class="prog" cx="24" cy="24" r="22" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C}"/>
       </svg>
       <span class="flash"></span>
-      <svg class="ic plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>
+      <svg class="ic plus" viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg>
       <span class="num"></span>
       <svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       <span class="over" aria-hidden="true"></span>
@@ -657,7 +657,7 @@ export function markFx(el, color) {
   if (reducedMotion || !el?.isConnected) return;
   glow(el);
   el.animate({ scale: [1, mv(1.012, 1.03), 1] }, { duration: mv(320, 480), easing: EASE_STD });
-  el.querySelector('.check')?.animate({ scale: [1, mv(1.1, 1.26), 1] }, { duration: mv(360, 560), easing: EASE_STD });
+  el.querySelector('.check')?.animate({ scale: [1, mv(1.07, 1.16), 1] }, { duration: mv(300, 440), easing: EASE_STD });
   if (!isVivid()) return;
   el.querySelector('.hicon')?.animate({ rotate: ['0deg', '-10deg', '8deg', '0deg'], scale: [1, 1.14, 1, 1] }, { duration: 520, easing: 'ease-out' });
   sparks(el.querySelector('.check'), color);
@@ -698,7 +698,7 @@ $('fnToggle').onclick = () => {
   renderLegend();
   renderArchive();
 };
-const IC_VIEW = '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>';
+const IC_VIEW = '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg>';
 export let firstRender = true, entering = 0;
 let lastOrder = '', lastDayKey = '';
 export function renderGlance(d = new Date(), loading = false) {
@@ -794,7 +794,7 @@ export function render() {
     const el = cards.get(id);
     if (!el?.isConnected || el.classList.contains('leaving') || !el.offsetParent) continue;
     const dy = top - el.getBoundingClientRect().top;
-    if (Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: mv(360, 560), easing: mv(EASE, spring()) });
+    if (Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: mv(300, 440), easing: mv(EASE, spring()) });
   }
   renderPrivate(privLive, priv.filter(h => h.archived));
 
@@ -821,7 +821,7 @@ function fillWeek(el, vd) {
     const was = b._k === k && b.classList.contains('perfect'), perfect = p.total > 0 && p.done === p.total;
     b.classList.toggle('perfect', perfect);
     if (perfect && !was && b._k === k && el.id === 'days' && !reducedMotion)
-      b.querySelector('.dr').animate([{ transform: 'scale(1)' }, { transform: `scale(${mv(1.2, 1.36)})`, offset: .35 }, { transform: 'scale(1)' }], { duration: mv(520, 680), easing: 'cubic-bezier(.3, .7, .3, 1)' });
+      b.querySelector('.dr').animate([{ transform: 'scale(1)' }, { transform: `scale(${mv(1.1, 1.2)})`, offset: .35 }, { transform: 'scale(1)' }], { duration: mv(520, 680), easing: 'cubic-bezier(.3, .7, .3, 1)' });
     b._k = k;
     b.classList.toggle('has-tasks', !!marks[k]);
     b.classList.toggle('late-tasks', !!marks[k]?.late);
@@ -922,7 +922,7 @@ function shock(cx, cy, delay) {
 function burst() {
   const ring = $('heroProg').closest('.hero-ring'), r = ring.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2, n = confettiCount(), spread = mv(190, 320);
-  ring.animate({ scale: [1, mv(1.08, 1.2), 1] }, { duration: mv(520, 720), easing: EASE_STD });
+  ring.animate({ scale: [1, mv(1.05, 1.12), 1] }, { duration: mv(520, 720), easing: EASE_STD });
   glow($('hero'));
   shock(cx, cy, 0);
   if (isVivid()) shock(cx, cy, 170);

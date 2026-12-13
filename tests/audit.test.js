@@ -35,6 +35,7 @@ const pathsOf = html => [...html.matchAll(/\bd="([^"]*)"/g)].map(m => m[1]);
   const bad = [];
   for (const [k, v] of Object.entries(ICONS)) for (const d of pathsOf(v.s)) { const e = pathError(d); if (e) bad.push(['line', k, e]); }
   for (const [k, v] of Object.entries(ICON_ART)) for (const d of pathsOf(v)) { const e = pathError(d); if (e) bad.push(['art', k, e]); }
+  for (const [k, v] of Object.entries(ICON_DUO)) for (const d of pathsOf(v)) { const e = pathError(d); if (e) bad.push(['duo', k, e]); }
   for (const [k, v] of Object.entries(IC)) for (const d of pathsOf(String(v))) { const e = pathError(d); if (e) bad.push(['ui', k, e]); }
   for (const p of document.querySelectorAll('path[d]')) { const e = pathError(p.getAttribute('d')); if (e) bad.push(['page', p.closest('[id]')?.id, e]); }
   ok('every svg path in icons and page is well formed', bad.length === 0, bad);
@@ -44,20 +45,27 @@ const pathsOf = html => [...html.matchAll(/\bd="([^"]*)"/g)].map(m => m[1]);
   box.style.cssText = 'position:fixed;left:0;top:0;width:40px;height:40px;opacity:0;pointer-events:none';
   document.body.append(box);
   const style = document.body.dataset.icons, empty = [];
-  for (const st of ['line', 'art']) {
+  for (const st of ['line', 'art', 'duo']) {
     document.body.dataset.icons = st;
     for (const k of ICON_KEYS) {
       box.innerHTML = iconHTML(k);
       const svg = box.querySelector('svg'), b = svg?.getBBox();
-      if (!b || b.width <= 0 || b.height <= 0) empty.push(st + ':' + k);
+      if (!b || b.width <= 0 || b.height <= 0 || b.x < .9 || b.y < .9 || b.x + b.width > 23.1 || b.y + b.height > 23.1) empty.push(st + ':' + k);
       for (const p of svg.querySelectorAll('path')) { const pb = p.getBBox(); if (pb.width <= 0 && pb.height <= 0) empty.push(st + ':' + k + ':path'); }
     }
   }
   document.body.dataset.icons = style;
   box.remove();
-  ok('every icon draws in line and art styles', empty.length === 0, empty);
-  const w = ICON_ART.water;
-  ok('water drop uses arcs, not broken curves', /12\.2a6\.8 6\.8 0 0 1-13\.6 0/.test(w) && /12\.2a6\.8 6\.8 0 0 1-6\.8 6\.8z/.test(w));
+  ok('every icon draws within bounds in all vector styles', empty.length === 0, empty);
+  drawIconPickers();
+  ok('all catalog buttons have Russian accessible names', ICON_KEYS.every(k => {
+    const b = $('emojis').querySelector('[data-v="' + k + '"]');
+    return /[а-яё]/i.test(ICONS[k].label) && b?.getAttribute('aria-label') === ICONS[k].label;
+  }));
+  ok('all catalog drawings are distinct', new Set(ICON_KEYS.map(k => ICONS[k].s)).size === ICON_KEYS.length);
+  ok('both illustration styles have distinct artwork for every icon', ICON_KEYS.every(k => ICON_ART[k] && ICON_DUO[k] && ICON_ART[k] !== ICON_DUO[k]));
+  ok('all silhouettes are unique', new Set(Object.values(ICON_DUO)).size === ICON_KEYS.length);
+  ok('water has a closed outline and a highlight', pathsOf(ICON_ART.water).length >= 2 && pathsOf(ICON_ART.water)[0].endsWith('Z'));
 }
 
 {

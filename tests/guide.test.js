@@ -160,7 +160,12 @@ ok('settings have a help group before data', groups.indexOf('Помощь') === 
 ok('help section lists changelog row', !!$('logBtn') && $('logBtn').textContent.includes('История изменений'));
 $('logBtn').click(); await wait(500);
 ok('changelog page opens over settings', $('logOv')._shown && shownOverlays().pop() === $('logOv'));
-ok('changelog lists versions from 1.1k to 1.0', /1\.1k/.test($('logBody').textContent) && /1\.0/.test($('logBody').textContent) && $('logBody').querySelectorAll('.help-log-ver').length >= 5);
+{
+  const versions = [...$('logBody').querySelectorAll('.help-log-v')].map(el => el.textContent);
+  ok('changelog retains releases in order', versions.join(',').includes('1.1o,1.1n,1.1m,1.1l,1.1k') && versions.includes('1.0'), versions);
+  ok('changelog renders each version once', versions.length === new Set(versions).size && versions.join() === CHANGELOG.map(v => v.ver).join());
+  ok('changelog has titles and nonempty notes', CHANGELOG.every(v => v.title.trim() && v.items.length && v.items.every(item => item.trim())));
+}
 ok('changelog cascade class plays', $('logBody').querySelector('.help-log')?.classList.contains('play'));
 closeOverlay($('logOv')); await wait(400);
 $('helpBtn').click(); await wait(500);

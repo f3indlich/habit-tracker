@@ -9,7 +9,7 @@ export function goToday() {
   const pages = shownOverlays().filter(o => o.classList.contains('tab-page'));
   if (pages.length) return pages.forEach(closeOverlay);
   if (!$('todayBtn').hidden) $('todayBtn').click();
-  scrollTo({ top: 0, behavior: 'smooth' });
+  scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
 }
 export function addForTab(tab = document.body.dataset.tab) {
   if (tab === 'goals') return openGoalForm();
@@ -27,9 +27,9 @@ $('fab').onclick = () => {
   openAddMenu();
 };
 const IC_ADD = {
-  habit: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-4.9"/></svg>',
-  task: '<svg class="ic" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/></svg>',
-  goal: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 21V4h11l-2 4 2 4H6"/></svg>',
+  habit: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12l3 3 6-6"/></svg>',
+  task: '<svg class="ic" viewBox="0 0 24 24"><path d="M11 6h10M11 12h10M11 18h10M3 6l1.5 1.5 3-3M3 12l1.5 1.5 3-3M3 18l1.5 1.5 3-3"/></svg>',
+  goal: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4q3-2 7 0t8 0v10q-4 2-8 0t-7 0"/></svg>',
 };
 const ADD_ITEMS = [
   ['goal', 'Цель', () => openGoalForm()],
@@ -47,6 +47,7 @@ export const dialOpen = () => !dial.hidden && dial.classList.contains('on');
 export function openAddMenu() {
   closeMenu();
   const items = dial.querySelector('.add-items');
+  dial.inert = false;
   dial.hidden = false;
   items.style.right = '0px';
   items.style.bottom = '0px';
@@ -60,13 +61,17 @@ export function openAddMenu() {
   dial.querySelector('.add-item:last-child')?.focus({ preventScroll: true });
 }
 export function closeAddMenu() {
-  if (dial.hidden) return;
+  if (!dialOpen()) return;
+  if (dial.contains(document.activeElement)) $('fab').focus({ preventScroll: true });
+  dial.inert = true;
   dial.classList.remove('on');
   document.body.classList.remove('dial-on');
   $('fab').setAttribute('aria-expanded', 'false');
   const done = () => { if (!dial.classList.contains('on')) dial.hidden = true; };
   if (reducedMotion) return done();
-  setTimeout(done, 220);
+  const exits = dial.getAnimations({ subtree: true }).filter(a => a.transitionProperty);
+  if (exits.length) Promise.allSettled(exits.map(a => a.finished)).then(done);
+  else done();
 }
 dial.addEventListener('click', e => {
   const b = e.target.closest('[data-add]');

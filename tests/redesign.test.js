@@ -87,8 +87,10 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   await closeAll();
   await wait(250);
   openTasks(); await until(() => $('tasksOv')._shown);
-  fab.click(); await until(() => $('tFormOv')._shown);
+  fab.focus(); fab.click(); await until(() => $('tFormOv')._shown);
   ok('plus on the tasks screen adds a task at once', $('tFormOv')._shown && !dialOpen(), [shownIds(), dialOpen()]);
+  closeOverlay($('tFormOv'));
+  ok('closing task form restores focus to plus on active tab', document.activeElement === fab);
   await closeAll();
   const dateOf = async () => { fab.click(); await until(() => $('tFormOv')._shown); const d = $('tfDateVal').textContent; await closeAll(); return d; };
   openTasks(); await until(() => $('tasksOv')._shown);
@@ -292,7 +294,9 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   ok('period tabs sit above the numbers they change', $('hTabs').getBoundingClientRect().bottom < $('hRing').getBoundingClientRect().top && $('hTrio').getBoundingClientRect().bottom < $('hTabs').getBoundingClientRect().top);
   ok('only three period tabs', [...$('hTabs').querySelectorAll('button')].map(b => b.textContent).join() === 'Неделя,Месяц,Год');
   ok('yes/no legend has three marks', [...$('hChart').querySelectorAll('.cal-legend span')].map(s => s.textContent).join() === 'сделано,не сделано,пропуск');
-  ok('edit button is a pencil', !!$('hEdit').querySelector('path[d^="M4 20h4"]'));
+  const pencil = document.createElement('template');
+  pencil.innerHTML = IC.edit;
+  ok('habit history uses the shared edit icon', $('hEdit').querySelector('svg')?.isEqualNode(pencil.content.firstElementChild));
   const shown = !$('hNotesWrap').hidden && $('hNotes').textContent.includes('Было трудно') || !periodDays().some(d => key(d) === shift(-2));
   ok('notes of the period are listed', shown);
   if (!$('hNotesWrap').hidden) { $('hNotes').querySelector('[data-day]').click(); await until(() => $('dayOv')._shown); ok('a note opens its day', $('dayOv')._shown); closeOverlay($('dayOv')); await until(() => $('dayOv').hidden); }

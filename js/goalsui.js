@@ -9,10 +9,10 @@ import { openHistory } from './history.js?v=1.1o';
 import { openForm } from './form.js?v=1.1o';
 
 export const gv = { tab: 'active', id: null, hist: false, stepAdd: false };
-const IC_UP = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
-const IC_DOWN = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
-const IC_FLAG = '<svg class="ic" viewBox="0 0 24 24"><path d="M5.5 21V4.5M5.5 4.5h11.5l-2.5 4.25 2.5 4.25H5.5"/></svg>';
-const IC_X = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const IC_UP = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></svg>';
+const IC_DOWN = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></svg>';
+const IC_FLAG = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4q3-2 7 0t8 0v10q-4 2-8 0t-7 0"/></svg>';
+const IC_X = '<svg class="ic" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg>';
 const STATUS_TONE = { ontrack: 'good', ahead: 'accent', behind: 'warn', overdue: 'danger', done: 'good', closed: 'muted' };
 
 export const shownGoals = (s = state) => (s.goals || []).filter(g => !isPrivate(g) || unlocked);
@@ -140,7 +140,7 @@ function statsHTML(g, today) {
 
 function stepHTML(x, i, n, active) {
   return `<li class="g-step${x.done ? ' done' : ''}" data-sid="${esc(x.id)}">
-    <button type="button" class="g-check" role="checkbox" aria-checked="${x.done}"${active ? '' : ' disabled'}><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="g-stext">${esc(x.text)}</span></button>
+    <button type="button" class="g-check" role="checkbox" aria-checked="${x.done}"${active ? '' : ' disabled'}><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg><span class="g-stext">${esc(x.text)}</span></button>
     ${active ? `<button type="button" class="ghost icon-btn g-smore" aria-label="Действия с шагом ${i + 1} из ${n}" aria-haspopup="menu">${IC.more}</button>` : ''}
   </li>`;
 }
@@ -395,7 +395,7 @@ $('gfPrivSlot').onclick = e => {
   gf.priv = !gf.priv;
   syncGoalPriv();
 };
-$('gfColors').innerHTML = COLORS.map(c => `<button type="button" data-v="${c}" style="--sw:${c}" aria-label="Цвет ${c}"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`).join('');
+$('gfColors').innerHTML = COLORS.map(c => `<button type="button" data-v="${c}" style="--sw:${c}" aria-label="Цвет ${c}"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg></button>`).join('');
 const paintColors = () => { for (const b of $('gfColors').children) b.setAttribute('aria-pressed', b.dataset.v === gf.color); };
 $('gfColors').onclick = e => {
   const b = e.target.closest('button[data-v]');

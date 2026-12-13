@@ -1,4 +1,4 @@
-import { esc } from './core.js?v=1.1o';
+import { esc, reducedMotion } from './core.js?v=1.1o';
 
 export const WHEEL_ROW = 40, WHEEL_ROWS = 5;
 
@@ -19,6 +19,7 @@ export function makeWheel(el, onPick) {
     w.set(i);
   };
   w.set = (i, smooth = false) => {
+    smooth = smooth && !reducedMotion;
     w.i = Math.max(0, Math.min(w.items.length - 1, i));
     w.quiet = true;
     clearTimeout(w.timer);
