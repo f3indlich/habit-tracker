@@ -6,7 +6,7 @@ const R = [], ok = (name, cond, info = '') => R.push((cond ? 'PASS ' : 'FAIL ') 
 const T = todayKey(), ago = n => key(addDays(new Date(), -n));
 
 const src = await (await fetch((window.__serverSrc || 'supabase/functions/send-reminders/index.ts') + '?x=' + Date.now())).text();
-const S = new parent.Function(src.replace(/^import .*$/mg, '').replace(/if \(typeof Deno[\s\S]*$/, '') + '\nreturn { pendingToday, smartDue, smartPayload, smartCfg, inQuiet, dueReminders, payloadFor, localNow, SMART_TAG, SMART_KEYS, taskReminders, taskFireAt, taskPayload, taskBody };')();
+const S = new parent.Function(src.replace(/^import .*$/mg, '').replace(/if \(typeof Deno[\s\S]*$/, '') + '\nreturn { pendingToday, goalReminders, goalText, habitMessages, smartDue, smartPayload, smartCfg, inQuiet, dueReminders, payloadFor, localNow, SMART_TAG, SMART_KEYS, taskReminders, taskFireAt, taskPayload, taskBody };')();
 
 const H = (id, extra = {}) => ({ id, name: 'Н-' + id, created: ago(60), ...extra });
 const ids = l => l.map(h => h.id).join();
@@ -89,7 +89,7 @@ const ids = l => l.map(h => h.id).join();
   const later = S.taskReminders({ tasks: [M([5, 0])] }, 'UTC', new Date('2026-10-17T14:26:00Z'));
   ok('earlier reminder has its own key', later[0].key === 'task:m#2026-10-17#14:30#5');
   const ck = S.taskReminders({ tasks: [M(['1@20:00'])] }, 'UTC', new Date('2026-10-16T20:05:00Z'));
-  ok('clock reminder key and body', ck[0].key === 'task:m#2026-10-17#14:30#1@20:00' && S.taskBody(ck[0]) === 'Через 18 часов 30 минут, в 14:30', S.taskBody(ck[0]));
+  ok('clock reminder uses actual send time and original key', ck[0].key === 'task:m#2026-10-17#14:30#1@20:00' && S.taskBody(ck[0]) === 'Через 18 часов 25 минут, в 14:30', S.taskBody(ck[0]));
   const nt = S.taskReminders({ tasks: [M(['1@20:00'], { time: undefined })] }, 'UTC', new Date('2026-10-16T20:05:00Z'));
   ok('without time the body names the day', S.taskBody(nt[0]) === 'Завтра' && nt[0].key === 'task:m#2026-10-17##1@20:00', nt[0]);
   ok('same day without time says today', S.taskBody(S.taskReminders({ tasks: [M(['0@08:00'], { time: undefined })] }, 'UTC', new Date('2026-10-17T08:00:00Z'))[0]) === 'Сегодня');
@@ -213,7 +213,13 @@ const it = (id, extra = {}) => ({ id, name: 'Имя-' + id, unit: '', done: 0, t
   ok('regular reminder skips perWeek habit with quota met', S.dueReminders(rd, 'UTC', new Date('2026-10-31T09:05:00Z')).length === 0);
   const rm = { habits: [{ id: 'm', name: 'M', created: '2026-01-01', schedule: { type: 'monthly', dom: 15 }, remind: { times: ['09:00'] } }], log: {} };
   ok('regular reminder follows monthly schedule', S.dueReminders(rm, 'UTC', new Date('2026-10-31T09:05:00Z')).length === 0 && S.dueReminders(rm, 'UTC', new Date('2026-10-15T09:05:00Z')).length === 1);
-  ok('server source: smart replaces regular in one run', /smart \? smartPayload\(smart\.list\) : payloadFor\(fresh\)/.test(src));
+  const today = '2026-10-15', yesterday = '2026-10-14';
+  const regular = S.dueReminders(rm, 'UTC', new Date('2026-10-15T09:05:00Z'));
+  const smart = { day: today, list: [{ id: 'other', name: 'Other', done: 0, target: 1 }] };
+  const same = S.habitMessages(regular, smart, today);
+  ok('smart replaces regular for same day', same.length === 1 && same[0].smart && same[0].ids.join() === 'other', same);
+  const both = S.habitMessages([...regular, { ...regular[0], day: yesterday }], smart, today);
+  ok('smart preserves separate late notice without quick action', both.length === 2 && both[0].smart && !both[1].ids.length && both[1].title.includes('вчера'), both);
   ok('server source: no habit names in logs', !/console\.[a-z]+\([^)]*(\.name\b|title|payload|smart\.list|fresh)/.test(src) && /console\.error/.test(src));
 }
 
@@ -260,5 +266,30 @@ ok('merge takes remote smart when local unchanged', mg.smart?.at === '20:00');
 }
 
 
+{
+  const day = '2026-12-31', tz = 'Asia/Vladivostok', now = new Date('2026-12-31T14:01:00Z');
+  const h = { id: 'a', name: 'A', created: day, target: 1, abstain: true, remind: '23:59' };
+  const d = { habits: [h], log: {}, skip: {}, smart: { on: true, at: '23:59', quiet: ['00:00','00:00'] } };
+  ok('clean abstinence never pending', !S.pendingToday(d, day).length && !S.dueReminders(d, tz, now).length);
+  d.log[day] = { a: 1 };
+  ok('slip counts as zero', S.pendingToday(d, day)[0]?.done === 0);
+  const due = S.dueReminders(d, tz, now)[0];
+  ok('year boundary preserves original push key', due?.day === day && due.slotKeys[0] === 'a#1439', due);
+  const goals = [{ id: 'g', status: 'active', due: day, start: day }];
+  ok('late goal keeps deadline day', S.goalReminders({ goals, goalRemind: { on: true, at: '23:59' } }, tz, now)[0]?.day === day);
+  const lateGoal = S.goalReminders({ goals, goalRemind: { on: true, at: '23:59' } }, tz, now)[0];
+  ok('late goal labels expired date', S.goalText(lateGoal).includes('Вчера'));
+  const lateMessage = S.habitMessages([due], null, '2027-01-01')[0];
+  ok('late habit cannot mark today', !lateMessage.ids.length && lateMessage.title.includes('вчера'));
+  const task = { id: 'next', date: '2027-01-01', reminds: ['1@23:59'] };
+  ok('late task uses current relative date', S.taskBody(S.taskReminders({ tasks: [task] }, tz, now)[0]) === 'Сегодня');
+  ok('smart checks previous day', S.smartDue(d, tz, now)?.day === day);
+  ok('smart respects quiet hours after midnight', !S.smartDue({ ...d, smart: { ...d.smart, quiet: ['00:00','08:00'] } }, tz, now));
+  ok('seven minute window ends', !S.dueReminders(d, tz, new Date('2026-12-31T14:06Z')).length);
+  d.skip[day] = { a: 1 };
+  ok('skipped abstinence excluded', !S.pendingToday(d, day).length);
+  const tasks = [{ id: 't', date: day, time: '23:59', remind: 0 }];
+  ok('late task keeps original day', S.taskReminders({ tasks }, tz, now)[0]?.day === day);
+}
 ok('no page errors', __errs.length === 0, __errs);
 return R.join('\n');

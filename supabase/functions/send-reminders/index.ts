@@ -116,7 +116,8 @@ function pendingToday(data, day) {
   const log = data?.log || {}, skip = data?.skip?.[day] || {}, out = [];
   for (const h of data?.habits || []) {
     if (!h || !h.id || h.archived || h.stat === true || !inLife(h, day) || skip[h.id]) continue;
-    const sc = scheduleOn(h, day), done = log[day]?.[h.id] || 0;
+    const sc = scheduleOn(h, day), raw = log[day]?.[h.id] || 0;
+    const done = h.abstain === true ? (raw ? 0 : 1) : raw;
     const due = sc.type === 'perWeek' ? done > 0 || weekLeft(h, log, day) > 0
       : isAnyDayOfMonth(sc) ? done > 0 || !monthDone(h, log, day)
       : schedDue(sc, day);
@@ -128,8 +129,20 @@ function pendingToday(data, day) {
   return out;
 }
 
-function dueReminders(data, tz, now) {
+// Keep the original calendar day for schedules, completion checks and push_log keys.
+function reminderDays(tz, now) {
   const local = localNow(tz, now);
+  if (local.minutes >= WINDOW_MIN - 1) return [local];
+  const prev = localNow(tz, new Date(now.getTime() - (WINDOW_MIN - 1) * 60000));
+  if (prev.day === local.day) return [local];
+  return [local, { ...prev, minutes: prev.minutes + WINDOW_MIN - 1 }];
+}
+
+function dueReminders(data, tz, now) {
+  return reminderDays(tz, now).flatMap(local => habitsDueOn(data, local));
+}
+
+function habitsDueOn(data, local) {
   const pending = new Map(pendingToday(data, local.day).map(p => [p.id, p]));
   const out = [];
   for (const raw of data?.habits || []) {
@@ -192,11 +205,16 @@ function ruPlural(n, one, few, many) {
   return m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
 }
 
+function scheduledDay(cfg, tz, now) {
+  const [today, prev] = reminderDays(tz, now);
+  return prev && prev.minutes - toMin(cfg.at) < WINDOW_MIN ? prev : today;
+}
+
 function smartDue(data, tz, now, sent = {}, lastSeen = null) {
   const cfg = smartCfg(data?.smart);
   if (!cfg.on) return null;
-  const local = localNow(tz, now);
-  if (inQuiet(local.minutes, cfg.quiet)) return null;
+  const local = scheduledDay(cfg, tz, now);
+  if (inQuiet(local.minutes % 1440, cfg.quiet)) return null;
   let kind = null;
   if (!sent.evening) {
     const at = toMin(cfg.at);
@@ -209,6 +227,22 @@ function smartDue(data, tz, now, sent = {}, lastSeen = null) {
   if (!kind) return null;
   const list = pendingToday(data, local.day);
   return list.length ? { kind, key: SMART_KEYS[kind], day: local.day, list } : null;
+}
+
+// A late notification must never mark today's habit from yesterday's prompt.
+function habitMessages(fresh, smart, today) {
+  const messages = [];
+  for (const day of new Set([...fresh.map(h => h.day), ...(smart ? [smart.day] : [])])) {
+    const msg = smart?.day === day ? smartPayload(smart.list) : payloadFor(fresh.filter(h => h.day === day));
+    if (day !== today) {
+      msg.title = 'За вчера · ' + msg.title;
+      msg.tag += '-' + day;
+      msg.ids = [];
+      if (!msg.smart) msg.body = 'Проверьте вчерашние отметки в приложении';
+    }
+    messages.push(msg);
+  }
+  return messages;
 }
 
 function smartPayload(list) {
@@ -280,8 +314,9 @@ function goalNumbers(g, data, today) {
 function goalReminders(data, tz, now, sent = {}) {
   const cfg = goalRemindCfg(data?.goalRemind);
   if (!cfg.on) return [];
-  const local = localNow(tz, now);
+  const local = scheduledDay(cfg, tz, now);
   if (local.minutes < toMin(cfg.at)) return [];
+  const today = local.minutes >= 1440 ? localNow(tz, now).day : local.day;
   const out = [];
   for (const g of Array.isArray(data?.goals) ? data.goals : []) {
     if (!g || typeof g.id !== 'string' || g.status !== 'active' || !DATE_RE.test(g.due || '')) continue;
@@ -290,12 +325,13 @@ function goalReminders(data, tz, now, sent = {}) {
     const key = 'goal:' + g.id;
     if (sent[key]) continue;
     const start = DATE_RE.test(g.start || '') && g.start <= g.due ? g.start : g.due;
-    out.push({ key, type, day: local.day, title: String(g.title || 'Цель'), private: g.private === true, ...goalNumbers({ ...g, start }, data, local.day) });
+    out.push({ key, type, day: local.day, title: String(g.title || 'Цель'), private: g.private === true, ...goalNumbers({ ...g, start }, data, today) });
   }
   return out;
 }
 
 function goalText(r) {
+  if (r.left < 0) return 'Вчера истёк срок цели «' + r.title + '».';
   const unit = r.unit ? ' ' + r.unit : '';
   let t = r.left === 0 ? `Сегодня последний день срока цели «${r.title}».` : `До срока цели «${r.title}» ${ruPlural(r.left, 'остался', 'осталось', 'осталось')} ${r.left} ${ruPlural(r.left, 'день', 'дня', 'дней')}.`;
   if (r.pace) t += ` Нужно ${r.pace}${unit} в день.`;
@@ -339,7 +375,12 @@ function taskFireAt(t, r = taskRemindList(t)[0]) {
 }
 
 function taskReminders(data, tz, now) {
-  const local = localNow(tz, now), out = [];
+  const days = reminderDays(tz, now);
+  return days.flatMap(local => tasksDueOn(data, local, days[0]));
+}
+
+function tasksDueOn(data, local, current) {
+  const out = [];
   for (const t of Array.isArray(data?.tasks) ? data.tasks : []) {
     if (!t || typeof t.id !== 'string' || t.done === true || t.archivedAt) continue;
     const keys = [];
@@ -351,8 +392,9 @@ function taskReminders(data, tz, now) {
       if (!first || fire.min > first.fire.min) { first = { r, fire }; keys.unshift(k); } else keys.push(k);
     }
     if (!first) continue;
-    const at = toMin(t.time), left = at == null ? null : daysBetween(t.date, first.fire.day) * 1440 + at - first.fire.min;
-    out.push({ id: t.id, text: String(t.text || 'Задача'), time: t.time ?? null, remind: left, days: daysBetween(t.date, first.fire.day), day: local.day, private: t.private === true, key: keys[0], keys });
+    const at = toMin(t.time), days = daysBetween(t.date, current.day);
+    const left = at == null ? null : days * 1440 + at - current.minutes;
+    out.push({ id: t.id, text: String(t.text || 'Задача'), time: t.time ?? null, remind: left, days, day: local.day, private: t.private === true, key: keys[0], keys });
   }
   return out;
 }
@@ -367,6 +409,7 @@ function taskInterval(m) {
 function taskBody(r) {
   if (r.time == null || r.remind == null) {
     const d = r.days || 0;
+    if (d < 0) return 'Вчера';
     if (!d) return 'Сегодня';
     if (d === 1) return 'Завтра';
     return `Через ${d} ${ruPlural(d, 'день', 'дня', 'дней')}`;
@@ -448,7 +491,7 @@ if (typeof Deno !== 'undefined') {
       if (isSealed(row.data)) continue;
       let smart = null;
       if (smartCfg(row.data?.smart).on) {
-        const day = localNow(tz, now).day;
+        const day = scheduledDay(smartCfg(row.data.smart), tz, now).day;
         const { data: logs } = await db.from('push_log').select('habit_id, sent_at')
           .eq('user_id', row.user_id).eq('day', day).in('habit_id', Object.values(SMART_KEYS));
         const sent = {};
@@ -497,7 +540,10 @@ if (typeof Deno !== 'undefined') {
       summary.goals += goals.length;
       summary.tasks += tasks.length + dues.length;
       const bodies = [];
-      if (fresh.length || smart) bodies.push(JSON.stringify({ ...(smart ? smartPayload(smart.list) : payloadFor(fresh)), url: './' }));
+      if (fresh.length || smart) {
+        const today = localNow(tz, now).day;
+        for (const msg of habitMessages(fresh, smart, today)) bodies.push(JSON.stringify({ ...msg, url: './' }));
+      }
       if (goals.length) bodies.push(JSON.stringify({ ...goalPayload(goals), url: './' }));
       if (tasks.length) bodies.push(JSON.stringify({ ...taskPayload(tasks), url: './' }));
       if (dues.length) bodies.push(JSON.stringify({ ...duePayload(dues), url: './' }));

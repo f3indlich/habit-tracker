@@ -1,12 +1,11 @@
-import { $, ensureEmojiFont, esc, framedByOther, getPref, GROUP_STORE, ICON_STORE, setPref, TEST_MODE, THEME_STORE, todayKey, VIEW_STORE } from './js/core.js?v=1.1n';
+import { $, ensureEmojiFont, framedByOther, getPref, GROUP_STORE, ICON_STORE, setPref, TEST_MODE, THEME_STORE, VIEW_STORE } from './js/core.js?v=1.1n';
 import { ICON_STYLES } from './js/icons.js?v=1.1n';
-import { count, isDue, isStat, load, setState, state, targetOn, tryRestoreVaultSession, vaultLocked, writePrefsToLocal } from './js/storage.js?v=1.1n';
+import { load, setState, state, tryRestoreVaultSession, vaultLocked, writePrefsToLocal } from './js/storage.js?v=1.1n';
 import { shownOverlays, toast } from './js/ui.js?v=1.1n';
-import { applyCards, applyView, CARDS_STORE, GROUPS, render, setGroupMode, viewDate } from './js/render.js?v=1.1n';
+import { applyCards, applyView, CARDS_STORE, GROUPS, render, setGroupMode, renderGlance } from './js/render.js?v=1.1n';
 import { openForm } from './js/form.js?v=1.1n';
 import { applyColors, applySyncedPrefs, applyTheme, keepOldDataColor, NAME_ASKED, openName, updateInstallBtn, userName } from './js/settings.js?v=1.1n';
 import { cloud, initCloud, onPrefsApplied } from './js/sync.js?v=1.1n';
-import { visibleHabits } from './js/privacy.js?v=1.1n';
 import { markDoneFromPush } from './js/push.js?v=1.1n';
 import * as core from './js/core.js?v=1.1n';
 import * as icons from './js/icons.js?v=1.1n';
@@ -128,28 +127,12 @@ if (!TEST_MODE && !getPref(NAME_ASKED, '') && !/access_token|refresh_token|error
 }
 
 
-{
-  const glance = new URLSearchParams(location.search).has('glance');
-  if (glance) {
-    document.body.classList.add('glance-on');
-    $('glance').hidden = false;
-    const paint = () => {
-      const habits = visibleHabits(state).filter(h => !h.archived && isDue(h, viewDate));
-      let done = 0, total = 0;
-      const rows = [];
-      for (const h of habits) {
-        if (isStat(h)) continue;
-        const t = targetOn(h, viewDate), c = count(h, viewDate);
-        total++;
-        if (c >= t) done++;
-        else rows.push(`${h.name}: ${c}/${t}`);
-      }
-      $('glancePct').textContent = total ? `${Math.round(done / total * 100)}%` : '—';
-      $('glanceHabits').innerHTML = rows.slice(0, 5).map(t => `<li>${esc(t)}</li>`).join('') || '<li>На сегодня всё отмечено</li>';
-      const tasks = (state.tasks || []).filter(t => !t.done && !t.archivedAt && !t.someday && t.date === todayKey()).slice(0, 3);
-      $('glanceTasks').innerHTML = tasks.map(t => `<li>${esc(t.text)}</li>`).join('');
-    };
-    paint();
-    $('glanceOpen').onclick = () => { history.replaceState(null, '', location.pathname); location.reload(); };
-  }
+if (new URLSearchParams(location.search).has('glance')) {
+  document.body.classList.add('glance-on');
+  $('glance').hidden = false;
+  renderGlance();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) renderGlance();
+  });
+  $('glanceOpen').onclick = () => { history.replaceState(null, '', location.pathname); location.reload(); };
 }

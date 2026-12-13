@@ -163,5 +163,33 @@ ring.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
 ok('ring opens by keyboard', $('sumOv')._shown);
 closeOverlay($('sumOv')); await wait(400);
 
+{
+  const habits = Array.from({ length: 12 }, (_, i) => ({ id: 'h'+i, name: 'Привычка '+i, created: ago(50), target: 1 }));
+  await fresh({ habits, log: { [ago(1)]: { h0: 1 } } });
+  const report = summaryReport({ range: 'week', anchor: day(8), all: false });
+  ok('report includes all 12 habits', report.rows.length === 12, report.rows.length);
+  const ctx = document.createElement('canvas').getContext('2d');
+  const firstPage = reportPages(report.rows, ctx)[0];
+  const file = await reportFile(report, firstPage, 0, 1, todayKey());
+  const img = await createImageBitmap(file);
+  ok('PNG decodes with computed height', file.type === 'image/png' && img.width === 1440 && img.height === firstPage.height * 2);
+  img.close();
+  const rows = Array.from({ length: 90 }, () => ({ h: { name: 'Тест'.repeat(24) } }));
+  const pages = reportPages(rows, ctx);
+  ok('long report preserves every row', pages.length > 1 && pages.flatMap(p => p.items).length === 90 && pages.every(p => p.height <= 1920));
+  ok('long report names wrap', pages[0].items[0].lines.join('') === rows[0].h.name && pages[0].items[0].lines.length > 1);
+  const k = todayKey();
+  await fresh({ habits: [ { ...habits[0], target: 200, step: 25 }, habits[1] ], log: { [k]: { h0: 25 } }, skip: { [k]: { h1: 1 } } });
+  state.tasks = [{ id:'a', text:'Срок', due:k }, { id:'b', text:'Вчера', date:ago(1) }, { id:'c', text:'Личное', private:true, date:k }, { id:'d', text:'Готово', done:true, doneAt:k }];
+  renderGlance();
+  ok('glance counts partial and excludes skip', $('glancePct').textContent === '13%' && !$('glanceHabits').textContent.includes('Привычка 1'), $('glancePct').textContent);
+  ok('glance shows overdue and due only', $('glanceTasks').textContent === 'ВчераСрок', $('glanceTasks').textContent);
+  state.log[k].h0 = 200;
+  renderGlance();
+  ok('glance done', $('glancePct').textContent === '100%' && $('glanceHabits').textContent === 'Всё выполнено');
+  state.habits = [];
+  renderGlance();
+  ok('glance no habits', $('glanceHabits').textContent === 'Создайте первую привычку');
+}
 ok('no page errors', __errs.length === 0, __errs);
 return R.join('\n');

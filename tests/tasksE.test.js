@@ -124,7 +124,13 @@ const rowIds = box => [...box.querySelectorAll('.t-row')].map(r => r.dataset.id)
     ok('all: month dots show the colour of each list on the day', cal(T).includes('rgb(34, 197, 94)') && cal(T).length === 2 && cal(T).some(c => c !== 'rgb(34, 197, 94)') && cal(shift(1)).join() === 'rgb(249, 115, 22)', [cal(T), cal(shift(1))]); }
   $('tTabs').querySelector('[data-t=list]').click();
   { const wk = k => [...$('tWeek').querySelectorAll(`[data-wk="${k}"] i, [data-wk="${k}"] i b`)].map(e => getComputedStyle(e).backgroundColor).filter(c => c !== 'rgba(0, 0, 0, 0)');
-    ok('all: week dots show the colour of each list on the day', wk(T).length === 2 && wk(T).includes('rgb(34, 197, 94)') && wk(shift(1)).join() === 'rgb(249, 115, 22)', [wk(T), wk(shift(1))]); }
+    const current = wk(T);
+    if (weekday(parseKey(T)) === 6) {
+      $('tWkNext').click();
+      await until(() => $('tWeek').querySelector('[data-wk="' + shift(1) + '"]'));
+    }
+    const tomorrow = wk(shift(1));
+    ok('all: week dots show the colour of each list on the day', current.length === 2 && current.includes('rgb(34, 197, 94)') && tomorrow.join() === 'rgb(249, 115, 22)', [current, tomorrow]); }
   $('tTabs').querySelector('[data-t=month]').click();
   $('tTabs').querySelector('[data-t=list]').click();
   ok('home block and badge show all tasks', $('dayTasks').querySelectorAll('.t-row').length === 2 && $('tasksBadge').textContent === '2');

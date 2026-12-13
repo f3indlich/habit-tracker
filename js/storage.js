@@ -621,6 +621,43 @@ export function heatPeakText(peak, mode = 12, slots = heatSlots(mode)) {
   return `Чаще: ${HEAT_WD_SHORT[peak.wd]} · ${when}`;
 }
 /** Чистая агрегация отметок по слотам «день недели × час». mode: 6/12/24. Без DOM. */
+// A majority of recorded days must fit one hour. Each day gets one vote
+// per window, including when the window crosses midnight.
+export function usualTime(records) {
+  if (records.length < HEAT_MIN) return null;
+  const bins = Array.from({ length: 1440 }, () => []);
+  const days = new Set();
+  for (const [day, minute] of records) {
+    bins[minute].push(day);
+    days.add(day);
+  }
+  if (days.size < HEAT_MIN) return null;
+  const windowDays = new Map();
+  let best = 0, start = 0, tied = false;
+  for (let i = 0; i < 1440 + 59; i++) {
+    for (const day of bins[i % 1440]) windowDays.set(day, (windowDays.get(day) || 0) + 1);
+    if (i >= 60) for (const day of bins[(i - 60) % 1440]) {
+      const n = windowDays.get(day) - 1;
+      if (n) windowDays.set(day, n); else windowDays.delete(day);
+    }
+    if (i >= 59 && windowDays.size > best) {
+      best = windowDays.size;
+      start = i - 59;
+      tied = false;
+    } else if (i >= 59 && windowDays.size === best) {
+      const distance = i - 59 - start;
+      if (distance >= 60 && distance <= 1380) tied = true;
+    }
+  }
+  if (tied || best <= days.size / 2) return null;
+  const votes = new Map();
+  for (let i = start; i < start + 60; i++) {
+    for (const day of bins[i % 1440]) if (!votes.has(day)) votes.set(day, i);
+  }
+  const minute = Math.round([...votes.values()][Math.floor(best / 2)] / 5) * 5 % 1440;
+  return [Math.floor(minute / 60), minute % 60].map(n => String(n).padStart(2, '0')).join(':');
+}
+
 export function habitHeatmap(h, s, from, to, mode = 12) {
   mode = heatModeOf(mode);
   const slots = heatSlots(mode);
@@ -629,6 +666,7 @@ export function habitHeatmap(h, s, from, to, mode = 12) {
   if (!h || !s) return { grid, total, peak: null, peakText: '', empty: true, max: 0, mode, slots };
   const log = s.log || {}, logAt = s.logAt || {};
   const lifeTo = h.archived && h.archived < to ? h.archived : to;
+  const records = [];
   for (const k of Object.keys(log)) {
     if (k < h.created || k < from || k > lifeTo) continue;
     const c = log[k]?.[h.id] || 0;
@@ -637,6 +675,7 @@ export function habitHeatmap(h, s, from, to, mode = 12) {
     const step = stepOf(goalOn(h, day));
     const times = compressLogAtTimes(logAt[k]?.[h.id], c, step);
     for (const t of times) {
+      records.push([k, toMin(t)]);
       grid[wd][heatSlotOfHHMM(t, mode)]++;
       total++;
     }
@@ -646,7 +685,7 @@ export function habitHeatmap(h, s, from, to, mode = 12) {
     const n = grid[wd][slot];
     if (n > max) { max = n; peak = { wd, slot, n, hour: slots[slot].hour }; }
   }
-  return { grid, total, peak, peakText: heatPeakText(peak, mode, slots), empty: total < HEAT_MIN, max, mode, slots };
+  return { grid, total, peak, suggestedTime: usualTime(records), peakText: heatPeakText(peak, mode, slots), empty: total < HEAT_MIN, max, mode, slots };
 }
 
 export function scheduleOn(h, d) {
@@ -831,8 +870,9 @@ export function activeOn(d) {
   return visibleHabits(state).filter(h => !h.archived && k >= h.created);
 }
 
-export function dayProgress(d) {
-  const hs = activeOn(d).filter(h => !isStat(h) && counts(h, d));
+export const plannedHabits = d => activeOn(d).filter(h => !isStat(h) && counts(h, d));
+
+export function dayProgress(d, hs = plannedHabits(d)) {
   if (!hs.length) return { frac: 0, done: 0, total: 0, partial: 0 };
   const done = hs.filter(h => count(h, d) >= targetOn(h, d)).length;
   const partial = hs.filter(h => count(h, d) > 0 && count(h, d) < targetOn(h, d)).length;

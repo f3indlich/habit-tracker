@@ -1,6 +1,6 @@
 import { $, addDays, COLORS, DAY_C, days, EASE, EASE_IN, EASE_STD, esc, fmtLong, getPref, GROUP_STORE, HERO_C, isToday, isVivid, key, LEGEND_STORE, MONTHS_SHORT, mv, NS, ofDays, OVER_HINT, parseKey, plural, reducedMotion, RING_C, schedText, setPref, spring, STORE, TIMES, todayKey, VIEW_STORE, VIEWS, weekday, WEEKDAYS, withYear } from './core.js?v=1.1n';
 import { IC, setIcon } from './icons.js?v=1.1n';
-import { activeOn, at, count, isAbstain, isDue, isStat, statLead, isWeekly, nextDue, streakText, weekDone, weekQuota, countCap, dayProgress, findHabit, inLife, isSkipped, lifeEnd, load, missBadge, noteOf, perfectStreak, rawCount, save, setCount, setMap, setSkip, setState, state, targetOn, stepDown, stepOf, stepUp, streak, units } from './storage.js?v=1.1n';
+import { activeOn, at, count, isAbstain, isDue, isStat, statLead, isWeekly, nextDue, streakText, weekDone, weekQuota, countCap, dayProgress, plannedHabits, findHabit, inLife, isSkipped, lifeEnd, load, missBadge, noteOf, perfectStreak, rawCount, save, setCount, setMap, setSkip, setState, state, targetOn, stepDown, stepOf, stepUp, streak, units } from './storage.js?v=1.1n';
 import { askConfirm, buildSegments, closeMenu, closeOverlay, countTo, flash, menuEl, openMenu, openOverlay, openPopover, paintSegments, rollNumber, SEG_MAX, shownOverlays, toast, flipAfter } from './ui.js?v=1.1n';
 import { drawEmptyTpl, openCats, openForm } from './form.js?v=1.1n';
 import { day, dayTip, hist, openDay, openHistory, renderDay, renderHistory, setHist } from './history.js?v=1.1n';
@@ -9,7 +9,7 @@ import { queueTips } from './tips.js?v=1.1n';
 import { isPrivate, privateHabits, shownTasks, unlocked, visibleHabits } from './privacy.js?v=1.1n';
 import { openLockSettings } from './lock.js?v=1.1n';
 import { renderGoalStrip } from './goalsui.js?v=1.1n';
-import { dayMarks } from './tasks.js?v=1.1n';
+import { dayMarks, dayTasks } from './tasks.js?v=1.1n';
 import { dotsOn, renderDayTasks, tasksOf } from './tasksui.js?v=1.1n';
 
 export function paintTaskMarks() {
@@ -701,7 +701,25 @@ $('fnToggle').onclick = () => {
 const IC_VIEW = '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>';
 export let firstRender = true, entering = 0;
 let lastOrder = '', lastDayKey = '';
+export function renderGlance(d = new Date(), loading = false) {
+  const hs = plannedHabits(d), p = dayProgress(d, hs), k = key(d);
+  const pending = hs.filter(h => count(h, d) < targetOn(h, d));
+  const tasks = dayTasks(tasksOf().filter(t => !isPrivate(t)), k, k).filter(t => !t.done);
+  const list = (items, limit, label) => {
+    const rows = items.slice(0, limit).map(item => '<li>' + esc(label(item)) + '</li>');
+    if (items.length > limit) rows.push('<li>Ещё ' + (items.length - limit) + '</li>');
+    return rows.join('');
+  };
+  $('glancePct').textContent = p.total ? Math.round(p.frac * 100) + '%' : '—';
+  const empty = loading && !p.total ? 'Обновляем данные…' : p.total ? 'Всё выполнено' : visibleHabits(state).some(h => !h.archived)
+    ? 'На сегодня привычек нет' : 'Создайте первую привычку';
+  $('glanceHabits').innerHTML = list(pending, 5, h => h.name + ': ' + count(h, d) + '/' + targetOn(h, d))
+    || '<li>' + empty + '</li>';
+  $('glanceTasks').innerHTML = list(tasks, 3, t => t.text);
+}
+
 export function render() {
+  if (!$('glance').hidden) renderGlance();
   const now = new Date(), hr = now.getHours();
   const uname = userName();
   $('setNameVal').textContent = uname || 'Не указано';

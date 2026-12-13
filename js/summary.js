@@ -1,7 +1,7 @@
 import { $, addDays, esc, key, parseKey, plural, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1n';
 import { iconHTML } from './icons.js?v=1.1n';
 import { count, counts, inLife, isQuant, isStat, state, targetOn } from './storage.js?v=1.1n';
-import { closeMenu, holdHeight, menuEl, openOverlay, openPopover, periodSlider, toast } from './ui.js?v=1.1n';
+import { closeMenu, holdHeight, menuEl, openMenu, openOverlay, openPopover, periodSlider, toast } from './ui.js?v=1.1n';
 import { queueTips } from './tips.js?v=1.1n';
 import { visibleHabits } from './privacy.js?v=1.1n';
 import { overWeekday } from './plan.js?v=1.1n';
@@ -130,7 +130,8 @@ const JUST_STARTED = { week: 'Неделя только началась', month
 export const emptyText = (range, ds, today) => key(ds[0]) === today && JUST_STARTED[range] || 'За этот период нет запланированных привычек';
 export const habitRows = rows => [...rows].sort((a, b) => a.pct - b.pct || a.h.name.localeCompare(b.h.name, 'ru'));
 export const isLow = x => x.pct < LIMITS.attnPct;
-export const rowValue = (x, range) => range === 'year' ? `${x.pct}% дней` : `${x.done} из ${x.n} ${plural(x.n, 'дня', 'дней', 'дней')}`;
+const rowDays = x => `${x.done} из ${x.n} ${plural(x.n, 'дня', 'дней', 'дней')}`;
+export const rowValue = (x, range) => range === 'year' ? x.pct + '% дней' : rowDays(x);
 
 export const HOW = [
   ['Отметка', 'Одна запланированная привычка в один день. Считаются дни по расписанию, пока привычка создана и не в архиве. Дни с пропуском не считаются. У привычек «несколько раз в неделю» в план попадают дни с отметкой, а если за неделю сделано меньше задуманного, это один невыполненный день в конце недели.'],
@@ -278,58 +279,121 @@ ring.onclick = openSummary;
 ring.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSummary(); } };
 
 
-export async function exportSummaryPng() {
-  if (!summaryView) openSummary();
-  await new Promise(r => setTimeout(r, 50));
-  const W = 720, pad = 36;
-  const c = document.createElement('canvas');
-  c.width = W; c.height = 920;
-  const ctx = c.getContext('2d');
-  const cs = getComputedStyle(document.documentElement);
-  const bg = cs.getPropertyValue('--card').trim() || '#fff';
-  const fg = cs.getPropertyValue('--text').trim() || '#111';
-  const muted = cs.getPropertyValue('--muted').trim() || '#666';
-  const accent = cs.getPropertyValue('--accent-l').trim() || '#2563eb';
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, c.height);
-  let y = pad;
-  ctx.fillStyle = fg; ctx.font = '700 28px system-ui,sans-serif';
-  ctx.fillText('Сводка', pad, y); y += 36;
-  ctx.fillStyle = muted; ctx.font = '400 16px system-ui,sans-serif';
-  ctx.fillText($('sLabel')?.textContent || '', pad, y); y += 40;
-  ctx.fillStyle = accent; ctx.font = '700 56px system-ui,sans-serif';
-  ctx.fillText($('sRing')?.textContent?.trim() || '', pad, y); y += 50;
-  ctx.fillStyle = fg; ctx.font = '600 20px system-ui,sans-serif';
-  ctx.fillText($('sSum')?.textContent || '', pad, y); y += 32;
-  ctx.fillStyle = muted; ctx.font = '400 15px system-ui,sans-serif';
-  ctx.fillText($('sSub')?.textContent || '', pad, y); y += 36;
-  const kinds = $('sKinds')?.textContent?.replace(/\s+/g, ' ').trim();
-  if (kinds) { ctx.fillText(kinds, pad, y); y += 28; }
-  y += 12;
-  ctx.fillStyle = fg; ctx.font = '700 18px system-ui,sans-serif';
-  ctx.fillText('Привычки', pad, y); y += 28;
-  ctx.font = '400 15px system-ui,sans-serif';
-  for (const row of [...($('sHabits')?.querySelectorAll('.hab-row') || [])].slice(0, 7)) {
-    const name = row.querySelector('.hr-name')?.textContent || '';
-    const val = row.querySelector('.hr-val')?.textContent || '';
-    const lab = row.getAttribute('aria-label') || '';
-    const pct = (lab.match(/(\d+)%$/) || [])[1] || '';
-    ctx.fillStyle = fg;
-    ctx.fillText(`${name} — ${val}${pct ? ' · ' + pct + '%' : ''}`, pad, y);
-    y += 26;
+export function summaryReport({ range, anchor }) {
+  const ds = rangeDays(range, anchor), cmp = compareRange(range, ds, anchor);
+  const stats = periodStats(cmp.cur);
+  return {
+    label: rangeLabel(range, ds), pct: stats.pct, rows: habitRows(stats.habits),
+    total: marksText(stats.done, stats.total),
+    subtitle: heroSub(range, cmp.live, cmp.cur.length, stats.open),
+    kinds: kindWords(stats).map(([, n, word]) => n + ' ' + word).join('   ·   '),
+  };
+}
+
+// Layout in CSS pixels, render at double resolution. Limit each bitmap to 1440 × 3840.
+export function reportPages(rows, ctx) {
+  const pages = [];
+  let page;
+  ctx.font = '600 18px system-ui';
+  for (const row of rows) {
+    const lines = [];
+    let line = '';
+    for (const char of row.h.name) {
+      if (ctx.measureText(line + char).width > 640) {
+        lines.push(line);
+        line = '';
+      }
+      line += char;
+    }
+    lines.push(line);
+    const height = 52 + 25 * lines.length;
+    if (!page || page.height + height > 1920) {
+      page = { height: 318, items: [] };
+      pages.push(page);
+    }
+    page.items.push({ row, lines, height });
+    page.height += height;
   }
-  y += 24;
-  ctx.fillStyle = muted; ctx.font = '400 12px system-ui,sans-serif';
-  ctx.fillText('Трекер привычек', pad, y);
-  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
-  if (!blob) return toast('Не удалось создать отчёт');
-  const file = new File([blob], `summary-${todayKey()}.png`, { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Сводка' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  return pages;
+}
+
+export async function reportFile(report, page, index, length, date) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1440;
+  canvas.height = page.height * 2;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+  const css = getComputedStyle(document.documentElement);
+  const color = name => css.getPropertyValue('--' + name).trim();
+  const fg = color('text'), muted = color('muted'), accent = color('accent') || fg;
+  ctx.fillStyle = color('card');
+  ctx.fillRect(0, 0, 720, page.height);
+  function text(value, y, font, fill = fg, x = 36, width = 648) {
+    ctx.font = font + 'px system-ui';
+    ctx.fillStyle = fill;
+    ctx.fillText(value, x, y, width);
   }
+  text('Сводка · ' + report.label, 48, '700 24');
+  text(report.pct + '%', 117, '700 54', accent);
+  text(report.total, 107, '600 22', fg, 225, 450);
+  text(report.subtitle, 150, '400 17', muted);
+  text(report.kinds, 182, '400 17', muted);
+  text('Привычки · ' + report.rows.length, 227, '700 20');
+  let y = 264;
+  for (const { row, lines, height } of page.items) {
+    lines.forEach((line, i) => text(line, y + i * 25, '600 18'));
+    const bottom = y + lines.length * 25;
+    text(rowDays(row) + ' · ' + row.pct + '%', bottom, '400 16', muted);
+    ctx.fillStyle = muted;
+    ctx.globalAlpha = 0.18;
+    ctx.fillRect(36, bottom + 11, 648, 5);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = row.h.color || accent;
+    ctx.fillRect(36, bottom + 11, 648 * row.pct / 100, 5);
+    y += height;
+  }
+  text('Трекер привычек · ' + (index + 1) + ' / ' + length, page.height - 26, '400 14', muted);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  canvas.width = canvas.height = 0;
+  if (!blob) throw new Error('PNG');
+  const suffix = length > 1 ? '-' + (index + 1) : '';
+  return new File([blob], 'summary-' + date + suffix + '.png', { type: 'image/png' });
+}
+
+function downloadReport(file) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = URL.createObjectURL(file);
   a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-$('sExport')?.addEventListener('click', () => { exportSummaryPng(); });
+
+export async function exportSummaryPng() {
+  if (!summaryView) openSummary();
+  const button = $('sExport');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const report = summaryReport(summaryView), date = todayKey();
+    if (!report.rows.length || historyDays() < LIMITS.startDays) return toast('Недостаточно данных для отчёта');
+    const pages = reportPages(report.rows, document.createElement('canvas').getContext('2d'));
+    const files = [];
+    for (const [index, page] of pages.entries()) {
+      files.push(await reportFile(report, page, index, pages.length, date));
+    }
+    if (navigator.canShare?.({ files })) {
+      try { await navigator.share({ files, title: 'Сводка' }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    if (files.length === 1) return downloadReport(files[0]);
+    openMenu(button, [
+      { icon: '', label: 'Скачать все (' + files.length + ')', run: () => files.forEach(downloadReport) },
+      ...files.map((file, i) => ({ icon: '', label: 'Страница ' + (i + 1), run: () => downloadReport(file) })),
+    ]);
+  } catch {
+    toast('Не удалось создать отчёт');
+  } finally {
+    button.disabled = false;
+  }
+}
+$('sExport')?.addEventListener('click', exportSummaryPng);

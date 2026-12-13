@@ -1,7 +1,7 @@
 import { $, addDays, days, ofDays, esc, fmtLong, getPref, isToday, key, MONTHS, MONTHS_SHORT, parseKey, plural, reducedMotion, redUi, scheduleOf, schedText, setPref, TEST_MODE, TIMES, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1n';
 import { setIcon } from './icons.js?v=1.1n';
 import { at, count, counts, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, nextDue, streakText, weekDone, weekQuota, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1n';
-import { askConfirm, closeMenu, countTo, holdHeight, menuEl, numOf, openOverlay, openPopover, toast, periodSlider } from './ui.js?v=1.1n';
+import { askConfirm, closeMenu, countTo, holdHeight, menuEl, numOf, openMenu, openOverlay, openPopover, toast, periodSlider } from './ui.js?v=1.1n';
 import { catName, changeCount } from './render.js?v=1.1n';
 import { openForm } from './form.js?v=1.1n';
 import { queueTips } from './tips.js?v=1.1n';
@@ -446,9 +446,8 @@ function paintHeatmap(h, ds) {
     return put(box, `<p class="hm-empty">Пока мало отметок — нужно хотя бы ${HEAT_MIN}, чтобы увидеть, когда Вы обычно ${isAbstain(h) ? 'отмечаете срывы' : 'выполняете привычку'}</p>`);
   }
   put(box, paintHeatChart(hm, byApproach));
-  if (hm.peak && rem) {
-    const hour = hm.slots[hm.peak.slot]?.hour ?? hm.peak.hour;
-    heatPeakAt = `${String(hour).padStart(2, '0')}:00`;
+  if (hm.suggestedTime && rem) {
+    heatPeakAt = hm.suggestedTime;
     rem.hidden = false;
     rem.textContent = `Напоминать в ${heatPeakAt}`;
   }
@@ -458,18 +457,31 @@ $('hHeatRemind')?.addEventListener('click', () => {
   const h = findHabit(hist.id);
   if (!h) return;
   if (h.remind?.spread) return toast('Сначала выключите интервал напоминаний в карточке привычки');
-  const was = h.remind ? { ...h.remind, times: [...(h.remind.times || [])] } : null;
-  h.remind = normRemind({ ...(h.remind || {}), times: [heatPeakAt] }, h.target) || { times: [heatPeakAt] };
-  h.updated = todayKey();
-  save();
-  toast(`Напоминание в ${heatPeakAt}`, () => {
-    const cur = findHabit(h.id);
-    if (!cur) return;
-    if (was) cur.remind = was; else delete cur.remind;
-    cur.updated = todayKey();
+  const time = heatPeakAt, was = h.remind, times = was?.times || [];
+  if (times.includes(time)) return toast('Напоминание уже установлено');
+  const apply = replace => {
+    if (findHabit(h.id) !== h || h.remind !== was) return toast('Расписание изменилось. Откройте привычку заново');
+    const next = normRemind({ ...was, times: replace ? [time] : [...times, time] }, h.target);
+    if (!next?.times?.includes(time)) return toast('Не удалось добавить напоминание');
+    h.remind = next;
+    h.updated = todayKey();
     save();
-    if (hist) renderHistory();
-  });
+    toast('Напоминание в ' + time, () => {
+      const cur = findHabit(h.id);
+      if (!cur) return;
+      if (cur.remind !== next) return toast('Расписание уже изменилось');
+      if (was) cur.remind = was; else delete cur.remind;
+      cur.updated = todayKey();
+      save();
+      if (hist) renderHistory();
+    });
+  };
+  if (!times.length) return apply(false);
+  openMenu($('hHeatRemind'), [
+    { icon: '', label: times.length >= 6 ? 'Уже есть 6 напоминаний' : 'Добавить в ' + time, disabled: times.length >= 6, run: () => apply(false) },
+    { icon: '', label: 'Заменить все на ' + time, danger: true, run: () => apply(true) },
+    { icon: '', label: 'Отмена', run: () => {} },
+  ]);
 });
 $('hHeatWrap').addEventListener('click', e => {
   if (!hist) return;

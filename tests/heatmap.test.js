@@ -116,6 +116,25 @@ $('hHeatModes').querySelector('[data-hm="24"]').click();
 await wait(40);
 ok('chart 24 has 24 dots', savedHeatMode() === 24 && $('hHeat').querySelectorAll('.hm-chart-dot').length === 24 && getPref(HEAT_MODE_STORE) === '24');
 
+{
+  const h = findHabit('t');
+  h.remind = { times: ['07:00', '19:00'], days: [1, 2] };
+  for (const k of Object.keys(many)) state.logAt[k].t = ['11:30'];
+  renderHistory();
+  const btn = $('hHeatRemind');
+  ok('suggested time shown', !btn.hidden && btn.textContent.includes('11:30'));
+  btn.click();
+  ok('suggestion requires choice before replacing', !!menuEl && h.remind.times.length === 2);
+  menuEl?.querySelector('button')?.click();
+  ok('add keeps existing times and days', h.remind.times.join() === '07:00,11:30,19:00' && h.remind.days.join() === '1,2', h.remind);
+  btn.click();
+  ok('duplicate time ignored', !menuEl && h.remind.times.length === 3);
+  h.remind.times = ['01:00','02:00','03:00','04:00','05:00','06:00'];
+  btn.click();
+  ok('six reminders disables add', menuEl?.querySelector('button')?.disabled);
+  menuEl?.querySelector('.danger')?.click();
+  ok('explicit replacement', h.remind.times.join() === '11:30');
+}
 const merged = mergeStates(
   { habits: [], log: {}, logAt: {} },
   { habits: [{ id: 't', name: 'T', created: ago(5) }], log: { [ago(1)]: { t: 1 } }, logAt: { [ago(1)]: { t: ['09:00'] } } },
@@ -176,5 +195,17 @@ $('hTabs').querySelector('[data-r="month"]').click();
 await wait(80);
 ok('chart foot uses repeats wording', /повторен/.test($('hHeat').querySelector('.hm-chart-foot')?.textContent || ''), $('hHeat').querySelector('.hm-chart-foot')?.textContent);
 
+{
+  const h = { id: 'x', created: ago(60), target: 1 }, data = { log: {}, logAt: {} };
+  ['11:29','11:30','11:32','11:31','15:00'].forEach((time, i) => {
+    data.log[ago(i)] = { x: 1 };
+    data.logAt[ago(i)] = { x: [time] };
+  });
+  ok('stable suggestion at all resolutions', [6,12,24].every(mode => habitHeatmap(h, data, ago(10), ago(0), mode).suggestedTime === '11:30'));
+  ok('two equally common times give no suggestion', usualTime([1,2,3,4,5].flatMap(i => [[i, 480], [i, 1200]])) === null);
+  ok('single day insufficient', usualTime(Array(10).fill(['one', 400])) === null);
+  ok('scattered hours give no suggestion', usualTime([1,2,3,4,5].map(i => [i, i * 120])) === null);
+  ok('median wraps at midnight', usualTime([1438,1439,0,1,2].map((n,i) => [i,n])) === '00:00');
+}
 ok('no runtime errors', !__errs.length, __errs);
 return R.join('\n');
