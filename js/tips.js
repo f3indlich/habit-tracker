@@ -1,9 +1,9 @@
-import { $, EASE_STD, esc, getPref, isToday, NS, reducedMotion, setPref, TEST_MODE, todayKey, viewportHeight } from './core.js?v=1.1o';
-import { confirmResolve, menuEl, shownOverlays } from './ui.js?v=1.1o';
-import { reordering, viewDate } from './render.js?v=1.1o';
-import { state } from './storage.js?v=1.1o';
-import { cloud } from './sync.js?v=1.1o';
-import { visibleHabits } from './privacy.js?v=1.1o';
+import { $, EASE_STD, esc, getPref, isToday, NS, reducedMotion, setPref, TEST_MODE, todayKey, viewportHeight } from './core.js?v=1.1p';
+import { confirmResolve, menuEl, shownOverlays } from './ui.js?v=1.1p';
+import { reordering, viewDate } from './render.js?v=1.1p';
+import { state } from './storage.js?v=1.1p';
+import { cloud } from './sync.js?v=1.1p';
+import { visibleHabits } from './privacy.js?v=1.1p';
 
 export const TIPS_STORE = NS + '-tips';
 export const USED_STORE = NS + '-used';
