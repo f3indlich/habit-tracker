@@ -1,5 +1,5 @@
-import { NS } from './core.js?v=1.1n';
-import { b64, unb64, PIN_ITER, readLock, writeLock } from './privacy.js?v=1.1n';
+import { NS } from './core.js?v=1.1o';
+import { b64, unb64, PIN_ITER, readLock, writeLock } from './privacy.js?v=1.1o';
 
 export let dek = null;
 export const hasDek = () => !!dek;

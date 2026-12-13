@@ -1,14 +1,14 @@
-import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1n';
-import { IC, ICON_ART, ICON_STYLES, ICONS } from './icons.js?v=1.1n';
-import { normalize, save, setState, state } from './storage.js?v=1.1n';
-import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.1n';
-import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone, sparks } from './render.js?v=1.1n';
-import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v=1.1n';
-import { hist, renderHistory } from './history.js?v=1.1n';
-import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.1n';
-import { pushState } from './push.js?v=1.1n';
-import { openVaultSetup } from './lock.js?v=1.1n';
-import { hasDek, vaultEnabled } from './vault.js?v=1.1n';
+import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1o';
+import { IC, ICON_ART, ICON_STYLES, ICONS } from './icons.js?v=1.1o';
+import { normalize, save, setState, state } from './storage.js?v=1.1o';
+import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.1o';
+import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone, sparks } from './render.js?v=1.1o';
+import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v=1.1o';
+import { hist, renderHistory } from './history.js?v=1.1o';
+import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.1o';
+import { pushState } from './push.js?v=1.1o';
+import { openVaultSetup } from './lock.js?v=1.1o';
+import { hasDek, vaultEnabled } from './vault.js?v=1.1o';
 
 export function applyIcons(style) {
   document.body.dataset.icons = style;

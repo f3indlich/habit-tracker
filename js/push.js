@@ -1,13 +1,13 @@
-import { $, getPref, HHMM, isIOS, isStandalone, isToday, key, NOTIFY_STORE, setPref, TEST_MODE } from './core.js?v=1.1n';
-import { count, findHabit, goalRemindOf, normGoalRemind, normSmart, save, smartOf, state, targetOn } from './storage.js?v=1.1n';
-import { closeOverlay, openOverlay, toast } from './ui.js?v=1.1n';
-import { changeCount, render, setViewDate, viewDate } from './render.js?v=1.1n';
-import { form } from './form.js?v=1.1n';
-import { openSetPage, renderSettings } from './settings.js?v=1.1n';
-import { cloud, cloudCfg, renderAccount } from './sync.js?v=1.1n';
-import { isPrivate, unlocked, visibleHabits } from './privacy.js?v=1.1n';
-import { vaultEnabled } from './vault.js?v=1.1n';
-import { doneTaskFromPush } from './tasksui.js?v=1.1n';
+import { $, getPref, HHMM, isIOS, isStandalone, isToday, key, NOTIFY_STORE, setPref, TEST_MODE } from './core.js?v=1.1o';
+import { count, findHabit, goalRemindOf, normGoalRemind, normSmart, save, smartOf, state, targetOn } from './storage.js?v=1.1o';
+import { closeOverlay, openOverlay, toast } from './ui.js?v=1.1o';
+import { changeCount, render, setViewDate, viewDate } from './render.js?v=1.1o';
+import { form } from './form.js?v=1.1o';
+import { openSetPage, renderSettings } from './settings.js?v=1.1o';
+import { cloud, cloudCfg, renderAccount } from './sync.js?v=1.1o';
+import { isPrivate, unlocked, visibleHabits } from './privacy.js?v=1.1o';
+import { vaultEnabled } from './vault.js?v=1.1o';
+import { doneTaskFromPush } from './tasksui.js?v=1.1o';
 
 export const push = {
   supported: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,

@@ -1,9 +1,9 @@
-import { $, key, reducedMotion, todayKey } from './core.js?v=1.1n';
-import { viewDate } from './render.js?v=1.1n';
-import { closeMenu, closeOverlay, shownOverlays, syncTabs } from './ui.js?v=1.1n';
-import { openForm } from './form.js?v=1.1n';
-import { openGoalForm } from './goalsui.js?v=1.1n';
-import { openTaskForm, tv } from './tasksui.js?v=1.1n';
+import { $, key, reducedMotion, todayKey } from './core.js?v=1.1o';
+import { viewDate } from './render.js?v=1.1o';
+import { closeMenu, closeOverlay, shownOverlays, syncTabs } from './ui.js?v=1.1o';
+import { openForm } from './form.js?v=1.1o';
+import { openGoalForm } from './goalsui.js?v=1.1o';
+import { openTaskForm, tv } from './tasksui.js?v=1.1o';
 
 export function goToday() {
   const pages = shownOverlays().filter(o => o.classList.contains('tab-page'));
