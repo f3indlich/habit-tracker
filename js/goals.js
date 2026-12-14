@@ -1,7 +1,7 @@
-import { COLORS, parseKey, plural, todayKey } from './core.js?v=1.1p';
-import { ICONS } from './icons.js?v=1.1p';
-import { isAbstain, isStat, targetOn } from './storage.js?v=1.1p';
-import { planStats } from './plan.js?v=1.1p';
+import { COLORS, parseKey, plural, todayKey } from './core.js?v=1.1q';
+import { ICONS } from './icons.js?v=1.1q';
+import { isAbstain, isStat, targetOn } from './storage.js?v=1.1q';
+import { planStats } from './plan.js?v=1.1q';
 
 export const GOAL_LIM = { active: 20, total: 100, steps: 30, habits: 3, title: 80, step: 120, note: 1000, unit: 20, history: 20 };
 export const GOAL_TOL = 0.1;

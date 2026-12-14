@@ -1,5 +1,5 @@
-import { addDays, key, NS, parseKey, weekday } from './core.js?v=1.1p';
-import { countIn, goalOn, isAbstain, isDue, MAX_COUNT } from './storage.js?v=1.1p';
+import { addDays, key, NS, parseKey, weekday } from './core.js?v=1.1q';
+import { countIn, goalOn, isAbstain, isDue, MAX_COUNT } from './storage.js?v=1.1q';
 
 export const HIST_STORE = NS + '-hist-period';
 export const HIST_RANGES = ['week', 'month', 'year'];

@@ -1,4 +1,4 @@
-import { esc, reducedMotion } from './core.js?v=1.1p';
+import { esc, reducedMotion } from './core.js?v=1.1q';
 
 export const WHEEL_ROW = 40, WHEEL_ROWS = 5;
 
