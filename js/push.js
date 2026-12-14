@@ -1,5 +1,5 @@
 import { $, getPref, HHMM, isIOS, isStandalone, isToday, key, NOTIFY_STORE, setPref, TEST_MODE } from './core.js?v=1.1q';
-import { count, findHabit, goalRemindOf, normGoalRemind, normSmart, save, smartOf, state, targetOn } from './storage.js?v=1.1q';
+import { count, findHabit, goalRemindOf, normGoalRemind, normSmart, save, smartOf, state, targetOn, vaultLocked } from './storage.js?v=1.1q';
 import { closeOverlay, openOverlay, toast } from './ui.js?v=1.1q';
 import { changeCount, render, setViewDate, viewDate } from './render.js?v=1.1q';
 import { form } from './form.js?v=1.1q';
@@ -7,6 +7,7 @@ import { openSetPage, renderSettings } from './settings.js?v=1.1q';
 import { cloud, cloudCfg, renderAccount } from './sync.js?v=1.1q';
 import { isPrivate, unlocked, visibleHabits } from './privacy.js?v=1.1q';
 import { doneTaskFromPush } from './tasksui.js?v=1.1q';
+import { hasDek } from './vault.js?v=1.1q';
 
 export const push = {
   supported: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
@@ -193,14 +194,38 @@ $('pushTest').onclick = async () => {
     await reg.showNotification(h ? h.name : 'Трекер привычек', { body: h ? 'Пора выполнить привычку' : 'Пора отметить привычку', icon: 'icons/icon-192.png', tag: 'test' });
   } catch (err) { toast('Не удалось показать уведомление: ' + err.message, null, ''); }
 };
+let pendingDoneId = null;
 export function markDoneFromPush(id) {
-  if (String(id).startsWith('task:')) return doneTaskFromPush(String(id).slice(5));
+  if (!id) return false;
+  if (vaultLocked && !hasDek()) {
+    pendingDoneId = id;
+    return false;
+  }
+  if (String(id).startsWith('task:')) {
+    doneTaskFromPush(String(id).slice(5));
+    pendingDoneId = null;
+    return true;
+  }
   const h = findHabit(id);
-  if (!h || h.archived || (isPrivate(h) && !unlocked)) return;
+  if (!h) {
+    // Only keep for later if sealed session may still restore habits.
+    if (vaultLocked && !hasDek()) pendingDoneId = id;
+    return false;
+  }
+  if (h.archived || (isPrivate(h) && !unlocked)) return false;
   if (!isToday(viewDate)) setViewDate(new Date());
   const day = new Date();
   if (count(h, day) < targetOn(h, day)) changeCount(h, day, targetOn(h, day), true);
   render();
+  pendingDoneId = null;
+  return true;
+}
+export function flushPendingDone() {
+  if (!pendingDoneId) return;
+  const id = pendingDoneId;
+  if (markDoneFromPush(id) && location.search.includes('done=')) {
+    try { history.replaceState(null, '', location.pathname); } catch {}
+  }
 }
 navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'done') markDoneFromPush(e.data.id); });
 let seenAt = 0;

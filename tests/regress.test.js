@@ -25,7 +25,7 @@ setSkip(findHabit('o'), new Date(), true); await wait(100);
 ok('skip', isSkipped(findHabit('o'), new Date()) && card('o').classList.contains('skipped'));
 setSkip(findHabit('o'), new Date(), false);
 archiveHabit('o'); await wait(500);
-ok('archive', !!findHabit('o').archived && !card('o')?.isConnected || card('o')?.classList.contains('leaving'));
+ok('archive', !!findHabit('o').archived && (!card('o')?.isConnected || !!card('o')?.classList.contains('leaving')));
 renderSettings(); openOverlay($('setOv')); await wait(500);
 ok('settings cats info', $('setCatsInfo').textContent.startsWith('1 категория: Спорт'), $('setCatsInfo').textContent);
 $('setCats').click(); await wait(500);

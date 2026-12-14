@@ -250,6 +250,17 @@ export function openOverlay(ov) {
   if (fresh) { sheet.scrollTop = 0; hintPull(sheet); }
   void ov.offsetWidth;
   ov.classList.add('open');
+  if (isTabPage(ov) && fresh) {
+    // After the slide-in transition, drop --off so later reflows cannot restart translateX(100%).
+    const settle = () => {
+      if (!ov._shown || !ov.classList.contains('open')) return;
+      ov.style.removeProperty('--off');
+      ov.style.transform = '';
+    };
+    const tr = ov.getAnimations?.().find(a => a.transitionProperty === 'transform');
+    if (tr?.finished) tr.finished.then(settle, settle);
+    else setTimeout(settle, reducedMotion ? 0 : 320);
+  }
   if (fresh && !reducedMotion && !ov.classList.contains('page')) cascade(sheet);
   sheet.tabIndex = -1;
   sheet.focus({ preventScroll: true });

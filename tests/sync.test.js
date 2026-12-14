@@ -156,6 +156,57 @@ await wait(1000);
 ok('no uploads after sign out', !row1().data.log[ago(5)]);
 
 {
+  // Sealed cloud migration / wipe-must-not-clobber
+  clearTimeout(cloud.timer); cloud.timer = null; cloud.again = false;
+  session = user('u1');
+  cloud.enabled = true;
+  await initCloud(fake);
+  await wait(300);
+  const plain = normalize({
+    habits: [{ id: 's1', name: 'Сон', icon: 'sleep', color: '#6366f1', created: ago(10) }],
+    log: { [ago(1)]: { s1: 1 } },
+  });
+  await enableVault({ pin: '4242', wraps: ['pin'] });
+  const sealed = await sealState(plain, dek);
+  sealed.wraps = readLock().vault.wraps;
+  clearDek();
+  clearDekSession();
+  db.rows.u1 = { data: sealed, version: 40 };
+  saveBase(40, emptyState());
+
+  setState(normalize({ habits: [], log: {}, notes: {} }));
+  try { localStorage.setItem(STORE, JSON.stringify(normalize({ habits: [], log: {} }))); } catch {}
+  clearSealedPending();
+  disableVault();
+
+  const needPushEmpty = await cloudPull();
+  ok('empty local does not push over sealed cloud', needPushEmpty === false && isSealed(db.rows.u1.data) && vaultLocked && isSealed(sealedPending), [needPushEmpty, vaultLocked]);
+
+  setState(normalize({
+    habits: [{ id: 'local', name: 'Локально', icon: 'book', color: '#22c55e', created: ago(2) }],
+    log: { [todayKey()]: { local: 1 } },
+  }));
+  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
+  clearSealedPending();
+  disableVault();
+  clearDek();
+  db.rows.u1 = { data: sealed, version: 41 };
+  saveBase(41, emptyState());
+
+  const needPushMigrated = await cloudPull();
+  ok('local plaintext with data requests push over sealed', needPushMigrated === true && !vaultLocked, needPushMigrated);
+  await cloudPush(); await wait(400);
+  ok('migrated push writes plaintext to cloud', !isSealed(db.rows.u1.data) && db.rows.u1.data.habits?.some(h => h.id === 'local'), db.rows.u1?.data?.habits?.map(h => h.id));
+
+  clearDek();
+  clearDekSession();
+  disableVault();
+  clearSealedPending();
+  await fake.auth.signOut();
+  await wait(200);
+}
+
+{
   const keep = cloud.enabled, made = [], libTags = () => [...document.scripts].filter(s => s.src.includes('supabase-js')).length;
   window.supabase = { createClient: () => { made.push(1); return fake; } };
   cloud.enabled = true; cloud.sb = null;

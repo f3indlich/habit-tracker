@@ -6,7 +6,7 @@ import { applyCards, applyView, CARDS_STORE, GROUPS, render, setGroupMode, rende
 import { openForm } from './js/form.js?v=1.1q';
 import { applyColors, applySyncedPrefs, applyTheme, keepOldDataColor, NAME_ASKED, openName, updateInstallBtn, userName } from './js/settings.js?v=1.1q';
 import { cloud, initCloud, onPrefsApplied } from './js/sync.js?v=1.1q';
-import { markDoneFromPush } from './js/push.js?v=1.1q';
+import { flushPendingDone, markDoneFromPush } from './js/push.js?v=1.1q';
 import * as core from './js/core.js?v=1.1q';
 import * as icons from './js/icons.js?v=1.1q';
 import * as storage from './js/storage.js?v=1.1q';
@@ -73,6 +73,7 @@ if (!TEST_MODE) requestAnimationFrame(() => ensureEmojiFont());
     retireVaultToPlaintext();
     render();
     toast('Шифрование отключено — напоминания снова могут приходить', null, '');
+    flushPendingDone();
     return;
   }
   lockMod.openLock();
@@ -114,7 +115,11 @@ updateInstallBtn();
 navigator.storage?.persist?.().catch(() => {});
 {
   const doneId = new URLSearchParams(location.search).get('done');
-  if (doneId) { history.replaceState(null, '', location.pathname); setTimeout(() => markDoneFromPush(doneId), 300); }
+  if (doneId) {
+    setTimeout(() => {
+      if (markDoneFromPush(doneId)) history.replaceState(null, '', location.pathname);
+    }, 300);
+  }
 }
 
 initCloud().finally(() => guideMod.maybeOnboard());

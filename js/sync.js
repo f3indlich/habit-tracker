@@ -1,5 +1,5 @@
 import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.1q';
-import { adoptSealed, clearSealedPending, findHabit, normalize, retireVaultToPlaintext, save, setState, state, writePrefsToLocal } from './storage.js?v=1.1q';
+import { adoptSealed, clearSealedPending, findHabit, normalize, retireVaultToPlaintext, save, sealedPending, setState, state, vaultLocked, writePrefsToLocal } from './storage.js?v=1.1q';
 import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1q';
 import { render, renderGlance } from './render.js?v=1.1q';
 import { pick } from './form.js?v=1.1q';
@@ -159,10 +159,28 @@ export async function cloudPull() {
     return true;
   }
   if (isSealed(row.data) || vaultEnabled()) {
+    // Local already plain after migration — overwrite sealed cloud, don't re-lock.
+    // Disk plaintext + no sealedPending means retire already finished on this device.
+    if (!hasDek() && !vaultLocked && !isSealed(sealedPending)) {
+      if (vaultEnabled()) disableVault();
+      const localHasData = !!(state.habits?.length || state.tasks?.length || state.goals?.length
+        || state.taskLists?.length || Object.keys(state.log || {}).length
+        || Object.keys(state.notes || {}).length);
+      // Empty local (e.g. after device-only wipe) must not push over the sealed cloud copy.
+      if (!localHasData) {
+        if (isSealed(row.data)) {
+          adoptSealed(row.data);
+          saveBase(row.version, emptyState());
+        }
+        return false;
+      }
+      return true;
+    }
     if (!hasDek()) {
       if (isSealed(row.data)) {
         adoptSealed(row.data);
-        saveBase(row.version, row.data);
+        // Keep merge base empty-ish; do not store sealed blob as base.data for mergeStates.
+        saveBase(row.version, emptyState());
       }
       return false;
     }
@@ -200,9 +218,13 @@ export async function cloudPush() {
     let done = false;
     for (let attempt = 0; attempt < 4; attempt++) {
       const base = loadBase(), uid = cloud.session.user.id;
-      if (vaultEnabled() && !hasDek()) { done = true; break; }
+      if (vaultEnabled() && !hasDek()) {
+        if (!vaultLocked && !isSealed(sealedPending)) disableVault();
+        else { setSync('error', 'Сначала разблокируйте данные'); return; }
+      }
       if (vaultEnabled() && hasDek()) retireVaultToPlaintext();
-      if (base.version != null && same(state, base.data)) { done = true; break; }
+      // Sealed cloud / empty merge-base: always push plaintext after migration.
+      if (base.version != null && !isSealed(base.data) && same(state, base.data)) { done = true; break; }
       const payload = JSON.parse(JSON.stringify(state));
       if (base.version == null) {
         const { error, status } = await cloud.sb.from('habit_data').insert({ user_id: uid, data: payload, version: 1 });

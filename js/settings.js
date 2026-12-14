@@ -7,7 +7,7 @@ import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v
 import { hist, renderHistory } from './history.js?v=1.1q';
 import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.1q';
 import { pushState } from './push.js?v=1.1q';
-import { openVaultSetup } from './lock.js?v=1.1q';
+import { openLock, openVaultSetup } from './lock.js?v=1.1q';
 import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1q';
 
 export function applyIcons(style) {
@@ -117,13 +117,7 @@ $('tileTheme').onclick = () => {
   $('themeSeg').querySelector(`[data-t="${next}"]`)?.click();
   paintSetHome();
 };
-$('tileNotify').onclick = () => {
-  const st = pushState();
-  if (st === 'on') $('pushOff').click();
-  else if (st === 'ready' || st === 'login') $('pushOn').click();
-  else return openSetPage('notify');
-  for (const ms of [600, 1600, 3500]) setTimeout(() => { if (!setPage) paintSetHome(); }, ms);
-};
+$('tileNotify').onclick = () => openSetPage('notify');
 $('tileMotion').onclick = () => {
   const ids = Object.keys(MOTION_MODES), cur = getPref(MOTION_STORE, 'calm'), next = ids[(ids.indexOf(cur) + 1) % ids.length];
   $('motionSeg').querySelector(`[data-m="${next}"]`)?.click();
@@ -288,6 +282,7 @@ export async function exportData() {
 }
 $('exportBtn').onclick = exportData;
 $('vaultBtn').onclick = () => { closeOverlay($('setOv')); openVaultSetup(); };
+$('privBtn').onclick = () => { closeOverlay($('setOv')); openLock(); };
 $('importBtn').onclick = () => {
   if (vaultEnabled() && !hasDek()) return toast('Сначала разблокируйте данные', null, '');
   $('importFile').click();

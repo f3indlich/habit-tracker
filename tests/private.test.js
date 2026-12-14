@@ -211,7 +211,8 @@ const gp = t => gear.dispatchEvent(new PointerEvent(t, { bubbles: true, button: 
 gp('pointerdown'); await wait(LONG_MS + 100); gp('pointerup'); gear.click(); await wait(500);
 ok('long press opens PIN sheet, not settings', $('lockOv')._shown && !$('setOv')._shown && lockMode === 'enter', lockMode);
 ok('PIN field numeric, 16px+, focused', $('lockPin').inputMode === 'numeric' && parseFloat(getComputedStyle($('lockPin')).fontSize) >= 16 && document.activeElement === $('lockPin'));
-ok('no gesture hint in settings/help', !$('setOv').textContent.includes('долгое') && !$('setOv').textContent.includes('Личн'));
+ok('no long-press gesture tip in settings', !$('setOv').textContent.includes('долгое'));
+ok('settings has private PIN entry', !!$('privBtn') && $('privBtn').textContent.includes('Личные'));
 $('lockPin').value = '1111'; $('lockForm').requestSubmit(); await wait(400);
 ok('wrong PIN keeps it closed', !unlocked && !document.querySelector('.priv-sec') && !$('lockErr').hidden);
 $('lockPin').value = '2468'; $('lockForm').requestSubmit(); await wait(400);

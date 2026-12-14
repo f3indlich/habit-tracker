@@ -194,7 +194,10 @@ const wheelTo = (el, i) => { el.dispatchEvent(new KeyboardEvent('keydown', { key
   await okRem();
   $('tForm').requestSubmit(); await until(() => $('tFormOv').hidden);
   ok('clock reminder without time is saved', JSON.stringify(findTask('nt').reminds) === '["0@09:00"]', findTask('nt'));
-  ok('list shows a bell for it', !!document.querySelector(`.t-row[data-id="nt"] .t-mbell`) || !document.querySelector(`.t-row[data-id="nt"]`));
+  openTasks(); await until(() => $('tasksOv')._shown);
+  await until(() => !!document.querySelector(`.t-row[data-id="nt"]`));
+  ok('list shows a bell for it', !!document.querySelector(`.t-row[data-id="nt"] .t-mbell`), document.querySelector(`.t-row[data-id="nt"]`)?.innerHTML?.slice(0, 120));
+  closeOverlay($('tasksOv')); await until(() => $('tasksOv').hidden);
   show({ habits: [], log: {}, tasks: [A('big', { date: shift(40), time: '10:00', remind: 43200 })] });
   await openForm(findTask('big'));
   ok('30 days reads in days', rems()[0].endsWith('за 30 дн.'), rems());

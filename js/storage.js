@@ -2,7 +2,7 @@ import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, on
 import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.1q';
 import { toast } from './ui.js?v=1.1q';
 import { render } from './render.js?v=1.1q';
-import { cloud, cloudQueue } from './sync.js?v=1.1q';
+import { BASE_STORE, cloud, cloudQueue } from './sync.js?v=1.1q';
 import { visibleHabits } from './privacy.js?v=1.1q';
 import { normGoals } from './goals.js?v=1.1q';
 import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.1q';
@@ -54,6 +54,8 @@ export function load() {
   }
   sealedPending = null;
   vaultLocked = false;
+  // Stale vault wraps with plaintext on disk — drop so saves and sync work again.
+  if (vaultEnabled()) disableVault();
   const s = raw;
   const beforeFilters = Array.isArray(s?.taskFilters) ? s.taskFilters.length : 0;
   const out = normalize(s);
@@ -301,7 +303,18 @@ export async function flushVaultSave() {
 }
 
 export function save() {
-  if ((vaultEnabled() || vaultLocked) && !hasDek()) return;
+  if (vaultLocked && !hasDek()) {
+    setTimeout(() => toast('Сначала разблокируйте данные', null, ''), 0);
+    return;
+  }
+  if (vaultEnabled() && !hasDek()) {
+    // Wraps without a sealed session (failed migration) — clear and save plain.
+    if (!isSealed(sealedPending)) disableVault();
+    else {
+      setTimeout(() => toast('Сначала разблокируйте данные', null, ''), 0);
+      return;
+    }
+  }
   if (vaultEnabled() && hasDek()) {
     retireVaultToPlaintext();
     return;
@@ -355,12 +368,33 @@ export function disableVaultPersist() {
   retireVaultToPlaintext();
 }
 
-/** Adopt a sealed blob from cloud while vault is locked (no DEK in RAM). */
+/** Wipe sealed local data only — keep private PIN, do not touch the cloud. */
+export function wipeLocalSealedOnly() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  sealedPending = null;
+  vaultLocked = false;
+  disableVault();
+  clearDek();
+  clearDekSession();
+  setState(normalize(emptyPlain()));
+  writePlain(state);
+  // Drop merge base and cancel any queued push so empty shell never overwrites sealed cloud.
+  try { localStorage.removeItem(BASE_STORE); } catch {}
+  try {
+    clearTimeout(cloud.timer);
+    cloud.timer = null;
+    cloud.again = false;
+  } catch {}
+}
+
+/** Adopt a sealed blob from cloud while vault is locked (no DEK in RAM). Persist so reload keeps ciphertext. */
 export function adoptSealed(raw) {
   if (!isSealed(raw)) return;
   adoptVaultMetaFromSealed(raw);
   sealedPending = raw;
   vaultLocked = true;
+  try { localStorage.setItem(STORE, JSON.stringify(raw)); } catch {}
 }
 
 /** Drop in-memory sealed markers (e.g. account switch / wipe). */
@@ -368,6 +402,11 @@ export function clearSealedPending() {
   sealedPending = null;
   vaultLocked = false;
   clearDekSession();
+}
+
+/** Re-lock vault UI after a failed unlock without wiping sealedPending. */
+export function markVaultLocked() {
+  vaultLocked = true;
 }
 
 export const logVal = (h, d, s = state) => Math.min(MAX_COUNT, Math.max(0, Math.floor(s.log?.[key(d)]?.[h.id] || 0)));

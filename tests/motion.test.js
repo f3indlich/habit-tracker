@@ -112,7 +112,7 @@ await wait(1500);
 {
   const root = document.documentElement, radios = () => [...$('motionSeg').children], pick = m => radios().find(b => b.dataset.m === m).click();
   ok('calm animations by default', root.dataset.motion === 'calm' && radios().length === 2 && radios().find(b => b.getAttribute('aria-checked') === 'true').dataset.m === 'calm' && !!$('motionHint').textContent);
-  ok('spring eases animations', !!spring() && mv(1, 2) === 1 && confettiCount({}) === CONFETTI);
+  ok('spring eases animations', /^(cubic-bezier|linear|ease)/.test(spring()) && mv(1, 2) === 1 && confettiCount({}) === CONFETTI, spring());
 
   await wait(300);
   fresh([{ id: 'x', name: 'Вода', icon: 'water', color: '#3b82f6', created: ago(10) }, { id: 'y', name: 'Чтение', icon: 'book', color: '#22c55e', created: ago(10) }]);

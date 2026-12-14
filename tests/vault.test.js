@@ -80,5 +80,71 @@ ok('save does not re-seal', (() => {
   return !isSealed(disk) && disk.habits?.[0]?.name === 'Вода';
 })());
 
+{
+  wipe();
+  const sealed = { sealed: true, v: 1, iv: 'YQ==', ct: 'YQ==', wraps: [{ kind: 'pin', salt: 'YQ==', iter: 1, wrapIv: 'YQ==', wrapCt: 'YQ==' }] };
+  adoptSealed(sealed);
+  const disk = JSON.parse(localStorage.getItem(STORE_KEY));
+  ok('adoptSealed persists ciphertext', isSealed(disk) && vaultLocked);
+  const beforeTimer = cloud.timer;
+  cloud.timer = setTimeout(() => {}, 60000);
+  wipeLocalSealedOnly();
+  ok('wipe clears sealed and unlocks', !vaultLocked && !isSealed(JSON.parse(localStorage.getItem(STORE_KEY) || 'null')));
+  ok('wipe cancels queued cloud push', cloud.timer == null);
+  if (beforeTimer) clearTimeout(beforeTimer);
+  wipe();
+}
+
+{
+  wipe();
+  const undone = normalize({
+    habits: [{ id: 'h1', name: 'Вода', icon: 'water', created: todayKey() }],
+    log: {},
+  });
+  await enableVault({ pin: '9999', wraps: ['pin'] });
+  const sealed = await sealState(undone, dek);
+  sealed.wraps = readLock().vault.wraps;
+  clearDek();
+  clearDekSession();
+  adoptSealed(sealed);
+  ok('done while vault locked is deferred', markDoneFromPush('h1') === false && !findHabit('h1'));
+  await unlockWithPin('9999');
+  await openVaultSession();
+  ok('unlocked before flush still unmarked', count(findHabit('h1'), new Date()) === 0);
+  flushPendingDone();
+  ok('flushPendingDone marks after unlock', count(findHabit('h1'), new Date()) === 1, count(findHabit('h1'), new Date()));
+  retireVaultToPlaintext();
+  wipe();
+}
+
+{
+  wipe();
+  setState(normalize({ habits: [{ id: 'h1', name: 'Вода', icon: 'water', created: todayKey() }], log: {} }));
+  ok('missing habit when unlocked is not deferred', markDoneFromPush('нет-такого') === false);
+  flushPendingDone();
+  ok('flush after missing id does nothing', count(findHabit('h1'), new Date()) === 0);
+}
+
+{
+  wipe();
+  // Sealed blob without wraps → orphan wipe UI (device-only).
+  adoptSealed({ sealed: true, v: 1, iv: 'YQ==', ct: 'YQ==' });
+  disableVault();
+  openLock();
+  await wait(200);
+  ok('orphan sheet opens without wraps', lockMode === 'vault-orphan' && $('lockOv')._shown && !!$('lockWord'), lockMode);
+  $('lockWord').value = 'нет';
+  $('lockForm').requestSubmit(); await wait(100);
+  ok('orphan wipe rejects wrong word', $('lockOv')._shown && !$('lockErr').hidden);
+  cloud.timer = setTimeout(() => {}, 60000);
+  try { localStorage.setItem(BASE_STORE, JSON.stringify({ uid: 'x', version: 9, data: {} })); } catch {}
+  $('lockWord').value = WIPE_WORD;
+  $('lockForm').requestSubmit(); await wait(200);
+  ok('orphan wipe clears local sealed', !vaultLocked && !isSealed(JSON.parse(localStorage.getItem(STORE_KEY) || 'null')) && !$('lockOv')._shown);
+  ok('orphan wipe does not leave a cloud push queued', cloud.timer == null);
+  ok('orphan wipe drops sync base', !localStorage.getItem(BASE_STORE));
+  wipe();
+}
+
 ok('no leaked errors', !__errs.length, __errs);
 return R.join('\n');

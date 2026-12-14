@@ -438,6 +438,11 @@
           <span class="set-txt"><b id="vaultBtnTitle">Отключить старое шифрование</b><small id="vaultBtnSub">Нужен PIN или пароль один раз</small></span>
           <svg class="ic set-chev" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>
         </button>
+        <button type="button" class="set-row" id="privBtn">
+          <span class="set-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM12 14v3"/></svg></span>
+          <span class="set-txt"><b>Личные записи</b><small>PIN и скрытые привычки</small></span>
+          <svg class="ic set-chev" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>
+        </button>
         <button type="button" class="set-row" id="exportBtn">
           <span class="set-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 13v5q0 3 3 3h10q3 0 3-3v-5"/></svg></span>
           <span class="set-txt"><b>Сохранить копию</b><small>Скачать файл со всеми данными: привычки, отметки, заметки</small></span>
@@ -1029,26 +1034,28 @@
         <button type="button" class="t-link" id="tsClose">Отмена</button>
       </div>
     </div>
-    <div class="seg t-tabs" id="tTabs" role="group" aria-label="Как показать задачи">
-      <button type="button" data-t="list">Список</button>
-      <button type="button" data-t="month">Месяц</button>
-    </div>
-    <div class="t-chips t-lchips" id="tLists" role="group" aria-label="Списки задач"></div>
-    <div class="t-chips t-lchips t-sfilters" id="tsFilters" role="group" aria-label="Фильтры поиска" hidden></div>
-    <div class="t-wkhead" id="tWkHead"><button type="button" class="t-wkmonth" id="tWkMonth" aria-label="Показать месяц целиком"></button><button type="button" class="t-link" id="tWkToday">Сегодня</button></div>
-    <div class="t-weekrow" id="tWeekRow">
-      <button type="button" class="ghost icon-btn t-wknav" id="tWkPrev" aria-label="Предыдущая неделя"><svg class="ic" viewBox="0 0 24 24"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg></button>
-      <div class="t-wkvp" id="tWkVp"><div class="t-wktrack" id="tWkTrack"><div class="t-week" id="tWeek" role="group" aria-label="Неделя"></div></div></div>
-      <button type="button" class="ghost icon-btn t-wknav" id="tWkNext" aria-label="Следующая неделя"><svg class="ic" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg></button>
-    </div>
-    <div id="tsResults" hidden></div>
-    <div id="tListView">
-      <div id="tItems"></div>
-    </div>
-    <div id="tMonthView" hidden>
-      <div class="card t-cal" id="tCal"></div>
-      <h3 class="sec-h" id="tMonthHead"></h3>
-      <div class="card t-list" id="tMonthItems"></div>
+    <div class="t-scroll" id="tScroll">
+      <div class="seg t-tabs" id="tTabs" role="group" aria-label="Как показать задачи">
+        <button type="button" data-t="list">Список</button>
+        <button type="button" data-t="month">Месяц</button>
+      </div>
+      <div class="t-chips t-lchips" id="tLists" role="group" aria-label="Списки задач"></div>
+      <div class="t-chips t-lchips t-sfilters" id="tsFilters" role="group" aria-label="Фильтры поиска" hidden></div>
+      <div class="t-wkhead" id="tWkHead"><button type="button" class="t-wkmonth" id="tWkMonth" aria-label="Показать месяц целиком"></button><button type="button" class="t-link" id="tWkToday">Сегодня</button></div>
+      <div class="t-weekrow" id="tWeekRow">
+        <button type="button" class="ghost icon-btn t-wknav" id="tWkPrev" aria-label="Предыдущая неделя"><svg class="ic" viewBox="0 0 24 24"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg></button>
+        <div class="t-wkvp" id="tWkVp"><div class="t-wktrack" id="tWkTrack"><div class="t-week" id="tWeek" role="group" aria-label="Неделя"></div></div></div>
+        <button type="button" class="ghost icon-btn t-wknav" id="tWkNext" aria-label="Следующая неделя"><svg class="ic" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg></button>
+      </div>
+      <div id="tsResults" hidden></div>
+      <div id="tListView">
+        <div id="tItems"></div>
+      </div>
+      <div id="tMonthView" hidden>
+        <div class="card t-cal" id="tCal"></div>
+        <h3 class="sec-h" id="tMonthHead"></h3>
+        <div class="card t-list" id="tMonthItems"></div>
+      </div>
     </div>
   </div>
 </div>

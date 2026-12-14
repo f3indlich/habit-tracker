@@ -178,6 +178,8 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   $('tItems').querySelector('[data-act=all-days]').click(); await frame();
   ok('all days link returns to the full list', !$('tWeek').querySelector('.sel') && $('tItems').querySelectorAll('.t-dayg').length === 3);
   const headBtns = () => ['tSearchBtn', 'tMoreBtn'].map(id => Math.round($(id).getBoundingClientRect().left)).join();
+  // Wait for tab-page slide to settle so absolute header chrome is measured at rest.
+  await until(() => getComputedStyle($('tasksOv')).transform === 'none', 800);
   const hb0 = headBtns(), tt0 = $('tTitle').getBoundingClientRect().top;
   $('tWkMonth').click(); await frame();
   ok('header buttons stay put in the month view', headBtns() === hb0 && $('tTitle').getBoundingClientRect().top === tt0, [hb0, headBtns()]);
@@ -297,8 +299,7 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   const pencil = document.createElement('template');
   pencil.innerHTML = IC.edit;
   ok('habit history uses the shared edit icon', $('hEdit').querySelector('svg')?.isEqualNode(pencil.content.firstElementChild));
-  const shown = !$('hNotesWrap').hidden && $('hNotes').textContent.includes('Было трудно') || !periodDays().some(d => key(d) === shift(-2));
-  ok('notes of the period are listed', shown);
+  ok('notes of the period are listed', !$('hNotesWrap').hidden && $('hNotes').textContent.includes('Было трудно'));
   if (!$('hNotesWrap').hidden) { $('hNotes').querySelector('[data-day]').click(); await until(() => $('dayOv')._shown); ok('a note opens its day', $('dayOv')._shown); closeOverlay($('dayOv')); await until(() => $('dayOv').hidden); }
   $('hTabs').querySelector('[data-r=year]').click(); await frame();
   ok('year: weekday pattern appears with enough days', !$('hWdWrap').hidden && $('hWd').querySelectorAll('.hwd > div').length === 7 && /^(Лучше всего — .+, слабее — .+|Все дни недели примерно одинаково)$/.test($('hWd').querySelector('.hwd-t').textContent), $('hWd').textContent);

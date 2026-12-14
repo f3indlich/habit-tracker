@@ -1,6 +1,6 @@
 import { $, esc, isIOS } from './core.js?v=1.1q';
 import { IC } from './icons.js?v=1.1q';
-import { disableVaultPersist, findHabit, openVaultSession, retireVaultToPlaintext, save, sealedPending, setMap, setState, state, vaultLocked } from './storage.js?v=1.1q';
+import { findHabit, markVaultLocked, openVaultSession, retireVaultToPlaintext, save, sealedPending, setMap, setState, state, vaultLocked, wipeLocalSealedOnly } from './storage.js?v=1.1q';
 import { closeMenu, closeOverlay, openOverlay, shownOverlays, toast } from './ui.js?v=1.1q';
 import { purgePrivate, render } from './render.js?v=1.1q';
 import { editingId, form, syncPrivRow } from './form.js?v=1.1q';
@@ -8,9 +8,10 @@ import { day, hist, setHist } from './history.js?v=1.1q';
 import { exportData } from './settings.js?v=1.1q';
 import { goalsLocked } from './goalsui.js?v=1.1q';
 import { tasksLocked } from './tasksui.js?v=1.1q';
-import { cloud } from './sync.js?v=1.1q';
+import { cloud, cloudPull } from './sync.js?v=1.1q';
+import { flushPendingDone } from './push.js?v=1.1q';
 import { addLongPress, b64, hasPin, IDLE_MS, isPrivate, LOCK_STORE, lockWait, readLock, setPin, setUnlocked, tryPin, unb64, unlocked, validPin, writeLock } from './privacy.js?v=1.1q';
-import { clearDek, clearDekSession, disableVault, hasDek, isSealed, unlockWithPassword, unlockWithPin, unlockWithPrf, unlockWithRecovery, vaultEnabled, vaultKinds } from './vault.js?v=1.1q';
+import { clearDek, clearDekSession, hasDek, isSealed, unlockWithPassword, unlockWithPin, unlockWithPrf, unlockWithRecovery, vaultEnabled, vaultKinds } from './vault.js?v=1.1q';
 
 export const FACE = isIOS ? 'Face ID или Touch ID' : 'отпечаток пальца или распознавание лица';
 export const WIPE_WORD = 'СТЕРЕТЬ';
@@ -57,12 +58,31 @@ export function unlock() {
   render();
 }
 
+function stateHasUserData() {
+  return !!(state.habits?.length || state.tasks?.length || state.goals?.length
+    || state.taskLists?.length || Object.keys(state.log || {}).length
+    || Object.keys(state.notes || {}).length);
+}
+
 async function afterVaultUnlock() {
   try {
     await openVaultSession();
+    // New device may only have wraps — pull sealed cloud before retiring.
+    if (cloud.session) {
+      try { await cloudPull(); } catch (e) { console.warn('vault unlock pull', e); }
+      if (isSealed(sealedPending) && hasDek()) await openVaultSession();
+    }
   } catch (ex) {
     clearDek();
     err(ex.message || 'Не удалось расшифровать данные');
+    return;
+  }
+  // Never retire an empty shell over the only sealed copy.
+  if (!stateHasUserData() && isSealed(sealedPending)) {
+    clearDek();
+    clearDekSession();
+    markVaultLocked();
+    err('Не удалось загрузить зашифрованные данные. Проверьте интернет и попробуйте снова.');
     return;
   }
   retireVaultToPlaintext();
@@ -72,6 +92,7 @@ async function afterVaultUnlock() {
   closeOverlay($('lockOv'));
   render();
   toast('Шифрование отключено — напоминания снова могут приходить', null, '');
+  flushPendingDone();
 }
 
 function vaultNeedsUnlock() {
@@ -147,6 +168,7 @@ function bumpIdle() {
   if (unlocked) idleTimer = setTimeout(lockNow, IDLE_MS);
 }
 function onBackground() {
+  // Soft UX: keep private unlocked in background; idle timer still locks after IDLE_MS.
   if (authBusy) return;
 }
 for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, () => { if (unlocked) bumpIdle(); }, { capture: true, passive: true });
@@ -429,7 +451,7 @@ async function tryVaultPrf() {
 
 function showVaultRecovery() {
   sheet('vault-recovery', 'Код восстановления', `
-    ${note('Вставьте сохранённый код восстановления. После входа смените способ разблокировки при необходимости.')}
+    ${note('Вставьте сохранённый код восстановления. После входа шифрование отключится.')}
     <form class="lock-form" id="lockForm" novalidate>
       <label class="pin-lbl" for="lockRec">Код</label>
       <input class="pin-in" id="lockRec" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" autofocus>
@@ -465,10 +487,7 @@ function showVaultOrphan() {
   $('lockForm').onsubmit = e => {
     e.preventDefault();
     if ($('lockWord').value.trim().toUpperCase() !== WIPE_WORD) return err(`Введите слово ${WIPE_WORD}`);
-    try { localStorage.removeItem(LOCK_STORE); } catch {}
-    disableVault();
-    setState({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], taskFilters: [] });
-    disableVaultPersist();
+    wipeLocalSealedOnly();
     closeOverlay($('lockOv'));
     render();
     toast('Зашифрованные данные стёрты на этом устройстве', null, '');

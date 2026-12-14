@@ -90,9 +90,24 @@ state = normalize({ habits: [{ id: 'w', name: 'Вода', icon: 'water', color: 
 cards.forEach(e => e.remove()); cards.clear(); render(); await wait(200);
 openHistory('w'); await wait(600);
 $('hTabs').querySelector('[data-r=year]').click(); await wait(400);
-const bar = [...$('hChart').querySelectorAll('.mrow:not(.low):not(.now) .mbar i')][0] || $('hChart').querySelector('.mrow .mbar i');
-const barRow = bar?.closest('.mrow');
-ok('history month rows use data color, not habit color', !!bar && (barRow.classList.contains('low') || barRow.classList.contains('now') || getComputedStyle(bar).backgroundColor === probe('var(--data)')), bar && getComputedStyle(bar).backgroundColor);
+const plainBars = [...$('hChart').querySelectorAll('.mrow:not(.low):not(.now) .mbar i')];
+const bar = plainBars[0] || $('hChart').querySelector('.mrow .mbar i');
+const row = bar?.closest('.mrow');
+const px = bg => {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = 1; x.fillStyle = bg; x.fillRect(0, 0, 1, 1);
+  return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',');
+};
+const barPx = bar && px(getComputedStyle(bar).backgroundColor);
+const dataPx = px(probe('var(--data)'));
+const habitPx = px(probe('#0ea5e9'));
+const warnPx = px(probe('var(--warn)'));
+ok('history month rows use data color, not habit color', !!bar && barPx !== habitPx && (
+  plainBars.length ? barPx === dataPx
+    : row.classList.contains('now') ? barPx !== dataPx && barPx !== habitPx
+    : row.classList.contains('low') ? barPx === warnPx
+    : barPx === dataPx
+), [barPx, dataPx, habitPx, row?.className]);
 ok('history header keeps habit color', getComputedStyle($('hSheet')).getPropertyValue('--c').trim() === '#0ea5e9');
 closeOverlay($('histOv')); await wait(300);
 

@@ -246,6 +246,15 @@ ok('strip allows vertical scroll only', getComputedStyle(strip).touchAction === 
   }
   ok('reminder block per state', seen.off.startsWith('off,false') && seen.login === 'login,true,true,true,false,false,true' && seen.ready === 'ready,true,true,true,false,false,true'
     && seen.on === 'on,true,true,false,true,true,true' && seen.denied === 'denied,true,true,false,false,false,false', seen);
+  // tileNotify always opens the notify page (even when reminders are on)
+  cloud.enabled = true; cloud.session = { user: { id: 'x' } }; push.sub = {}; p = 'granted';
+  renderPush();
+  renderSettings(); openSetPage(''); openOverlay($('setOv')); await wait(200);
+  const wasOn = pushState() === 'on';
+  $('tileNotify').click(); await wait(200);
+  ok('tileNotify opens notify page when on', wasOn && $('setTitle').textContent === 'Уведомления' && !$('setOv').querySelector('[data-sp=notify]').classList.contains('sp-off') && vis('pushTest'), [$('setTitle').textContent, pushState()]);
+  ok('tileNotify does not turn reminders off', pushState() === 'on' && !!push.sub, pushState());
+  closeOverlay($('setOv'));
   Object.assign(cloud, { enabled: keep.enabled, session: keep.session }); push.sub = keep.sub;
   if (perm) Object.defineProperty(Notification, 'permission', perm); else delete Notification.permission;
   renderPush();

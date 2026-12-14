@@ -1749,8 +1749,48 @@ body.recede .wrap { transform: scale(var(--recede)); }
 .t-fg { -webkit-touch-callout: none; }
 .page-head .t-search-btn { margin-left: auto; }
 .t-search { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
-#tasksOv .page-head { position: relative; }
-#tasksOv .page-head > .t-search { position: absolute; z-index: 2; inset: 0; margin: 0; padding: inherit; background: var(--bg); animation: search-in .26s var(--ease-std) both; }
+#tasksOv .page-head {
+  position: relative;
+  height: calc(44px + 12px + env(safe-area-inset-top) + 8px);
+  min-height: calc(44px + 12px + env(safe-area-inset-top) + 8px);
+  margin-bottom: 14px;
+  box-sizing: border-box;
+  padding-right: calc(max(16px, env(safe-area-inset-right)) + 100px);
+}
+#tasksOv #tSheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+#tasksOv #tScroll {
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: scroll; /* always — avoids layout jump when month content appears */
+  scrollbar-gutter: stable;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+#tasksOv #tScroll::-webkit-scrollbar { width: 0 !important; height: 0 !important; background: transparent; }
+#tasksOv .page-head { position: relative; top: auto; width: auto; max-width: 100%; box-sizing: border-box; }
+#tasksOv .page-head > #tSearchBtn,
+#tasksOv .page-head > #tMoreBtn {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  z-index: 1;
+}
+#tasksOv .page-head > #tMoreBtn { right: max(16px, env(safe-area-inset-right)); }
+#tasksOv .page-head > #tSearchBtn { right: calc(max(16px, env(safe-area-inset-right)) + 50px); margin-left: 0; }
+#tasksOv .page-head > .t-search {
+  position: absolute; z-index: 2; top: 0; bottom: 0;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  margin: 0; padding: calc(12px + env(safe-area-inset-top)) 0 8px; box-sizing: border-box;
+  background: var(--bg); animation: search-in .26s var(--ease-std) both;
+}
 #tasksOv .page-head > .t-search input { min-height: 44px; border-radius: 22px; background: var(--card); border: 1px solid var(--card-border); box-shadow: var(--shadow); transform-origin: right center; animation: search-grow .3s var(--ease-std) both; }
 #tasksOv .page-head > .t-search input:focus { border-color: var(--accent); background: var(--card); }
 @keyframes search-in { from { opacity: 0; } }
@@ -1758,7 +1798,17 @@ body.recede .wrap { transform: scale(var(--recede)); }
 @media (prefers-reduced-motion: reduce) { #tasksOv .page-head > .t-search, #tasksOv .page-head > .t-search input { animation: none; } }
 .t-search[hidden] { display: none; }
 .t-search input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 16px; font-size: 16px; }
-.t-search .t-link { min-height: 44px; padding: 0 4px; font-size: 15px; }
+.t-search .t-link { flex: none; min-height: 44px; margin-left: 0; padding: 0 4px; font-size: 15px; }
+body.t-selecting #tasksOv .page-head { padding-right: calc(max(16px, env(safe-area-inset-right)) + 178px); }
+body.t-selecting #tasksOv .page-head > #tSelAll,
+body.t-selecting #tasksOv .page-head > #tSelDone {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top) + 2px);
+  z-index: 1;
+  margin-left: 0;
+}
+body.t-selecting #tasksOv .page-head > #tSelDone { right: max(16px, env(safe-area-inset-right)); }
+body.t-selecting #tasksOv .page-head > #tSelAll { right: calc(max(16px, env(safe-area-inset-right)) + 96px); }
 .t-sres { width: 100%; min-height: 52px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 14px; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; text-align: left; font-size: 15px; font-weight: 500; color: var(--text); }
 .t-list > .t-sres:first-child { border-top: 0; }
 .t-sres small { font-size: 12.5px; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1895,6 +1945,7 @@ body[data-tab=today].no-habits .fab, body[data-tab=goals].g-detail .fab { opacit
 body:not(.tabs-off):not(.reordering) .toast { bottom: calc(var(--tab-bottom) + 74px - var(--vgap, 0px)); }
 .overlay.page.tab-page { transform: translateX(var(--off, 100%)); transition: transform .3s cubic-bezier(.32, .72, 0, 1); }
 .overlay.page.tab-page.open { transform: none; transition: transform .3s cubic-bezier(.32, .72, 0, 1); }
+.overlay.page.tab-page.open:not(.edging) { transform: none; }
 .overlay.page.tab-page .sheet { padding-bottom: calc(var(--tab-bottom) + 94px); }
 .overlay.tab-page .page-head { margin-left: 0; }
 .overlay.tab-page .page-head > [data-close]:not(#gBack), .overlay.tab-page #gClose { display: none; }
@@ -1970,9 +2021,9 @@ button { border-radius: 14px; }
 .sheet-head:has(.sheet-ok) [data-close] { order: -1; }
 .sheet-head:has(.sheet-ok) h2 { text-align: center; font-size: 17px; }
 .form > .form-actions button { height: 56px; border-radius: 999px; }
-.page-head { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 97%, transparent) 78%, transparent); margin-left: calc(-1 * max(16px, env(safe-area-inset-left), (100vw - 640px) / 2)); margin-right: calc(-1 * max(16px, env(safe-area-inset-right), (100vw - 640px) / 2)); padding-left: max(16px, env(safe-area-inset-left), calc((100vw - 640px) / 2)); padding-right: max(16px, env(safe-area-inset-right), calc((100vw - 640px) / 2)); }
+.page-head { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 97%, transparent) 78%, transparent); margin-left: calc(-1 * max(16px, env(safe-area-inset-left), (100% - 640px) / 2)); margin-right: calc(-1 * max(16px, env(safe-area-inset-right), (100% - 640px) / 2)); padding-left: max(16px, env(safe-area-inset-left), calc((100% - 640px) / 2)); padding-right: max(16px, env(safe-area-inset-right), calc((100% - 640px) / 2)); }
 .page-head h2 { font-size: 32px; letter-spacing: -.025em; }
-.overlay.tab-page .page-head { margin-left: calc(-1 * max(16px, env(safe-area-inset-left), (100vw - 640px) / 2)); }
+.overlay.tab-page .page-head { margin-left: calc(-1 * max(16px, env(safe-area-inset-left), (100% - 640px) / 2)); }
 .t-day-head { min-height: 52px; }
 .t-alldone { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 12px 16px; color: var(--muted); font-size: 15px; font-weight: 500; }
 .t-alldone svg.ic { flex: none; width: 20px; height: 20px; stroke-width: 2.4; }
@@ -2097,11 +2148,12 @@ button { border-radius: 14px; }
 .t-row.t-sel .t-selbox[aria-checked=true] svg.ic { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .t-row.t-sel.done .t-selbox { opacity: .45; }
 .t-row.t-sel .t-subs { pointer-events: none; }
-.t-sel-x { flex: none; height: 40px; min-height: 40px; margin: 0; padding: 0 14px; border-radius: 20px; background: var(--track); color: var(--text); font-size: 15px; font-weight: 600; }
+.t-sel-x { flex: none; height: 40px; min-height: 40px; margin: 0; padding: 0 14px; border-radius: 20px; background: var(--track); color: var(--text); font-size: 15px; font-weight: 600; text-align: center; }
 #tSelDone { background: var(--accent); color: var(--accent-ink); }
-body.t-selecting #tasksOv .page-head h2 { flex: 1; min-width: 0; font-size: 26px; line-height: 46.4px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#tSelAll { min-width: 70px; margin-left: auto; padding: 0 10px; }
-#tSelDone { min-width: 88px; padding: 0 12px; }
+#tasksOv .page-head h2 { height: 44px; display: flex; align-items: center; }
+body.t-selecting #tasksOv .page-head h2 { flex: 1; min-width: 0; font-size: 26px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tSelAll { width: 82px; min-width: 82px; padding: 0 10px; }
+#tSelDone { width: 88px; min-width: 88px; padding: 0 12px; }
 #tasksOv :is(#tLists, #tTabs, #tsFilters, #tItems .t-links) { transition: opacity .2s var(--ease-out); }
 body.t-selecting #tasksOv .page-head > [data-close], body.t-selecting #tMoreBtn, body.t-selecting #tSearchBtn { display: none; }
 body.t-selecting #tasksOv :is(#tLists, #tTabs, #tsFilters, #tItems .t-links) { opacity: .35; pointer-events: none; }
