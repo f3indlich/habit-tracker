@@ -1,7 +1,7 @@
 import { $, esc, isIOS } from './core.js?v=1.1p';
 import { IC } from './icons.js?v=1.1p';
-import { disableVaultPersist, enableVaultPersist, findHabit, flushVaultSave, lockVaultSession, openVaultSession, save, sealedPending, setMap, setState, state, vaultLocked } from './storage.js?v=1.1p';
-import { askConfirm, closeMenu, closeOverlay, openOverlay, shownOverlays, toast } from './ui.js?v=1.1p';
+import { disableVaultPersist, findHabit, openVaultSession, retireVaultToPlaintext, save, sealedPending, setMap, setState, state, vaultLocked } from './storage.js?v=1.1p';
+import { closeMenu, closeOverlay, openOverlay, shownOverlays, toast } from './ui.js?v=1.1p';
 import { purgePrivate, render } from './render.js?v=1.1p';
 import { editingId, form, syncPrivRow } from './form.js?v=1.1p';
 import { day, hist, setHist } from './history.js?v=1.1p';
@@ -10,7 +10,7 @@ import { goalsLocked } from './goalsui.js?v=1.1p';
 import { tasksLocked } from './tasksui.js?v=1.1p';
 import { cloud } from './sync.js?v=1.1p';
 import { addLongPress, b64, hasPin, IDLE_MS, isPrivate, LOCK_STORE, lockWait, readLock, setPin, setUnlocked, tryPin, unb64, unlocked, validPin, writeLock } from './privacy.js?v=1.1p';
-import { addPasswordWrap, addPrfWrap, clearDek, clearDekSession, disableVault, enableVault, hasDek, isSealed, rewrapPin, unlockWithPassword, unlockWithPin, unlockWithPrf, unlockWithRecovery, vaultEnabled, vaultKinds } from './vault.js?v=1.1p';
+import { clearDek, clearDekSession, disableVault, hasDek, isSealed, unlockWithPassword, unlockWithPin, unlockWithPrf, unlockWithRecovery, vaultEnabled, vaultKinds } from './vault.js?v=1.1p';
 
 export const FACE = isIOS ? 'Face ID или Touch ID' : 'отпечаток пальца или распознавание лица';
 export const WIPE_WORD = 'СТЕРЕТЬ';
@@ -65,12 +65,13 @@ async function afterVaultUnlock() {
     err(ex.message || 'Не удалось расшифровать данные');
     return;
   }
+  retireVaultToPlaintext();
   setUnlocked(true);
   showBar();
   bumpIdle();
   closeOverlay($('lockOv'));
   render();
-  toast('Данные расшифрованы', null, '');
+  toast('Шифрование отключено — напоминания снова могут приходить', null, '');
 }
 
 function vaultNeedsUnlock() {
@@ -89,27 +90,8 @@ export function lockNow() {
   if (was) render();
 }
 
-/** Full vault lock: flush sealed, drop DEK + device session — next open needs unwrap. */
+/** @deprecated Vault hard-lock removed; falls back to soft lock. */
 export function lockVaultHard() {
-  clearTimeout(idleTimer);
-  const finish = () => {
-    setUnlocked(false);
-    scrub();
-    purgePrivate();
-    privBar?.remove();
-    privBar = null;
-    render();
-    if (vaultEnabled() && !hasDek()) openLock();
-  };
-  if (vaultEnabled() && hasDek()) {
-    flushVaultSave().finally(() => {
-      clearDek();
-      clearDekSession();
-      lockVaultSession();
-      finish();
-    });
-    return;
-  }
   clearDekSession();
   lockNow();
 }
@@ -166,8 +148,6 @@ function bumpIdle() {
 }
 function onBackground() {
   if (authBusy) return;
-  // Keep private + vault session open — only flush ciphertext so disk stays sealed.
-  if (vaultEnabled() && hasDek()) flushVaultSave();
 }
 for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, () => { if (unlocked) bumpIdle(); }, { capture: true, passive: true });
 addEventListener('scroll', () => { if (unlocked) bumpIdle(); }, { capture: true, passive: true });
@@ -331,26 +311,21 @@ function dropPrivate(remove) {
 
 export function openLockSettings() {
   if (!unlocked && !(vaultEnabled() && hasDek())) return;
+  if (vaultEnabled() && hasDek()) {
+    retireVaultToPlaintext();
+    toast('Шифрование отключено — напоминания снова могут приходить', null, '');
+  }
   const rec = readLock();
-  const kinds = vaultKinds(rec);
-  const vaultOn = vaultEnabled(rec);
-  sheet('settings', vaultOn ? 'Защита данных' : 'Личные привычки', `
+  sheet('settings', 'Личные привычки', `
     <div class="set-card">
-      ${vaultOn ? `<div class="set-row static"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Шифрование включено</b><small>Способы: ${esc(kinds.map(k => ({ pin: 'PIN', password: 'пароль', recovery: 'код', prf: FACE })[k] || k).join(', '))}</small></span></div>
-      <button type="button" class="set-row" id="vaultAddPw" ${kinds.includes('password') ? 'hidden' : ''}><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Добавить пароль</b><small>Дополнительный способ разблокировки</small></span></button>
-      <button type="button" class="set-row" id="vaultAddPrf" hidden><span class="set-ic">${IC.face}</span><span class="set-txt"><b>Добавить ${esc(FACE)}</b><small>Разблокировка на этом устройстве</small></span></button>
-      <button type="button" class="set-row" id="vaultHard"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Заблокировать данные</b><small>Сбросить сессию на этом устройстве — снова понадобится PIN или пароль</small></span></button>
-      <button type="button" class="set-row danger" id="vaultOff"><span class="set-ic">${IC.trash.replace(' del-ic', '')}</span><span class="set-txt"><b>Отключить шифрование</b><small>Данные снова будут храниться открытым текстом</small></span></button>` : ''}
       <button type="button" class="set-row" id="lockChange"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Сменить PIN</b></span></button>
       <button type="button" class="set-row" id="lockFaceRow" hidden><span class="set-ic">${IC.face}</span><span class="set-txt"><b>${esc(FACE[0].toUpperCase() + FACE.slice(1))}</b></span>
         <span class="switch" role="switch" aria-checked="${!!rec.cred}"><span></span></span></button>
-      ${vaultOn ? '' : `<button type="button" class="set-row" id="vaultOn"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Включить шифрование данных</b><small>Весь список шифруется на устройстве</small></span></button>
-      <button type="button" class="set-row danger" id="lockOff"><span class="set-ic">${IC.trash.replace(' del-ic', '')}</span><span class="set-txt"><b>Отключить личные привычки</b></span></button>`}
+      <button type="button" class="set-row danger" id="lockOff"><span class="set-ic">${IC.trash.replace(' del-ic', '')}</span><span class="set-txt"><b>Отключить личные привычки</b></span></button>
     </div>
     <p class="lock-err" id="lockErr" role="alert" hidden></p>`);
   faceAvailable().then(ok => {
-    if (ok && $('lockFaceRow') && !vaultOn) $('lockFaceRow').hidden = false;
-    if (ok && $('vaultAddPrf') && vaultOn && !kinds.includes('prf')) $('vaultAddPrf').hidden = false;
+    if (ok && $('lockFaceRow')) $('lockFaceRow').hidden = false;
   });
   $('lockChange').onclick = showChange;
   if ($('lockFaceRow')) $('lockFaceRow').onclick = async () => {
@@ -360,32 +335,19 @@ export function openLockSettings() {
     $('lockFaceRow')?.querySelector('.switch').setAttribute('aria-checked', !!readLock().cred);
   };
   if ($('lockOff')) $('lockOff').onclick = showOff;
-  if ($('vaultOn')) $('vaultOn').onclick = () => showVaultEnable();
-  if ($('vaultHard')) $('vaultHard').onclick = () => {
-    closeOverlay($('lockOv'));
-    lockVaultHard();
-    toast('Данные заблокированы', null, '');
-  };
-  if ($('vaultOff')) $('vaultOff').onclick = showVaultDisable;
-  if ($('vaultAddPw')) $('vaultAddPw').onclick = showVaultAddPassword;
-  if ($('vaultAddPrf')) $('vaultAddPrf').onclick = async () => {
-    try {
-      authBusy = true;
-      await addPrfWrap();
-      toast(`${FACE[0].toUpperCase() + FACE.slice(1)}: добавлено`, null, '');
-      openLockSettings();
-    } catch (e) {
-      err(e.message || 'Не получилось');
-    } finally { authBusy = false; }
-  };
 }
 
+/** One-shot: unlock legacy sealed data and turn vault off. */
 export function openVaultSetup() {
-  if (vaultEnabled()) {
-    if (!hasDek()) return openLock();
-    return openLockSettings();
+  if (!vaultEnabled() && !isSealed(sealedPending) && !vaultLocked) {
+    return toast('Шифрование больше не используется', null, '');
   }
-  showVaultEnable();
+  if (hasDek()) {
+    retireVaultToPlaintext();
+    toast('Шифрование отключено — напоминания снова могут приходить', null, '');
+    return;
+  }
+  openLock();
 }
 
 function showChange() {
@@ -402,9 +364,6 @@ function showChange() {
     if (!validPin(a)) return err('PIN должен состоять из 4–6 цифр');
     if (a !== b) return err('PIN не совпадает');
     await setPin(a);
-    if (vaultEnabled() && hasDek() && vaultKinds().includes('pin')) {
-      try { await rewrapPin(a); } catch (ex) { return err(ex.message || 'Не удалось обновить шифрование'); }
-    }
     toast('PIN изменён', null, '');
     openLockSettings();
   };
@@ -417,7 +376,7 @@ function showVaultEnter() {
   const hasPrf = kinds.includes('prf');
   const hasRec = kinds.includes('recovery');
   sheet('vault-enter', 'Разблокировка', `
-    ${note('Данные зашифрованы. Введите способ разблокировки один раз — дальше на этом устройстве сессия сохранится, пока не нажмёте «Заблокировать данные».')}
+    ${note('Раньше данные были зашифрованы. После ввода PIN или пароля шифрование отключится, и напоминания снова смогут приходить.')}
     <form class="lock-form" id="lockForm" novalidate>
       ${hasPinWrap ? pinField('lockPin', 'PIN', true) : ''}
       ${hasPw ? `<label class="pin-lbl" for="lockPw">Пароль</label><input class="pin-in" id="lockPw" type="password" autocomplete="current-password" spellcheck="false" enterkeyhint="done"${hasPinWrap ? '' : ' autofocus'}>` : ''}
@@ -516,131 +475,6 @@ function showVaultOrphan() {
   };
 }
 
-function showVaultEnable() {
-  sheet('vault-enable', 'Шифрование данных', `
-    ${note('Все данные на устройстве и в облаке будут храниться в зашифрованном виде. Выберите хотя бы один способ разблокировки. Код восстановления выдадим в конце — сохраните его.')}
-    <form class="lock-form" id="lockForm" novalidate>
-      <label class="del-check"><input type="checkbox" id="vPin" checked><span>PIN (4–6 цифр)</span></label>
-      <label class="del-check"><input type="checkbox" id="vPw"><span>Пароль</span></label>
-      <label class="del-check"><input type="checkbox" id="vPrf"><span>${esc(FACE)} на этом устройстве</span></label>
-      <div id="vPinFields">${pinField('lockPin', 'PIN', true)}${pinField('lockPin2', 'Повторите PIN')}</div>
-      <div id="vPwFields" hidden>
-        <label class="pin-lbl" for="lockPw">Пароль</label>
-        <input class="pin-in" id="lockPw" type="password" autocomplete="new-password" spellcheck="false">
-        <label class="pin-lbl" for="lockPw2">Повторите пароль</label>
-        <input class="pin-in" id="lockPw2" type="password" autocomplete="new-password" spellcheck="false">
-      </div>
-      <p class="lock-hint">Короткий PIN удобен, но слабее длинного пароля. Для смены устройства нужен пароль или код восстановления.</p>
-      <p class="lock-err" id="lockErr" role="alert" hidden></p>
-      <div class="form-actions"><button type="button" id="vaultEnableNo">Отмена</button><button type="submit" class="primary">Включить</button></div>
-    </form>`);
-  const syncFields = () => {
-    $('vPinFields').hidden = !$('vPin').checked;
-    $('vPwFields').hidden = !$('vPw').checked;
-  };
-  $('vPin').onchange = syncFields;
-  $('vPw').onchange = syncFields;
-  faceAvailable().then(ok => { if (!ok) { $('vPrf').closest('label').hidden = true; $('vPrf').checked = false; } });
-  $('vaultEnableNo').onclick = () => { if (unlocked) openLockSettings(); else closeOverlay($('lockOv')); };
-  $('lockForm').onsubmit = async e => {
-    e.preventDefault();
-    err('');
-    const usePin = $('vPin').checked, usePw = $('vPw').checked, usePrf = $('vPrf').checked;
-    if (!usePin && !usePw && !usePrf) return err('Выберите хотя бы один способ');
-    let pin, password;
-    if (usePin) {
-      pin = digits('lockPin');
-      if (!validPin(pin)) return err('PIN должен состоять из 4–6 цифр');
-      if (pin !== digits('lockPin2')) return err('PIN не совпадает');
-    }
-    if (usePw) {
-      password = $('lockPw').value;
-      if (!password || password.length < 8) return err('Пароль — не короче 8 символов');
-      if (password !== $('lockPw2').value) return err('Пароль не совпадает');
-    }
-    try {
-      authBusy = true;
-      const wraps = ['recovery'];
-      if (usePin) wraps.unshift('pin');
-      if (usePw) wraps.push('password');
-      const res = await enableVault({ pin, password, wraps });
-      if (usePin) await setPin(pin);
-      if (usePrf) await addPrfWrap();
-      await enableVaultPersist();
-      setUnlocked(true);
-      showBar();
-      bumpIdle();
-      showVaultRecoveryReveal(res.recoverySecret);
-      return;
-    } catch (ex) {
-      err(ex.message || 'Не удалось включить шифрование');
-      authBusy = false;
-    }
-  };
-}
-
-function showVaultRecoveryReveal(secret) {
-  authBusy = true;
-  sheet('vault-reveal', 'Сохраните код восстановления', `
-    ${note('Этот код показывают один раз. Без него при утере PIN/пароля данные не восстановить.')}
-    <p class="pin-in" id="vaultRecShow" style="user-select:all;word-break:break-all">${esc(secret || '')}</p>
-    <div class="form-actions"><button type="button" class="primary" id="vaultRecCopy">Скопировать</button></div>
-    <label class="del-check"><input type="checkbox" id="vaultRecOk"><span>Я сохранил код в надёжном месте</span></label>
-    <p class="lock-err" id="lockErr" role="alert" hidden></p>
-    <button type="button" class="primary lock-go" id="vaultRecDone" disabled>Готово</button>`);
-  const done = $('vaultRecDone'), box = $('vaultRecOk');
-  box.onchange = () => { done.disabled = !box.checked; };
-  $('vaultRecCopy').onclick = async () => {
-    try { await navigator.clipboard.writeText(secret || ''); toast('Скопировано', null, ''); } catch { toast('Скопируйте код вручную', null, ''); }
-  };
-  done.onclick = () => {
-    if (!box.checked) return err('Подтвердите, что сохранили код');
-    authBusy = false;
-    closeOverlay($('lockOv'));
-    render();
-    toast('Шифрование включено', null, '');
-  };
-}
-
-function showVaultAddPassword() {
-  sheet('vault-add-pw', 'Добавить пароль', `
-    <form class="lock-form" id="lockForm" novalidate>
-      <label class="pin-lbl" for="lockPw">Пароль</label>
-      <input class="pin-in" id="lockPw" type="password" autocomplete="new-password" spellcheck="false" autofocus>
-      <label class="pin-lbl" for="lockPw2">Повторите пароль</label>
-      <input class="pin-in" id="lockPw2" type="password" autocomplete="new-password" spellcheck="false">
-      <p class="lock-err" id="lockErr" role="alert" hidden></p>
-      <div class="form-actions"><button type="button" id="vaultPwNo">Отмена</button><button type="submit" class="primary">Сохранить</button></div>
-    </form>`);
-  $('vaultPwNo').onclick = openLockSettings;
-  $('lockForm').onsubmit = async e => {
-    e.preventDefault();
-    const a = $('lockPw').value, b = $('lockPw2').value;
-    if (!a || a.length < 8) return err('Пароль — не короче 8 символов');
-    if (a !== b) return err('Пароль не совпадает');
-    try {
-      await addPasswordWrap(a);
-      toast('Пароль добавлен', null, '');
-      openLockSettings();
-    } catch (ex) { err(ex.message || 'Не удалось'); }
-  };
-}
-
-async function showVaultDisable() {
-  const ok = await askConfirm('Отключить шифрование?', 'Данные снова будут храниться открытым текстом на устройстве и в облаке.', 'Отключить');
-  if (!ok) return openLockSettings();
-  try {
-    await flushVaultSave();
-    disableVault();
-    disableVaultPersist();
-    toast('Шифрование отключено', null, '');
-    closeOverlay($('lockOv'));
-    render();
-  } catch (ex) {
-    err(ex.message || 'Не удалось отключить');
-  }
-}
-
 function showOff() {
   sheet('off', 'Отключить личные привычки?', `
     ${note(`PIN и ${FACE} будут отключены на этом устройстве. Что сделать с личными привычками?`)}
@@ -661,7 +495,6 @@ function showOff() {
 }
 
 $('lockOv')._guard = () => {
-  if (lockMode === 'vault-reveal') return false; // must confirm recovery saved
   setTimeout(() => { if (!$('lockOv')._shown) { clearBody(); authBusy = false; } }, 400);
   return true;
 };

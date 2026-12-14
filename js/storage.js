@@ -6,7 +6,7 @@ import { cloud, cloudQueue } from './sync.js?v=1.1p';
 import { visibleHabits } from './privacy.js?v=1.1p';
 import { normGoals } from './goals.js?v=1.1p';
 import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.1p';
-import { adoptVaultMetaFromSealed, clearDek, clearDekSession, dek, hasDek, isSealed, restoreDekSession, sealState, unsealState, vaultEnabled } from './vault.js?v=1.1p';
+import { adoptVaultMetaFromSealed, clearDek, clearDekSession, dek, disableVault, hasDek, isSealed, restoreDekSession, unsealState, vaultEnabled } from './vault.js?v=1.1p';
 
 export let state;
 /** Last sealed blob on disk / pending unlock. */
@@ -277,31 +277,33 @@ function writePlain(s) {
   }
 }
 
-/** Flush sealed snapshot to disk when vault is on and unlocked. */
+/** Write plaintext and drop vault meta. Call only when state is already open in RAM. */
+export function retireVaultToPlaintext() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  sealedPending = null;
+  vaultLocked = false;
+  disableVault();
+  writePlain(state);
+  cloudQueue();
+}
+
+/** @deprecated Vault no longer seals; kept for call sites during migration. */
 export async function flushVaultSave() {
   clearTimeout(saveTimer);
   saveTimer = null;
-  if (!vaultEnabled() || !hasDek()) return sealedPending;
-  try {
-    const sealed = await sealState(state, dek);
-    localStorage.setItem(STORE, JSON.stringify(sealed));
-    sealedPending = sealed;
-    saveWarned = false;
-    return sealed;
-  } catch {
-    if (!saveWarned) {
-      saveWarned = true;
-      setTimeout(() => toast('Не удалось сохранить зашифрованные данные'), 0);
-    }
-    return sealedPending;
+  if (hasDek() && (vaultEnabled() || isSealed(sealedPending))) {
+    retireVaultToPlaintext();
+    return state;
   }
+  if (!vaultLocked) writePlain(state);
+  return state;
 }
 
 export function save() {
-  if (vaultEnabled()) {
-    if (!hasDek()) return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { flushVaultSave().then(() => cloudQueue()); }, SAVE_DEBOUNCE_MS);
+  if ((vaultEnabled() || vaultLocked) && !hasDek()) return;
+  if (vaultEnabled() && hasDek()) {
+    retireVaultToPlaintext();
     return;
   }
   writePlain(state);
@@ -343,18 +345,14 @@ export function lockVaultSession() {
   setState(normalize(emptyPlain()));
 }
 
+/** @deprecated Enabling vault is removed; opens session as plaintext. */
 export async function enableVaultPersist() {
   if (!hasDek()) throw new Error('Сначала разблокируйте хранилище');
-  vaultLocked = false;
-  await flushVaultSave();
-  cloudQueue();
+  retireVaultToPlaintext();
 }
 
 export function disableVaultPersist() {
-  sealedPending = null;
-  vaultLocked = false;
-  writePlain(state);
-  cloudQueue();
+  retireVaultToPlaintext();
 }
 
 /** Adopt a sealed blob from cloud while vault is locked (no DEK in RAM). */

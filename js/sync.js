@@ -1,5 +1,5 @@
 import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.1p';
-import { adoptSealed, clearSealedPending, findHabit, flushVaultSave, normalize, save, sealedPending, setState, state, writePrefsToLocal } from './storage.js?v=1.1p';
+import { adoptSealed, clearSealedPending, findHabit, normalize, retireVaultToPlaintext, save, setState, state, writePrefsToLocal } from './storage.js?v=1.1p';
 import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1p';
 import { render, renderGlance } from './render.js?v=1.1p';
 import { pick } from './form.js?v=1.1p';
@@ -159,14 +159,11 @@ export async function cloudPull() {
     return true;
   }
   if (isSealed(row.data) || vaultEnabled()) {
-    if (row.version === base.version) {
-      if (!hasDek()) return !same(sealedPending, base.data);
-      const sealed = await flushVaultSave();
-      return !same(sealed, base.data);
-    }
     if (!hasDek()) {
-      adoptSealed(row.data);
-      saveBase(row.version, row.data);
+      if (isSealed(row.data)) {
+        adoptSealed(row.data);
+        saveBase(row.version, row.data);
+      }
       return false;
     }
     let remotePlain;
@@ -181,10 +178,10 @@ export async function cloudPull() {
     let basePlain = emptyState();
     try { basePlain = await plainFromMaybeSealed(base.data); } catch { basePlain = emptyState(); }
     const merged = normalize(mergeStates(basePlain, state, keepTasksFromOldApp(remotePlain, remotePlain, state)));
-    saveBase(row.version, row.data);
+    saveBase(row.version, remotePlain);
     if (!same(merged, state)) applyState(merged);
-    const sealed = await flushVaultSave();
-    return !same(sealed, row.data);
+    retireVaultToPlaintext();
+    return true;
   }
   if (row.version === base.version) return !same(state, base.data);
   const remote = normalize(row.data);
@@ -203,16 +200,10 @@ export async function cloudPush() {
     let done = false;
     for (let attempt = 0; attempt < 4; attempt++) {
       const base = loadBase(), uid = cloud.session.user.id;
-      let payload;
-      if (vaultEnabled()) {
-        if (hasDek()) payload = await flushVaultSave();
-        else payload = sealedPending;
-        if (!payload) { done = true; break; }
-        if (base.version != null && same(payload, base.data)) { done = true; break; }
-      } else {
-        if (base.version != null && same(state, base.data)) { done = true; break; }
-        payload = JSON.parse(JSON.stringify(state));
-      }
+      if (vaultEnabled() && !hasDek()) { done = true; break; }
+      if (vaultEnabled() && hasDek()) retireVaultToPlaintext();
+      if (base.version != null && same(state, base.data)) { done = true; break; }
+      const payload = JSON.parse(JSON.stringify(state));
       if (base.version == null) {
         const { error, status } = await cloud.sb.from('habit_data').insert({ user_id: uid, data: payload, version: 1 });
         if (!error) { saveBase(1, payload); done = true; break; }
@@ -251,8 +242,8 @@ export async function cloudCheck() {
     const { data: row, error } = await cloud.sb.from('habit_data').select('version').eq('user_id', cloud.session.user.id).maybeSingle();
     if (error) throw error;
     const base = loadBase();
-    const localSnap = vaultEnabled() ? (hasDek() ? await flushVaultSave() : sealedPending) : state;
-    if (row?.version === base.version && same(localSnap, base.data)) return;
+    if (vaultEnabled() && !hasDek()) return;
+    if (row?.version === base.version && same(state, base.data)) return;
   } catch (e) {
     if (isAccountGone(e)) return accountGone();
     console.warn('cloud check failed', e);

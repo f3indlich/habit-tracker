@@ -1,6 +1,6 @@
 import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1p';
 import { IC, iconHTML, ICON_STYLES, ICONS } from './icons.js?v=1.1p';
-import { normalize, save, setState, state } from './storage.js?v=1.1p';
+import { normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1p';
 import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.1p';
 import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone, sparks } from './render.js?v=1.1p';
 import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v=1.1p';
@@ -8,7 +8,7 @@ import { hist, renderHistory } from './history.js?v=1.1p';
 import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.1p';
 import { pushState } from './push.js?v=1.1p';
 import { openVaultSetup } from './lock.js?v=1.1p';
-import { hasDek, vaultEnabled } from './vault.js?v=1.1p';
+import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1p';
 
 export function applyIcons(style) {
   document.body.dataset.icons = style;
@@ -27,10 +27,15 @@ export function renderSettings() {
     `<button type="button" class="icon-style" role="radio" aria-checked="${id === cur}" tabindex="${id === cur ? 0 : -1}" data-s="${id}">
       <span class="row" aria-hidden="true">${sample.map(([k, c]) => previewIcon(id, k, c)).join('')}</span><b>${label}</b>
     </button>`).join('');
-  if ($('vaultBtnTitle')) {
-    const on = vaultEnabled();
-    $('vaultBtnTitle').textContent = on ? 'Шифрование данных' : 'Шифрование данных';
-    $('vaultBtnSub').textContent = on ? 'Включено · на устройстве открыто до «Заблокировать данные»' : 'Зашифровать все данные на устройстве и в облаке';
+  if ($('vaultBtn')) {
+    const legacy = vaultEnabled() || vaultLocked || isSealed(sealedPending);
+    $('vaultBtn').hidden = !legacy;
+    if (legacy) {
+      $('vaultBtnTitle').textContent = 'Отключить старое шифрование';
+      $('vaultBtnSub').textContent = hasDek()
+        ? 'Данные откроются, напоминания снова смогут приходить'
+        : 'Нужен PIN или пароль один раз — дальше шифрования не будет';
+    }
   }
   renderCatsInfo();
   renderAccount();

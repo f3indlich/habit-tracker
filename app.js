@@ -1,6 +1,6 @@
 import { $, ensureEmojiFont, framedByOther, getPref, GROUP_STORE, ICON_STORE, setPref, TEST_MODE, THEME_STORE, VIEW_STORE } from './js/core.js?v=1.1p';
 import { ICON_STYLES } from './js/icons.js?v=1.1p';
-import { load, setState, state, tryRestoreVaultSession, vaultLocked, writePrefsToLocal } from './js/storage.js?v=1.1p';
+import { load, retireVaultToPlaintext, setState, state, tryRestoreVaultSession, vaultLocked, writePrefsToLocal } from './js/storage.js?v=1.1p';
 import { shownOverlays, toast } from './js/ui.js?v=1.1p';
 import { applyCards, applyView, CARDS_STORE, GROUPS, render, setGroupMode, renderGlance } from './js/render.js?v=1.1p';
 import { openForm } from './js/form.js?v=1.1p';
@@ -70,7 +70,9 @@ if (!TEST_MODE) requestAnimationFrame(() => ensureEmojiFont());
 (async () => {
   if (!vaultLocked) return;
   if (await tryRestoreVaultSession()) {
+    retireVaultToPlaintext();
     render();
+    toast('Шифрование отключено — напоминания снова могут приходить', null, '');
     return;
   }
   lockMod.openLock();
