@@ -1,12 +1,12 @@
-import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, onPrefWrite, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, SYNC_PREFS, syncPrefId, syncPrefKey, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1q';
-import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.1q';
-import { toast } from './ui.js?v=1.1q';
-import { render } from './render.js?v=1.1q';
-import { BASE_STORE, cloud, cloudQueue } from './sync.js?v=1.1q';
-import { visibleHabits } from './privacy.js?v=1.1q';
-import { normGoals } from './goals.js?v=1.1q';
-import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.1q';
-import { adoptVaultMetaFromSealed, clearDek, clearDekSession, dek, disableVault, hasDek, isSealed, restoreDekSession, unsealState, vaultEnabled } from './vault.js?v=1.1q';
+import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, onPrefWrite, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, SYNC_PREFS, syncPrefId, syncPrefKey, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1r';
+import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.1r';
+import { toast } from './ui.js?v=1.1r';
+import { render } from './render.js?v=1.1r';
+import { BASE_STORE, cloud, cloudQueue } from './sync.js?v=1.1r';
+import { visibleHabits } from './privacy.js?v=1.1r';
+import { normGoals } from './goals.js?v=1.1r';
+import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.1r';
+import { adoptVaultMetaFromSealed, clearDek, clearDekSession, dek, disableVault, hasDek, isSealed, restoreDekSession, unsealState, vaultEnabled } from './vault.js?v=1.1r';
 
 export let state;
 /** Last sealed blob on disk / pending unlock. */

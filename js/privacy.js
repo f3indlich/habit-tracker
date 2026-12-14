@@ -1,4 +1,4 @@
-import { NS } from './core.js?v=1.1q';
+import { NS } from './core.js?v=1.1r';
 
 export const LOCK_STORE = NS + '-lock';
 export const PIN_ITER = 200000;
