@@ -1,6 +1,6 @@
 import { $, addDays, COLORS, DAY_C, days, EASE, EASE_IN, EASE_STD, esc, fmtLong, getPref, GROUP_STORE, HERO_C, isToday, isVivid, key, LEGEND_STORE, MONTHS_SHORT, mv, NS, ofDays, OVER_HINT, parseKey, plural, reducedMotion, RING_C, schedText, setPref, spring, STORE, TIMES, todayKey, VIEW_STORE, VIEWS, weekday, WEEKDAYS, withYear } from './core.js?v=1.1r';
 import { IC, setIcon } from './icons.js?v=1.1r';
-import { activeOn, at, count, isAbstain, isDue, isStat, statLead, isWeekly, nextDue, streakText, weekDone, weekQuota, countCap, dayProgress, plannedHabits, findHabit, inLife, isSkipped, lifeEnd, load, missBadge, noteOf, perfectStreak, rawCount, save, setCount, setMap, setSkip, setState, state, targetOn, stepDown, stepOf, stepUp, streak, units } from './storage.js?v=1.1r';
+import { activeOn, at, count, isAbstain, isDue, isStat, statLead, isWeekly, nextDue, streakText, weekDone, weekQuota, countCap, dayProgress, plannedHabits, findHabit, inLife, isSkipped, lifeEnd, load, missBadge, noteOf, perfectStreak, rawCount, save, sealedPending, setCount, setMap, setSkip, setState, state, targetOn, stepDown, stepOf, stepUp, streak, units, vaultLocked } from './storage.js?v=1.1r';
 import { askConfirm, buildSegments, closeMenu, closeOverlay, countTo, flash, menuEl, openMenu, openOverlay, openPopover, paintSegments, rollNumber, SEG_MAX, shownOverlays, toast, flipAfter } from './ui.js?v=1.1r';
 import { drawEmptyTpl, openCats, openForm } from './form.js?v=1.1r';
 import { day, dayTip, hist, openDay, openHistory, renderDay, renderHistory, setHist } from './history.js?v=1.1r';
@@ -11,6 +11,7 @@ import { openLockSettings } from './lock.js?v=1.1r';
 import { renderGoalStrip } from './goalsui.js?v=1.1r';
 import { dayMarks, dayTasks } from './tasks.js?v=1.1r';
 import { dotsOn, renderDayTasks, tasksOf } from './tasksui.js?v=1.1r';
+import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1r';
 
 export function paintTaskMarks() {
   const marks = dotsOn() ? dayMarks(shownTasks(tasksOf()), todayKey()) : {};
@@ -718,7 +719,13 @@ export function renderGlance(d = new Date(), loading = false) {
   $('glanceTasks').innerHTML = list(tasks, 3, t => t.text);
 }
 
+export function paintVaultBanner() {
+  const el = $('vaultBanner');
+  if (!el) return;
+  el.hidden = !(vaultLocked || isSealed(sealedPending) || (vaultEnabled() && !hasDek()));
+}
 export function render() {
+  paintVaultBanner();
   if (!$('glance').hidden) renderGlance();
   const now = new Date(), hr = now.getHours();
   const uname = userName();

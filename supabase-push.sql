@@ -6,10 +6,13 @@ create table if not exists public.push_subscriptions (
   tz         text        not null default 'UTC',
   user_agent text,
   created_at timestamptz not null default now(),
-  last_seen  timestamptz not null default now()
+  last_seen  timestamptz not null default now(),
+  last_ok    timestamptz
 );
 
 create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+
+alter table public.push_subscriptions add column if not exists last_ok timestamptz;
 
 alter table public.push_subscriptions enable row level security;
 

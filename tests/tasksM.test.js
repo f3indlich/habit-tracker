@@ -165,6 +165,13 @@ const undo = async () => { $('toastUndo').click(); await frame(); };
   ok('archive works', findTask('a').archivedAt === T);
   await undo();
   moreItem('Выбрать задачи').click(); ['a', 'b'].forEach(id => rowOf(id).querySelector('.t-main').click());
+  const beforeCopy = state.tasks.length;
+  $('tSelBar').querySelector('[data-s=copy]').click();
+  ok('selection copies the chosen tasks', state.tasks.length === beforeCopy + 2 && state.tasks.filter(t => t.text === 'Дело a').length === 2 && state.tasks.filter(t => t.text === 'Дело b').length === 2 && !tv.sel);
+  ok('copy toast names the count', toastText().startsWith('Скопировано: 2 задачи'), toastText());
+  await undo();
+  ok('undo removes the copies', state.tasks.length === beforeCopy && !!findTask('a') && !!findTask('b'));
+  moreItem('Выбрать задачи').click(); ['a', 'b'].forEach(id => rowOf(id).querySelector('.t-main').click());
   $('tSelBar').querySelector('[data-s=del]').click(); await until(() => $('confirm')._shown);
   ok('delete asks first', $('cTitle').textContent === 'Удалить 2 задачи?');
   $('cYes').click(); await until(() => !findTask('a'));
@@ -295,6 +302,21 @@ const undo = async () => { $('toastUndo').click(); await frame(); };
   rowOf('s').querySelector('.t-box').click();
   await frame();
   ok('ticking on the tasks screen shows no extra toast', toastText() !== 'Задача выполнена' && findTask('s').done);
+  await closePage();
+}
+{
+  await setPin('1357');
+  show({ habits: [], log: {}, tasks: [A('late', { date: shift(-1) }), A('secret', { date: shift(-2), private: true }), A('ok', { date: T })] });
+  unlock();
+  await openPage();
+  const item = moreItem('Перенести просроченное на сегодня');
+  ok('overdue menu item counts only public tasks', !!item && item.querySelector('.menu-n')?.textContent === '1');
+  item.click();
+  await frame();
+  ok('menu moves public overdue to today', findTask('late').date === T, findTask('late'));
+  ok('menu leaves a private overdue task', findTask('secret').date === shift(-2), findTask('secret')?.date);
+  lockNow();
+  localStorage.removeItem(LOCK_STORE);
   await closePage();
 }
 ok('no page errors', __errs.length === 0, __errs);

@@ -16,9 +16,10 @@ export const TASKS_DAY_STORE = NS + '-tasks-day', TASKS_DOTS_STORE = NS + '-task
 export const TASK_POSITIONS = [['top', 'Над привычками'], ['bottom', 'Под привычками']];
 export const LIST_STEP = 20;
 export const TASK_LIMITS = [3, 5, 10];
-export const SWIPE_BTN = 72, DONE_CAN_ARCHIVE = false;
-export const swipeW = n => n * SWIPE_BTN + 14;
-export const SWIPE_W = swipeW(3);
+export const SWIPE_BTN = 72, SWIPE_BTN4 = 64, DONE_CAN_ARCHIVE = false;
+export const swipeBtn = n => n >= 4 ? SWIPE_BTN4 : SWIPE_BTN;
+export const swipeW = n => n * swipeBtn(n) + 14;
+export const SWIPE_W = swipeW(4);
 const IC_CHECK = '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>';
 const IC_LIST = '<svg class="ic" viewBox="0 0 24 24"><path d="M11 6h10M11 12h10M11 18h10M3 6l1.5 1.5 3-3M3 12l1.5 1.5 3-3M3 18l1.5 1.5 3-3"/></svg>';
 const IC_WARN = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l10 17H2ZM12 9v5m0 3v.1"/></svg>';
@@ -28,6 +29,7 @@ const IC_FLAG = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4q3-2 7 0t8 
 const IC_REP = '<svg class="ic" viewBox="0 0 24 24"><path d="M16 2.5L19.5 6 16 9.5M4 11q0-5 5-5h10M8 14.5L4.5 18 8 21.5M20 13q0 5-5 5H5"/></svg>';
 const IC_BELL = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0q0 4 2.5 7h-17Q6 14 6 10ZM10 20q2 2 4 0M12 4V2"/></svg>';
 const IC_MOVE = '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3.5"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="M11 13l2.5 2.5L11 18"/></svg>';
+const IC_COPY = '<svg class="ic" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>';
 
 const monthOf = k => { const d = parseKey(k); return new Date(d.getFullYear(), d.getMonth(), 1); };
 
@@ -71,10 +73,10 @@ function metaHTML(t, mode, today) {
 }
 
 export function taskActs(t) {
-  if (t.done) return DONE_CAN_ARCHIVE ? ['arch', 'del'] : ['del'];
-  return t.archivedAt ? ['restore', 'del'] : ['move', 'arch', 'del'];
+  if (t.done) return DONE_CAN_ARCHIVE ? ['copy', 'arch', 'del'] : ['copy', 'del'];
+  return t.archivedAt ? ['copy', 'restore', 'del'] : ['copy', 'move', 'arch', 'del'];
 }
-const ACTS = { move: [IC_MOVE, 'Перенести'], arch: [IC.archive, 'В архив'], restore: [IC.reset, 'Вернуть'], del: [IC.trash.replace(' del-ic', ''), 'Удалить'] };
+const ACTS = { copy: [IC_COPY, 'Копия'], move: [IC_MOVE, 'Перенести'], arch: [IC.archive, 'В архив'], restore: [IC.reset, 'Вернуть'], del: [IC.trash.replace(' del-ic', ''), 'Удалить'] };
 const actsHTML = list => list.map(a => `<button type="button" data-act="${a}"><i aria-hidden="true">${ACTS[a][0]}</i><span>${ACTS[a][1]}</span></button>`).join('');
 
 function subsHTML(t, mode) {
@@ -95,7 +97,7 @@ function rowHTML(t, mode, today) {
   const acts = taskActs(t), sel = tv.sel && mode !== 'day', on = sel && tv.sel.has(t.id), pend = pendingDone.has(t.id);
   const box = sel ? `<button type="button" class="t-box t-selbox" role="checkbox" aria-checked="${on}" aria-label="Выбрать: ${esc(t.text)}">${IC_CHECK}</button>`
     : `<button type="button" class="t-box" role="checkbox" aria-checked="${t.done || pend}" aria-label="${esc(t.text)}">${IC_CHECK}</button>`;
-  return `<div class="t-row${t.done ? ' done' : ''}${pend ? ' t-pend' : ''}${sel ? ' t-sel' : ''}${on ? ' on' : ''}" data-id="${esc(t.id)}" style="--sw:${swipeW(acts.length)}px">
+  return `<div class="t-row${t.done ? ' done' : ''}${pend ? ' t-pend' : ''}${sel ? ' t-sel' : ''}${on ? ' on' : ''}" data-id="${esc(t.id)}" style="--sw:${swipeW(acts.length)}px;--sb:${swipeBtn(acts.length)}px">
     <div class="t-acts">${actsHTML(acts)}</div>
 
     <div class="t-fg">
@@ -430,6 +432,7 @@ const IC_MONTH = '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width=
 const IC_LISTS = '<svg class="ic" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>';
 $('tMoreBtn').onclick = () => {
   const all = screenTasks(), today = todayKey(), sm = tv.smart ? tv.smart : null;
+  const lateN = withoutPriv(all).filter(t => isOverdue(t, today)).length;
   openMenu($('tMoreBtn'), [
     { header: 'Разделы' },
     ...SECTIONS.map(([id, name]) => {
@@ -437,6 +440,7 @@ $('tMoreBtn').onclick = () => {
       return { icon: IC_SEC[id], label: name, note: String(n), disabled: !n && sm !== id, run: () => { closeSearch(); setSmart(id); } };
     }),
     '-',
+    ...(lateN ? [{ icon: IC_WARN, label: 'Перенести просроченное на сегодня', note: String(lateN), run: () => allToToday() }] : []),
     { icon: IC_SELECT, label: 'Выбрать задачи', disabled: !sm && tv.tab !== 'list', run: () => enterSelect() },
     { icon: IC_MONTH, label: tv.tab === 'month' ? 'Только неделя' : 'Месяц целиком', disabled: !!sm, run: () => toggleMonth() },
     { icon: IC_LISTS, label: listsOf().length ? 'Изменить списки' : 'Создать список', run: () => (listsOf().length ? openListsSheet() : openListEditor()) },
@@ -484,6 +488,59 @@ export function addTask(text, date, note = '', extra = {}) {
   list.push(t);
   touchTasks();
   return t;
+}
+const openTaskCount = (list = tasksOf()) => list.filter(t => !t.done && !t.archivedAt).length;
+function roomForCopies(n) {
+  const list = tasksOf();
+  if (openTaskCount(list) + n > TASK_LIM.total || list.length + n > TASK_LIM.total) {
+    toast(`Можно вести до ${TASK_LIM.total} задач`);
+    return false;
+  }
+  return n > 0;
+}
+function cloneTask(t) {
+  const now = Date.now(), c = { id: newTaskId(), text: t.text, done: false, createdAt: now, updatedAt: now };
+  if (t.date) c.date = t.date;
+  if (t.time) c.time = t.time;
+  if (t.reminds?.length) c.reminds = [...t.reminds];
+  if (t.due) c.due = t.due;
+  if (t.dueRemind != null) c.dueRemind = t.dueRemind;
+  if (t.rep) c.rep = { ...t.rep, wd: t.rep.wd && [...t.rep.wd] };
+  if (t.someday) c.someday = true;
+  if (t.note) c.note = t.note;
+  if (t.subs?.length) c.subs = t.subs.map(s => ({ id: newSubId(), text: s.text, done: false }));
+  if (t.private) c.private = true;
+  if (t.list) c.list = t.list;
+  return c;
+}
+function insertCopy(t) {
+  const list = tasksOf(), i = list.indexOf(t), c = cloneTask(t), next = list[i + 1];
+  if (Number.isFinite(t.ord) || next && Number.isFinite(next.ord)) c.ord = (orderOf(t) + (next ? orderOf(next) : orderOf(t) + 2)) / 2;
+  list.splice(i < 0 ? list.length : i + 1, 0, c);
+  return c;
+}
+function dropCopies(ids) {
+  const gone = new Set(ids), list = tasksOf();
+  for (let i = list.length - 1; i >= 0; i--) if (gone.has(list[i].id)) list.splice(i, 1);
+  touchTasks();
+}
+export function copyTask(t) {
+  t = findTask(t?.id);
+  if (!t || !roomForCopies(1)) return null;
+  closeRow();
+  const c = insertCopy(t);
+  touchTasks();
+  toast('Задача скопирована', () => dropCopies([c.id]));
+  return c;
+}
+export function copyTasks(list) {
+  list = list.map(t => findTask(t.id)).filter(Boolean);
+  if (!roomForCopies(list.length)) return [];
+  const copies = list.map(insertCopy);
+  touchTasks();
+  const n = copies.length;
+  toast(n === 1 ? 'Задача скопирована' : `Скопировано: ${n} ${plural(n, 'задача', 'задачи', 'задач')}`, () => dropCopies(copies.map(c => c.id)));
+  return copies;
 }
 export function completeRepeat(t, today = todayKey()) {
   const next = nextOccurrence(t.rep, t.date || today, today);
@@ -787,6 +844,7 @@ function listAct(el) {
   if (a === 'all-arch') return archiveOverdue();
   if (a === 'late-toggle') { tv.lateOpen = !tv.lateOpen; return renderList(); }
   if (a === 'all-days') { tv.wday = null; return renderList(); }
+  if (a === 'copy' && t) { closeRow(); return copyTask(t); }
   if (a === 'move' && t) { closeRow(); return openMove([t]); }
   if (a === 'arch' && t) { closeRow(); return archiveTask(t); }
   if (a === 'restore' && t) { closeRow(); return restoreTask(t); }
@@ -891,7 +949,7 @@ function paintSel() {
   const open = selRows().filter(r => !r.classList.contains('done'));
   $('tSelAll').textContent = open.length && open.every(r => tv.sel.has(r.dataset.id)) ? 'Снять' : 'Все';
   const list = selTasks(), act = list.filter(t => !t.done);
-  for (const b of $('tSelBar').querySelectorAll('button')) b.disabled = !(b.dataset.s === 'del' ? list.length : act.length);
+  for (const b of $('tSelBar').querySelectorAll('button')) b.disabled = !(b.dataset.s === 'del' || b.dataset.s === 'copy' ? list.length : act.length);
   $('tSelBar').querySelector('[data-s=list]').hidden = !listsOf().length;
 }
 $('tSelDone').onclick = () => exitSelect();
@@ -912,6 +970,11 @@ $('tSelBar').onclick = async e => {
   if (!b || b.disabled || !tv.sel) return;
   const list = selTasks(), act = list.filter(t => !t.done), n = act.length, today = todayKey(), now = Date.now();
   const cnt = k => `${k} ${plural(k, 'задача', 'задачи', 'задач')}`;
+  if (b.dataset.s === 'copy') {
+    const copies = copyTasks(list);
+    if (copies.length) exitSelect();
+    return;
+  }
   if (b.dataset.s === 'move') return openMove(act, () => exitSelect());
   if (b.dataset.s === 'list') {
     const cur = new Set(act.map(t => t.list || ''));
@@ -1004,6 +1067,7 @@ export function openTaskForm(t = null, date = null) {
   $('tfTitle').textContent = t ? 'Задача' : 'Новая задача';
   $('tfSubmit').textContent = t ? 'Сохранить' : 'Добавить';
   $('tfDelete').hidden = !t;
+  $('tfCopy').hidden = !t;
   $('tfArchive').hidden = !t || t.done;
   $('tfArchive').textContent = t?.archivedAt ? 'Вернуть' : 'В архив';
   $('tfText').value = t?.text || '';
@@ -1239,6 +1303,12 @@ $('tfDelete').onclick = () => {
   tf.base = tfSnap();
   closeOverlay($('tFormOv'));
   if (t) deleteTask(t);
+};
+$('tfCopy').onclick = () => {
+  const t = findTask(tf.id);
+  tf.base = tfSnap();
+  closeOverlay($('tFormOv'));
+  if (t) copyTask(t);
 };
 $('tfArchive').onclick = () => {
   tf.arch = true;

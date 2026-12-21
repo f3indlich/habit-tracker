@@ -6,7 +6,7 @@ const R = [], ok = (name, cond, info = '') => R.push((cond ? 'PASS ' : 'FAIL ') 
 const T = todayKey(), ago = n => key(addDays(new Date(), -n));
 
 const src = await (await fetch((window.__serverSrc || 'supabase/functions/send-reminders/index.ts') + '?x=' + Date.now())).text();
-const S = new parent.Function(src.replace(/^import .*$/mg, '').replace(/if \(typeof Deno[\s\S]*$/, '') + '\nreturn { pendingToday, goalReminders, goalText, habitMessages, smartDue, smartPayload, smartCfg, inQuiet, dueReminders, payloadFor, localNow, SMART_TAG, SMART_KEYS, taskReminders, taskFireAt, taskPayload, taskBody };')();
+const S = new parent.Function(src.replace(/^import .*$/mg, '').replace(/if \(typeof Deno[\s\S]*$/, '') + '\nreturn { pendingToday, goalReminders, goalText, habitMessages, smartDue, smartPayload, smartCfg, inQuiet, dueReminders, payloadFor, localNow, SMART_TAG, SMART_KEYS, taskReminders, taskFireAt, taskPayload, taskBody, logsToDrop };')();
 
 const H = (id, extra = {}) => ({ id, name: 'Н-' + id, created: ago(60), ...extra });
 const ids = l => l.map(h => h.id).join();
@@ -290,6 +290,15 @@ ok('merge takes remote smart when local unchanged', mg.smart?.at === '20:00');
   ok('skipped abstinence excluded', !S.pendingToday(d, day).length);
   const tasks = [{ id: 't', date: day, time: '23:59', remind: 0 }];
   ok('late task keeps original day', S.taskReminders({ tasks }, tz, now)[0]?.day === day);
+}
+{
+  const drops = S.logsToDrop([
+    { keys: ['h1'], day: '2026-01-01', delivered: true, failed: false },
+    { keys: ['task-due:x'], day: '2026-01-01', delivered: false, failed: true },
+    { keys: ['kept'], day: '2026-01-02', delivered: true, failed: true },
+    { keys: ['quiet'], day: '2026-01-02', delivered: false, failed: false },
+  ]);
+  ok('failed due rolls back and a delivered habit does not', drops.length === 1 && drops[0].habit_id === 'task-due:x' && drops[0].day === '2026-01-01', drops);
 }
 ok('no page errors', __errs.length === 0, __errs);
 return R.join('\n');

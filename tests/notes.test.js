@@ -246,6 +246,11 @@ ok('strip allows vertical scroll only', getComputedStyle(strip).touchAction === 
   }
   ok('reminder block per state', seen.off.startsWith('off,false') && seen.login === 'login,true,true,true,false,false,true' && seen.ready === 'ready,true,true,true,false,false,true'
     && seen.on === 'on,true,true,false,true,true,true' && seen.denied === 'denied,true,true,false,false,false,false', seen);
+  ok('denied status names the block', $('pushText').textContent.includes('заблокированы'));
+  p = 'granted'; cloud.enabled = true; cloud.session = { user: { id: 'x' } }; push.sub = {}; push.lastOk = '2026-12-14T12:30:00+10:00';
+  renderPush();
+  ok('on status shows timezone and last send', $('pushText').textContent.includes('Часовой пояс') && $('pushText').textContent.includes('Последняя отправка'), $('pushText').textContent);
+  push.lastOk = null;
   // tileNotify always opens the notify page (even when reminders are on)
   cloud.enabled = true; cloud.session = { user: { id: 'x' } }; push.sub = {}; p = 'granted';
   renderPush();
@@ -340,5 +345,17 @@ ok('service worker keeps setting across versions', /k !== PREFS/.test(swSrc) && 
   closeOverlay($('histOv')); setHist(null); await wait(400);
 }
 
+{
+  const now = Date.now(), week = 7 * 864e5;
+  ok('first launch has no export nag', exportNagDue(now, 0, 0, true) === false);
+  ok('export nag stays quiet for a week', exportNagDue(now, now - 6 * 864e5, 0, true) === false);
+  ok('export nag appears after a week', exportNagDue(now, now - 8 * 864e5, 0, true) === true);
+  ok('export nag does not repeat inside a week', exportNagDue(now, now - 8 * 864e5, now - 864e5, true) === false);
+  ok('export nag needs habits', exportNagDue(now, now - week - 1, 0, false) === false);
+  localStorage.removeItem(EXPORT_AT);
+  markExport(now);
+  ok('a saved copy writes the export stamp', localStorage.getItem(EXPORT_AT) === String(now));
+  localStorage.removeItem(EXPORT_AT);
+}
 ok('no page errors', __errs.length === 0, __errs);
 return R.join('\n');

@@ -1,4 +1,4 @@
-import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1r';
+import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, TEST_MODE, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1r';
 import { IC, iconHTML, ICON_STYLES, ICONS } from './icons.js?v=1.1r';
 import { normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1r';
 import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.1r';
@@ -265,19 +265,42 @@ $('swRow').onclick = e => {
   morph(() => { applyColors(); $('swRow').querySelector(`[data-c="${b.dataset.c}"]`)?.focus({ preventScroll: true }); });
 };
 
+export const EXPORT_AT = NS + '-export-at';
+export const EXPORT_NAG = NS + '-export-nag';
+export const EXPORT_WEEK = 7 * 864e5;
+export function markExport(now = Date.now()) {
+  try { localStorage.setItem(EXPORT_AT, String(now)); } catch {}
+}
+export function exportNagDue(now, at, nag, hasHabits) {
+  if (!hasHabits || !at) return false;
+  if (now - at < EXPORT_WEEK) return false;
+  if (nag && now - nag < EXPORT_WEEK) return false;
+  return true;
+}
+export function maybeExportNag() {
+  if (TEST_MODE || !state.habits?.length) return;
+  const now = Date.now();
+  let at = 0, nag = 0;
+  try { at = +localStorage.getItem(EXPORT_AT) || 0; nag = +localStorage.getItem(EXPORT_NAG) || 0; } catch {}
+  if (!at) { markExport(now); return; }
+  if (!exportNagDue(now, at, nag, true)) return;
+  try { localStorage.setItem(EXPORT_NAG, String(now)); } catch {}
+  toast('Давно не сохраняли копию данных', () => exportData(), 'Сохранить');
+}
 export async function exportData() {
   if (vaultEnabled() && !hasDek()) return toast('Сначала разблокируйте данные', null, '');
   const name = `habits-${todayKey()}.json`;
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const file = new File([blob], name, { type: 'application/json' });
   if (matchMedia('(display-mode: standalone)').matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Трекер привычек' }); return; }
+    try { await navigator.share({ files: [file], title: 'Трекер привычек' }); markExport(); return; }
     catch (err) { if (err.name === 'AbortError') return; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
+  markExport();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 $('exportBtn').onclick = exportData;

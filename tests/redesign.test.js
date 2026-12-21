@@ -223,7 +223,8 @@ const closeAll = async () => { for (const o of [...document.querySelectorAll('.o
   ok('week header names the month and the week', /^.+· \d+ неделя$/.test($('tWkMonth').textContent.trim()), $('tWkMonth').textContent);
   $('tMoreBtn').click();
   const moreLbls = [...[...document.querySelectorAll('.menu')].at(-1).querySelectorAll('button .lbl')].map(x => x.textContent);
-  ok('more menu lists sections, then actions', moreLbls.slice(0, 6).join() === 'Когда-нибудь,Выполненные,Архив,Выбрать задачи,Месяц целиком,Создать список' && moreLbls.includes('Виды…') && !moreLbls.includes('Новый вид…'), moreLbls);
+  ok('more menu lists sections, then actions', moreLbls.slice(0, 7).join() === 'Когда-нибудь,Выполненные,Архив,Перенести просроченное на сегодня,Выбрать задачи,Месяц целиком,Создать список' && moreLbls.includes('Виды…') && !moreLbls.includes('Новый вид…'), moreLbls);
+  ok('more menu does not print a missing icon', ![...[...document.querySelectorAll('.menu')].at(-1).querySelectorAll('button')].some(b => b.textContent.includes('undefined')));
   const pd = el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   pd($('tMoreBtn')); $('tMoreBtn').click();
   ok('second tap on the more button closes the menu', ![...document.querySelectorAll('.menu')].some(m => m.style.pointerEvents !== 'none'));

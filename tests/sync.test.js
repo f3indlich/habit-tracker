@@ -68,12 +68,15 @@ ok('conflicting edits from two devices are merged', !!row1().data.log[todayKey()
 ok('merged version is pushed once', row1().version === 3, row1().version);
 ok('local state receives remote edits', !!findHabit('p') && state.log[ago(1)]?.g === 1 && state.log[todayKey()]?.g === 1);
 ok('local and cloud are equal after merge', same(state, normalize(clone(row1().data))));
+ok('merge of both sides says so', $('toast').classList.contains('show') && $('toastText').textContent.includes('Объединено с другим устройством'), $('toastText').textContent);
+hideToast();
 
 const renamed = clone(row1().data);
 renamed.habits.find(h => h.id === 'g').name = 'Чтение книг';
 db.rows.u1 = { data: renamed, version: 4 };
 await cloudCheck(); await wait(300);
 ok('remote rename arrives on check', findHabit('g').name === 'Чтение книг' && cloud.status === 'ok');
+ok('one-sided pull stays quiet', !$('toast').classList.contains('show'), $('toastText').textContent);
 
 const before = db.ops.length;
 await cloudCheck(); await wait(200);

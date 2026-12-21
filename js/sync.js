@@ -199,13 +199,19 @@ export async function cloudPull() {
     saveBase(row.version, remotePlain);
     if (!same(merged, state)) applyState(merged);
     retireVaultToPlaintext();
+    render();
     return true;
   }
   if (row.version === base.version) return !same(state, base.data);
   const remote = normalize(row.data);
+  const basePlain = base.data ? normalize(base.data) : emptyState();
+  const bothSides = !same(state, basePlain) && !same(remote, basePlain);
   const merged = normalize(mergeStates(base.data, state, keepTasksFromOldApp(row.data, remote, state)));
   saveBase(row.version, remote);
-  if (!same(merged, state)) applyState(merged);
+  if (!same(merged, state)) {
+    if (bothSides) toast('Объединено с другим устройством', null, '');
+    applyState(merged);
+  }
   return !same(merged, remote);
 }
 
@@ -222,7 +228,7 @@ export async function cloudPush() {
         if (!vaultLocked && !isSealed(sealedPending)) disableVault();
         else { setSync('error', 'Сначала разблокируйте данные'); return; }
       }
-      if (vaultEnabled() && hasDek()) retireVaultToPlaintext();
+      if (vaultEnabled() && hasDek()) { retireVaultToPlaintext(); render(); }
       // Sealed cloud / empty merge-base: always push plaintext after migration.
       if (base.version != null && !isSealed(base.data) && same(state, base.data)) { done = true; break; }
       const payload = JSON.parse(JSON.stringify(state));

@@ -361,6 +361,19 @@ ok('push done uses the day goal target', count(findHabit('g1'), new Date()) === 
   reset(); await wait(100);
 }
 
+{
+  setPref(PRIV_BG_STORE, '');
+  await setPin('2468');
+  unlock();
+  dispatchEvent(new Event('pagehide'));
+  ok('leaving the app without the switch keeps private open', unlocked);
+  setPref(PRIV_BG_STORE, '1');
+  dispatchEvent(new Event('pagehide'));
+  ok('leaving the app with the switch closes private', !unlocked);
+  setPref(PRIV_BG_STORE, '');
+  reset();
+}
+
 reset();
 ok('unlock state not persisted', ![...Object.keys(localStorage), ...Object.keys(sessionStorage)].some(k => /unlock/i.test(k + localStorage.getItem(k))));
 ok('no page errors', __errs.length === 0, __errs);

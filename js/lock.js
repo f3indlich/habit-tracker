@@ -1,4 +1,4 @@
-import { $, esc, isIOS } from './core.js?v=1.1r';
+import { $, esc, getPref, isIOS, NS, setPref } from './core.js?v=1.1r';
 import { IC } from './icons.js?v=1.1r';
 import { findHabit, markVaultLocked, openVaultSession, retireVaultToPlaintext, save, sealedPending, setMap, setState, state, vaultLocked, wipeLocalSealedOnly } from './storage.js?v=1.1r';
 import { closeMenu, closeOverlay, openOverlay, shownOverlays, toast } from './ui.js?v=1.1r';
@@ -13,6 +13,8 @@ import { flushPendingDone } from './push.js?v=1.1r';
 import { addLongPress, b64, hasPin, IDLE_MS, isPrivate, LOCK_STORE, lockWait, readLock, setPin, setUnlocked, tryPin, unb64, unlocked, validPin, writeLock } from './privacy.js?v=1.1r';
 import { clearDek, clearDekSession, hasDek, isSealed, unlockWithPassword, unlockWithPin, unlockWithPrf, unlockWithRecovery, vaultEnabled, vaultKinds } from './vault.js?v=1.1r';
 
+export const PRIV_BG_STORE = NS + '-priv-bg';
+export const privBgOn = () => getPref(PRIV_BG_STORE, '') === '1';
 export const FACE = isIOS ? 'Face ID или Touch ID' : 'отпечаток пальца или распознавание лица';
 export const WIPE_WORD = 'СТЕРЕТЬ';
 export let lockMode = null;
@@ -168,8 +170,8 @@ function bumpIdle() {
   if (unlocked) idleTimer = setTimeout(lockNow, IDLE_MS);
 }
 function onBackground() {
-  // Soft UX: keep private unlocked in background; idle timer still locks after IDLE_MS.
   if (authBusy) return;
+  if (privBgOn() && unlocked) lockNow();
 }
 for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, () => { if (unlocked) bumpIdle(); }, { capture: true, passive: true });
 addEventListener('scroll', () => { if (unlocked) bumpIdle(); }, { capture: true, passive: true });
@@ -335,11 +337,14 @@ export function openLockSettings() {
   if (!unlocked && !(vaultEnabled() && hasDek())) return;
   if (vaultEnabled() && hasDek()) {
     retireVaultToPlaintext();
+    render();
     toast('Шифрование отключено — напоминания снова могут приходить', null, '');
   }
   const rec = readLock();
   sheet('settings', 'Личные привычки', `
     <div class="set-card">
+      <button type="button" class="set-row" id="lockBg"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b id="lockBgLbl">Закрывать личное, когда ухожу из приложения</b></span>
+        <span class="switch" role="switch" aria-checked="${privBgOn()}" aria-labelledby="lockBgLbl"><span></span></span></button>
       <button type="button" class="set-row" id="lockChange"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Сменить PIN</b></span></button>
       <button type="button" class="set-row" id="lockFaceRow" hidden><span class="set-ic">${IC.face}</span><span class="set-txt"><b>${esc(FACE[0].toUpperCase() + FACE.slice(1))}</b></span>
         <span class="switch" role="switch" aria-checked="${!!rec.cred}"><span></span></span></button>
@@ -349,6 +354,10 @@ export function openLockSettings() {
   faceAvailable().then(ok => {
     if (ok && $('lockFaceRow')) $('lockFaceRow').hidden = false;
   });
+  $('lockBg').onclick = () => {
+    setPref(PRIV_BG_STORE, privBgOn() ? '' : '1');
+    $('lockBg').querySelector('.switch').setAttribute('aria-checked', privBgOn());
+  };
   $('lockChange').onclick = showChange;
   if ($('lockFaceRow')) $('lockFaceRow').onclick = async () => {
     const r = readLock();
@@ -366,6 +375,7 @@ export function openVaultSetup() {
   }
   if (hasDek()) {
     retireVaultToPlaintext();
+    render();
     toast('Шифрование отключено — напоминания снова могут приходить', null, '');
     return;
   }
@@ -513,6 +523,7 @@ function showOff() {
   };
 }
 
+$('vaultBanner')?.addEventListener('click', () => openVaultSetup());
 $('lockOv')._guard = () => {
   setTimeout(() => { if (!$('lockOv')._shown) { clearBody(); authBusy = false; } }, 400);
   return true;

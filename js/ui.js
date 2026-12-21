@@ -647,7 +647,7 @@ export function openMenu(anchor, items) {
     if (it === '-') { menuEl.append(document.createElement('hr')); continue; }
     if (it.header) { const h = document.createElement('div'); h.className = 'menu-h'; h.textContent = it.header; menuEl.append(h); continue; }
     const b = document.createElement('button');
-    b.innerHTML = `${it.icon}<span class="lbl"></span>`;
+    b.innerHTML = `${it.icon || ''}<span class="lbl"></span>`;
     b.querySelector('.lbl').textContent = it.label;
     if (it.danger) b.classList.add('danger');
     if (it.note != null) { const n = document.createElement('span'); n.className = 'menu-n'; n.textContent = it.note; b.append(n); }

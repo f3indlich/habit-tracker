@@ -98,6 +98,8 @@
     <button class="ghost icon-btn" id="next" title="Следующая неделя"><svg class="ic" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg></button>
   </div>
 
+  <button type="button" class="vault-banner" id="vaultBanner" hidden>Откройте данные один раз — напоминания снова смогут приходить</button>
+
   <div class="card hero" id="hero">
     <div class="hero-text">
       <div class="hero-n"><b id="heroDone">0</b>из <span id="heroTotal">0</span> выполнено<span id="heroPart"></span></div>
@@ -1016,6 +1018,7 @@
 <div class="overlay page tab-page" id="tasksOv" data-tab="tasks" hidden>
   <div class="sheet" id="tSheet" role="dialog" aria-labelledby="tTitle">
     <div class="t-selbar" id="tSelBar" role="toolbar" aria-label="Действия с выбранными задачами" hidden>
+      <button type="button" data-s="copy"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg><span>Копия</span></button>
       <button type="button" data-s="move"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3.5"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="M11 13l2.5 2.5L11 18"/></svg><span>Перенести</span></button>
       <button type="button" data-s="list"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg><span>В список</span></button>
       <button type="button" data-s="done"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12l3 3 6-6"/></svg><span>Выполнено</span></button>
@@ -1112,6 +1115,7 @@
       </div>
       <div class="form-actions t-form-actions">
         <button type="button" class="danger" id="tfDelete">Удалить</button>
+        <button type="button" id="tfCopy" hidden>Копия</button>
         <button type="button" id="tfArchive" hidden>В архив</button>
         <button type="submit" class="primary" id="tfSubmit">Сохранить</button>
       </div>

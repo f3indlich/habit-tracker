@@ -1318,7 +1318,10 @@ body.tip-on .fab { opacity: 0; pointer-events: none; transition: opacity .2s var
 @media (max-width: 360px) { .hab-row .hr-bar { display: none; } }
 #setBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #setBtn.pressing { transform: scale(.92); transition: transform .6s var(--ease); }
+.vault-banner { display: block; width: 100%; margin: 0 0 12px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--border)); border-radius: 14px; background: color-mix(in srgb, var(--warn) 14%, var(--card)); color: var(--text); font: inherit; font-size: 14px; font-weight: 650; text-align: left; }
+.vault-banner[hidden] { display: none; }
 .priv-bar { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: -4px auto 12px; padding: 4px 12px; min-height: 32px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--card)); color: var(--accent); font-size: 13px; font-weight: 600; animation: rise .4s var(--ease-std) both; }
+.help-log-note { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 .priv-bar .ic { width: 16px; height: 16px; flex: none; }
 .priv-sec { padding: 12px 10px 4px; border-radius: 22px; background: color-mix(in srgb, var(--accent) 7%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }
 .priv-sec .sec-h { color: var(--accent); margin-bottom: 8px; }
@@ -1607,9 +1610,9 @@ body.recede .wrap { transform: scale(var(--recede)); }
 .t-row.open .t-fg { transform: translateX(calc(-1 * var(--sw))); }
 .t-acts { position: absolute; inset: 0; padding: 0 4px 0 0; gap: 0; display: flex; justify-content: flex-end; background: var(--bg); visibility: hidden; }
 .t-row.open .t-acts, .t-row.swiping .t-acts { visibility: visible; }
-.t-acts button { flex: none; width: 72px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; }
+.t-acts button { flex: none; width: var(--sb, 72px); min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; }
 .t-acts button:hover:not(:disabled) { background: transparent; border: 0; color: var(--muted); }
-.t-acts i { width: 64px; height: 34px; display: grid; place-items: center; border-radius: 17px; color: #fff; background: var(--neutral); }
+.t-acts i { width: min(64px, calc(var(--sb, 72px) - 8px)); height: 34px; display: grid; place-items: center; border-radius: 17px; color: #fff; background: var(--neutral); }
 .t-acts [data-act=del] i { background: var(--danger); }
 .t-acts svg.ic { stroke: #fff; }
 .t-acts svg.ic { width: 20px; height: 20px; }
@@ -1687,8 +1690,9 @@ body.recede .wrap { transform: scale(var(--recede)); }
 .t-date-btn em { margin-left: auto; font-style: normal; font-weight: 400; color: var(--muted); }
 .t-form-actions button { flex: 1; min-height: 46px; }
 .t-form-actions .primary { flex: 1.6; }
-.form > .t-form-actions button { flex: 0 1 auto; padding: 0 16px; }
-.form > .t-form-actions .primary { flex: 1 1 auto; padding: 0 16px; }
+.form > .t-form-actions { flex-wrap: wrap; }
+.form > .t-form-actions button { flex: 1 1 auto; padding: 0 16px; }
+.form > .t-form-actions .primary { flex: 1 1 100%; padding: 0 16px; }
 .pseg.t-limit { flex: none; grid-template-columns: repeat(3, 44px); gap: 2px; padding: 3px; border-radius: 16px; }
 .pseg.t-limit button { height: 36px; border-radius: 9px; }
 @media (max-width: 480px) { .top { position: relative; } .top .today-pill { position: absolute; top: -10px; right: 0; width: auto; height: 28px; padding: 0 10px; gap: 5px; font-size: 13px; } .top .today-pill svg.ic { width: 14px; height: 14px; } }
@@ -2140,6 +2144,8 @@ button { border-radius: 14px; }
 #tdCal > * { background-image: none; }
 .t-acts [data-act=move] i { background: var(--accent); }
 .t-acts [data-act=move] svg.ic { stroke: var(--accent-ink); }
+.t-acts [data-act=copy] i { background: var(--accent); }
+.t-acts [data-act=copy] svg.ic { stroke: var(--accent-ink); }
 .t-row.t-pend .t-text { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 70%, transparent); transition: color .2s; }
 .t-row.t-pend .t-meta { opacity: .55; }
 .t-row.t-sel .t-fg { cursor: pointer; transition: background-color .18s var(--ease-out); }
@@ -2161,8 +2167,11 @@ body.t-selecting .tabbar { opacity: 0; transform: translateY(14px); }
 body.t-selecting .tabbar * { pointer-events: none !important; }
 body.t-selecting #tSheet { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 .t-selbar { position: fixed; z-index: 12; left: 50%; bottom: calc(var(--tab-bottom) - var(--vgap, 0px)); width: min(440px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); height: 64px; transform: translateX(-50%); display: flex; padding: 4px; border-radius: 32px; background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); box-shadow: inset 0 1px .5px var(--glass-hi), inset 0 0 0 .5px var(--glass-edge), var(--glass-sh); animation: selbar-in .32s var(--ease-sheet); }
+.t-selbar:has([data-s=list]:not([hidden])) { width: min(460px, calc(100% - 8px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
 .t-selbar[hidden] { display: none; }
 .t-selbar button { flex: 1; min-width: 0; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 2px; border: 0; border-radius: 28px; background: transparent; color: var(--accent); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.t-selbar:has([data-s=list]:not([hidden])) button { font-size: 10px; padding: 0; letter-spacing: -.02em; }
+@media (max-width: 340px) { .t-selbar:has([data-s=list]:not([hidden])) button { font-size: 9px; } }
 .t-selbar button[hidden] { display: none; }
 .t-selbar button:hover:not(:disabled) { border: 0; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .t-selbar button.t-sel-del { color: var(--danger); }

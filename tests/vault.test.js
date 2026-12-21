@@ -37,6 +37,10 @@ const sample = normalize({
   await unlockWithPin('4242');
   await openVaultSession();
   ok('open restores habits', state.habits?.[0]?.name === 'Вода');
+  render();
+  ok('banner stays while sealed copy is still pending', !$('vaultBanner').hidden);
+  openVaultSetup();
+  ok('setup hides the banner after encryption is turned off', $('vaultBanner').hidden && !vaultEnabled());
 
   retireVaultToPlaintext();
   ok('retire clears vault meta', !vaultEnabled() && !hasDek() && !vaultLocked);
@@ -143,6 +147,18 @@ ok('save does not re-seal', (() => {
   ok('orphan wipe clears local sealed', !vaultLocked && !isSealed(JSON.parse(localStorage.getItem(STORE_KEY) || 'null')) && !$('lockOv')._shown);
   ok('orphan wipe does not leave a cloud push queued', cloud.timer == null);
   ok('orphan wipe drops sync base', !localStorage.getItem(BASE_STORE));
+  wipe();
+}
+
+{
+  wipe();
+  adoptSealed({ sealed: true, v: 1, iv: 'YQ==', ct: 'YQ==' });
+  render();
+  ok('vault banner while sealed', !!$('vaultBanner') && !$('vaultBanner').hidden && $('vaultBanner').textContent.includes('напоминания'));
+  ok('push status mentions old encryption', vaultQuietLine().includes('старое шифрование'));
+  retireVaultToPlaintext();
+  render();
+  ok('vault banner gone after retire', $('vaultBanner').hidden && vaultQuietLine() === '');
   wipe();
 }
 

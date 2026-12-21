@@ -1,5 +1,5 @@
 import { $, getPref, HHMM, isIOS, isStandalone, isToday, key, NOTIFY_STORE, setPref, TEST_MODE } from './core.js?v=1.1r';
-import { count, findHabit, goalRemindOf, normGoalRemind, normSmart, save, smartOf, state, targetOn, vaultLocked } from './storage.js?v=1.1r';
+import { count, findHabit, goalRemindOf, normGoalRemind, normSmart, save, sealedPending, smartOf, state, targetOn, vaultLocked } from './storage.js?v=1.1r';
 import { closeOverlay, openOverlay, toast } from './ui.js?v=1.1r';
 import { changeCount, render, setViewDate, viewDate } from './render.js?v=1.1r';
 import { form } from './form.js?v=1.1r';
@@ -7,11 +7,11 @@ import { openSetPage, renderSettings } from './settings.js?v=1.1r';
 import { cloud, cloudCfg, renderAccount } from './sync.js?v=1.1r';
 import { isPrivate, unlocked, visibleHabits } from './privacy.js?v=1.1r';
 import { doneTaskFromPush } from './tasksui.js?v=1.1r';
-import { hasDek } from './vault.js?v=1.1r';
+import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1r';
 
 export const push = {
   supported: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
-  sub: null, busy: false,
+  sub: null, busy: false, lastOk: null,
 };
 export const pushTz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 export function tzName() {
@@ -58,14 +58,42 @@ $('notifyList').onclick = e => {
 };
 if ('caches' in window) storeNotifyMode(notifyMode());
 
+export function vaultQuietLine() {
+  if (vaultLocked || isSealed(sealedPending) || (vaultEnabled() && !hasDek())) return 'Сначала снимите старое шифрование — тогда напоминания снова смогут приходить.';
+  return '';
+}
+export function formatLastOk(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return '';
+  return 'Последняя отправка: ' + d.toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+}
+export function pushStatusLine(st = pushState()) {
+  const bits = [];
+  if (st === 'on') bits.push(`Часовой пояс: ${tzName()}`);
+  else if (PUSH_TEXT[st]) bits.push(PUSH_TEXT[st][1]);
+  const quiet = vaultQuietLine();
+  if (quiet) bits.push(quiet);
+  if (st === 'on') bits.push(formatLastOk(push.lastOk));
+  return bits.filter(Boolean).join(' ');
+}
+export async function refreshLastOk() {
+  if (!cloud.sb || !cloud.session || !push.sub?.endpoint) return;
+  try {
+    const { data, error } = await cloud.sb.from('push_subscriptions').select('last_ok').eq('endpoint', push.sub.endpoint).maybeSingle();
+    if (error) return;
+    push.lastOk = data?.last_ok || null;
+    if ($('pushText') && pushState() === 'on') $('pushText').textContent = pushStatusLine('on');
+  } catch {}
+}
 export function renderPush() {
   const st = pushState();
   $('pushGroup').hidden = st === 'off';
   renderNotify();
   if (st === 'off') return renderRemindHint();
-  const [title, text] = PUSH_TEXT[st];
+  const [title] = PUSH_TEXT[st];
   $('pushTitle').textContent = title;
-  $('pushText').textContent = st === 'on' ? `Часовой пояс: ${tzName()}` : text;
+  $('pushText').textContent = pushStatusLine(st);
+  if (st === 'on') refreshLastOk();
   $('pushIc').dataset.on = st === 'on';
   $('pushOn').hidden = !(st === 'ready' || st === 'login');
   $('pushOnLabel').textContent = st === 'login' ? 'Войти в аккаунт' : 'Включить напоминания';

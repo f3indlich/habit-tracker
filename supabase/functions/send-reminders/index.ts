@@ -453,6 +453,16 @@ function duePayload(list) {
   return { title: `Сроки задач: ${vis.length}`, body: vis.map(r => r.text).join(', '), tag: 'tasks-due-' + vis[0].day, task: true, ids: [] };
 }
 
+/** Keys to drop from push_log: a kind that never reached a live subscription. */
+function logsToDrop(parts) {
+  const out = [];
+  for (const p of parts || []) {
+    if (!p || p.delivered || !p.failed) continue;
+    for (const k of p.keys || []) if (k) out.push({ habit_id: k, day: p.day });
+  }
+  return out;
+}
+
 function safeEqual(a, b) {
   const x = new TextEncoder().encode(String(a)), y = new TextEncoder().encode(String(b));
   if (x.length !== y.length) return false;
@@ -539,36 +549,44 @@ if (typeof Deno !== 'undefined') {
       if (smart) summary[smart.kind === 'evening' ? 'smart' : 'repeat']++;
       summary.goals += goals.length;
       summary.tasks += tasks.length + dues.length;
-      const bodies = [];
-      if (fresh.length || smart) {
-        const today = localNow(tz, now).day;
-        for (const msg of habitMessages(fresh, smart, today)) bodies.push(JSON.stringify({ ...msg, url: './' }));
-      }
-      if (goals.length) bodies.push(JSON.stringify({ ...goalPayload(goals), url: './' }));
-      if (tasks.length) bodies.push(JSON.stringify({ ...taskPayload(tasks), url: './' }));
-      if (dues.length) bodies.push(JSON.stringify({ ...duePayload(dues), url: './' }));
-      let delivered = 0, transient = 0;
+      const today = localNow(tz, now).day;
+      const parts = [];
+      const habitDays = [...new Set([...fresh.map(h => h.day), ...(smart ? [smart.day] : [])])];
+      const habitMsgs = habitMessages(fresh, smart, today);
+      habitDays.forEach((day, i) => {
+        const keys = [
+          ...fresh.filter(h => h.day === day).flatMap(h => h.slotKeys),
+          ...(smart?.day === day ? [smart.key] : []),
+        ];
+        parts.push({ keys, day, body: JSON.stringify({ ...habitMsgs[i], url: './' }), delivered: false, failed: false });
+      });
+      if (goals.length) parts.push({ keys: goals.map(g => g.key), day: goals[0].day, body: JSON.stringify({ ...goalPayload(goals), url: './' }), delivered: false, failed: false });
+      if (tasks.length) parts.push({ keys: tasks.flatMap(t => t.keys), day: tasks[0].day, body: JSON.stringify({ ...taskPayload(tasks), url: './' }), delivered: false, failed: false });
+      if (dues.length) parts.push({ keys: dues.map(t => t.key), day: dues[0].day, body: JSON.stringify({ ...duePayload(dues), url: './' }), delivered: false, failed: false });
       for (const s of list) {
-        for (const body of bodies) {
+        let dead = false;
+        for (const part of parts) {
+          if (dead) break;
           try {
-            await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 3600, urgency: 'high' });
-            summary.sent++; delivered++;
+            await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, part.body, { TTL: 3600, urgency: 'high' });
+            summary.sent++;
+            part.delivered = true;
+            await db.from('push_subscriptions').update({ last_ok: new Date().toISOString() }).eq('endpoint', s.endpoint);
           } catch (err) {
             if (err?.statusCode === 404 || err?.statusCode === 410) {
               await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
               summary.removed++;
+              dead = true;
               break;
             }
-            summary.failed++; transient++;
+            summary.failed++;
+            part.failed = true;
             console.error('push failed', err?.statusCode, err?.body || err?.message);
           }
         }
       }
-      if (!delivered && transient) {
-        for (const h of fresh) await db.from('push_log').delete().eq('user_id', row.user_id).eq('day', h.day).in('habit_id', h.slotKeys);
-        if (smart) await db.from('push_log').delete().eq('user_id', row.user_id).eq('day', smart.day).eq('habit_id', smart.key);
-        for (const g of goals) await db.from('push_log').delete().eq('user_id', row.user_id).eq('day', g.day).eq('habit_id', g.key);
-        for (const t of tasks) await db.from('push_log').delete().eq('user_id', row.user_id).eq('day', t.day).in('habit_id', t.keys);
+      for (const drop of logsToDrop(parts)) {
+        await db.from('push_log').delete().eq('user_id', row.user_id).eq('day', drop.day).eq('habit_id', drop.habit_id);
       }
     }
 

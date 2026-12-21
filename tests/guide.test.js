@@ -165,6 +165,7 @@ ok('changelog page opens over settings', $('logOv')._shown && shownOverlays().po
   ok('changelog retains releases in order', versions.join(',').includes('1.1o,1.1n,1.1m,1.1l,1.1k') && versions.includes('1.0'), versions);
   ok('changelog renders each version once', versions.length === new Set(versions).size && versions.join() === CHANGELOG.map(v => v.ver).join());
   ok('changelog has titles and nonempty notes', CHANGELOG.every(v => v.title.trim() && v.items.length && v.items.every(item => item.trim())));
+  ok('changelog says full-list encryption is gone', $('logBody').textContent.includes('Полное шифрование списка больше не включается'));
 }
 ok('changelog cascade class plays', $('logBody').querySelector('.help-log')?.classList.contains('play'));
 closeOverlay($('logOv')); await wait(400);

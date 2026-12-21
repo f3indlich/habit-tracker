@@ -68,36 +68,61 @@ const wheelTo = (el, i) => { el.dispatchEvent(new KeyboardEvent('keydown', { key
   openTasks();
   await until(() => $('tasksOv')._shown);
   const box = $('tItems');
-  ok('active row: move, archive, delete', acts(box, 'act') === 'move,arch,del');
-  ok('future row: move, archive, delete', acts(box, 'fut') === 'move,arch,del');
-  ok('row without a date: move, archive, delete', acts(box, 'nod') === 'move,arch,del');
-  ok('finished row: delete only', acts(box, 'fin') === 'del');
+  ok('active row: copy, move, archive, delete', acts(box, 'act') === 'copy,move,arch,del');
+  ok('future row: copy, move, archive, delete', acts(box, 'fut') === 'copy,move,arch,del');
+  ok('row without a date: copy, move, archive, delete', acts(box, 'nod') === 'copy,move,arch,del');
+  ok('finished row: copy, then delete', acts(box, 'fin') === 'copy,del');
   ok('finished row does not offer to move', !box.querySelector('.t-row[data-id=fin] [data-act=move]'));
   openArch();
-  ok('archived row: return, then delete', acts(box, 'arc') === 'restore,del');
+  ok('archived row: copy, return, then delete', acts(box, 'arc') === 'copy,restore,del');
   ok('archived row does not offer to move', !box.querySelector('.t-row[data-id=arc] [data-act=move]'));
-  ok('archived row swipe fits two buttons', getComputedStyle(box.querySelector('.t-row[data-id=arc]')).getPropertyValue('--sw').trim() === swipeW(2) + 'px');
+  ok('archived row swipe fits three buttons', getComputedStyle(box.querySelector('.t-row[data-id=arc]')).getPropertyValue('--sw').trim() === swipeW(3) + 'px');
   closeArch();
   const row = box.querySelector('.t-row[data-id=act]'), btns = [...row.querySelectorAll('.t-acts button')];
-  ok('delete is at the right edge', btns[2].getBoundingClientRect().right > btns[1].getBoundingClientRect().right && btns[1].getBoundingClientRect().right > btns[0].getBoundingClientRect().right && Math.abs(btns[2].getBoundingClientRect().right - row.getBoundingClientRect().right) <= 6);
-  ok('swipe width matches three buttons', getComputedStyle(row).getPropertyValue('--sw').trim() === swipeW(3) + 'px');
-  ok('finished row opens only for one button', getComputedStyle(box.querySelector('.t-row[data-id=fin]')).getPropertyValue('--sw').trim() === swipeW(1) + 'px');
+  ok('delete is at the right edge', btns[3].getBoundingClientRect().right > btns[2].getBoundingClientRect().right && btns[2].getBoundingClientRect().right > btns[1].getBoundingClientRect().right && btns[1].getBoundingClientRect().right > btns[0].getBoundingClientRect().right && Math.abs(btns[3].getBoundingClientRect().right - row.getBoundingClientRect().right) <= 6);
+  ok('swipe width matches four buttons', getComputedStyle(row).getPropertyValue('--sw').trim() === swipeW(4) + 'px');
+  ok('finished row opens for two buttons', getComputedStyle(box.querySelector('.t-row[data-id=fin]')).getPropertyValue('--sw').trim() === swipeW(2) + 'px');
   ok('rows are at least 56 px high', row.getBoundingClientRect().height >= 56, row.getBoundingClientRect().height);
   ok('buttons are big enough to tap', btns.every(b => { const r = b.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }));
-  ok('buttons have a text label', btns.map(b => b.textContent.trim()).join() === 'Перенести,В архив,Удалить');
+  ok('buttons have a text label', btns.map(b => b.textContent.trim()).join() === 'Копия,Перенести,В архив,Удалить');
   const cap = b => getComputedStyle(b.querySelector('i')).backgroundColor;
-  ok('delete capsule uses the danger color', cap(btns[2]) === getComputedStyle(document.querySelector('.t-acts [data-act=del] i')).backgroundColor && cap(btns[2]) !== cap(btns[1]));
-  ok('move capsule uses the app color', cap(btns[0]) === getComputedStyle(document.body).getPropertyValue('--accent').trim() || (cap(btns[0]) !== cap(btns[1]) && cap(btns[0]) !== cap(btns[2])), cap(btns[0]));
-  ok('capsule icons are white', getComputedStyle(btns[1].querySelector('svg')).stroke === 'rgb(255, 255, 255)');
+  ok('delete capsule uses the danger color', cap(btns[3]) === getComputedStyle(document.querySelector('.t-acts [data-act=del] i')).backgroundColor && cap(btns[3]) !== cap(btns[2]));
+  ok('move capsule uses the app color', cap(btns[1]) === getComputedStyle(document.body).getPropertyValue('--accent').trim() || (cap(btns[1]) !== cap(btns[2]) && cap(btns[1]) !== cap(btns[3])), cap(btns[1]));
+  ok('capsule icons are white', getComputedStyle(btns[2].querySelector('svg')).stroke === 'rgb(255, 255, 255)');
   ok('labels are 12 px', getComputedStyle(btns[0]).fontSize === '12px');
-  { const grey = cap(btns[1]); openArch(); ok('archive and return capsules share the grey', grey === cap(box.querySelector('.t-row[data-id=arc] [data-act=restore]'))); closeArch(); }
+  { const grey = cap(btns[2]); openArch(); ok('archive and return capsules share the grey', grey === cap(box.querySelector('.t-row[data-id=arc] [data-act=restore]'))); closeArch(); }
 
   $('tTabs').querySelector('[data-t=month]').click();
   tv.day = shift(3); tv.month = new Date(parseKey(tv.day).getFullYear(), parseKey(tv.day).getMonth(), 1); renderTasks();
-  ok('month rows have the same buttons', acts($('tMonthItems'), 'fut') === 'move,arch,del');
+  ok('month rows have the same buttons', acts($('tMonthItems'), 'fut') === 'copy,move,arch,del');
   closeOverlay($('tasksOv'));
   await until(() => $('tasksOv').hidden);
-  ok('home block rows have the same buttons', acts($('dayTasks'), 'act') === 'move,arch,del' && !$('dayTasks').querySelector('[data-id=fin]'));
+  ok('home block rows have the same buttons', acts($('dayTasks'), 'act') === 'copy,move,arch,del' && !$('dayTasks').querySelector('[data-id=fin]'));
+}
+
+{
+  show({ habits: [], log: {}, tasks: [A('src', { date: T, time: '09:30', note: 'Заметка', due: shift(2), reminds: [15], list: 'l1', subs: [{ id: 's1', text: 'Шаг', done: true }], rep: { m: 'cal', n: 1, u: 'd' }, doneCount: 4, lastDone: shift(-1) })], taskLists: [{ id: 'l1', name: 'Дом', color: COLORS[0], updatedAt: 1 }] });
+  openTasks(); await until(() => $('tasksOv')._shown);
+  const src = findTask('src'), before = state.tasks.length;
+  $('tItems').querySelector('.t-row[data-id=src] [data-act=copy]').click(); await until(() => state.tasks.length === before + 1);
+  const copy = state.tasks.find(t => t.id !== 'src');
+  ok('swipe copy adds a second task', !!copy && state.tasks.length === before + 1);
+  ok('copy keeps the text and details', copy && copy.text === src.text && copy.note === 'Заметка' && copy.date === T && copy.time === '09:30' && copy.due === shift(2) && JSON.stringify(copy.reminds) === '[15]' && copy.list === 'l1' && copy.rep?.u === 'd');
+  ok('copy gets a new id and stays open', copy && copy.id !== 'src' && !copy.done && !copy.archivedAt && !copy.doneCount && !copy.lastDone);
+  ok('copy resets subtasks with new ids', copy?.subs?.length === 1 && copy.subs[0].text === 'Шаг' && copy.subs[0].done === false && copy.subs[0].id !== 's1');
+  ok('original task stays as it was', findTask('src').subs[0].done === true && findTask('src').doneCount === 4);
+  ok('copy toast offers undo', $('toastText').textContent === 'Задача скопирована' && !$('toastUndo').hidden);
+  $('toastUndo').click(); await until(() => state.tasks.length === before);
+  ok('undo removes the copy', state.tasks.length === before && !!findTask('src') && !findTask(copy.id));
+  await openForm(findTask('src'));
+  ok('card offers copy for an existing task', !$('tfCopy').hidden && $('tfCopy').textContent === 'Копия');
+  $('tfCopy').click(); await until(() => $('tFormOv').hidden && state.tasks.length === before + 1);
+  ok('copy from the card works', state.tasks.filter(t => t.text === 'Дело src').length === 2);
+  await closeForm();
+  closeOverlay($('tasksOv')); await until(() => $('tasksOv').hidden);
+  await openForm(null, T);
+  ok('new task card has no copy button', $('tfCopy').hidden);
+  await closeForm();
 }
 
 {
