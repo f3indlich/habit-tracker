@@ -1,17 +1,17 @@
-import { $, addDays, COLORS, DAY_C, days, EASE, EASE_IN, EASE_STD, esc, fmtLong, getPref, GROUP_STORE, HERO_C, isToday, isVivid, key, LEGEND_STORE, MONTHS_SHORT, mv, NS, ofDays, OVER_HINT, parseKey, plural, reducedMotion, RING_C, schedText, setPref, spring, STORE, TIMES, todayKey, VIEW_STORE, VIEWS, weekday, WEEKDAYS, withYear } from './core.js?v=1.1r';
-import { IC, setIcon } from './icons.js?v=1.1r';
-import { activeOn, at, count, isAbstain, isDue, isStat, statLead, isWeekly, nextDue, streakText, weekDone, weekQuota, countCap, dayProgress, plannedHabits, findHabit, inLife, isSkipped, lifeEnd, load, missBadge, noteOf, perfectStreak, rawCount, save, sealedPending, setCount, setMap, setSkip, setState, state, targetOn, stepDown, stepOf, stepUp, streak, units, vaultLocked } from './storage.js?v=1.1r';
-import { askConfirm, buildSegments, closeMenu, closeOverlay, countTo, flash, menuEl, openMenu, openOverlay, openPopover, paintSegments, rollNumber, SEG_MAX, shownOverlays, toast, flipAfter } from './ui.js?v=1.1r';
-import { drawEmptyTpl, openCats, openForm } from './form.js?v=1.1r';
-import { day, dayTip, hist, openDay, openHistory, renderDay, renderHistory, setHist } from './history.js?v=1.1r';
-import { userName } from './settings.js?v=1.1r';
-import { queueTips } from './tips.js?v=1.1r';
-import { isPrivate, privateHabits, shownTasks, unlocked, visibleHabits } from './privacy.js?v=1.1r';
-import { openLockSettings } from './lock.js?v=1.1r';
-import { renderGoalStrip } from './goalsui.js?v=1.1r';
-import { dayMarks, dayTasks } from './tasks.js?v=1.1r';
-import { dotsOn, renderDayTasks, tasksOf } from './tasksui.js?v=1.1r';
-import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1r';
+import { $, addDays, COLORS, DAY_C, days, EASE, EASE_IN, EASE_STD, esc, fmtLong, getPref, GROUP_STORE, HERO_C, isToday, isVivid, key, LEGEND_STORE, MONTHS_SHORT, mv, NS, ofDays, OVER_HINT, parseKey, plural, reducedMotion, RING_C, schedText, setPref, spring, STORE, TIMES, todayKey, VIEW_STORE, VIEWS, weekday, WEEKDAYS, withYear } from './core.js?v=1.1s';
+import { IC, setIcon } from './icons.js?v=1.1s';
+import { activeOn, at, count, isAbstain, isDue, isStat, statLead, isWeekly, nextDue, streakText, weekDone, weekQuota, countCap, dayProgress, plannedHabits, findHabit, inLife, isSkipped, lifeEnd, load, missBadge, noteOf, perfectStreak, rawCount, save, sealedPending, setCount, setMap, setSkip, setState, state, targetOn, stepDown, stepOf, stepUp, streak, units, vaultLocked } from './storage.js?v=1.1s';
+import { askConfirm, buildSegments, closeMenu, closeOverlay, countTo, flash, menuEl, openMenu, openOverlay, openPopover, paintSegments, rollNumber, SEG_MAX, shownOverlays, toast, flipAfter } from './ui.js?v=1.1s';
+import { drawEmptyTpl, openCats, openForm } from './form.js?v=1.1s';
+import { day, dayTip, hist, openDay, openHistory, renderDay, renderHistory, setHist } from './history.js?v=1.1s';
+import { userName } from './settings.js?v=1.1s';
+import { queueTips } from './tips.js?v=1.1s';
+import { isPrivate, privateHabits, shownTasks, unlocked, visibleHabits } from './privacy.js?v=1.1s';
+import { openLockSettings } from './lock.js?v=1.1s';
+import { renderGoalStrip } from './goalsui.js?v=1.1s';
+import { dayMarks, dayTasks } from './tasks.js?v=1.1s';
+import { dotsOn, renderDayTasks, tasksOf } from './tasksui.js?v=1.1s';
+import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1s';
 
 export function paintTaskMarks() {
   const marks = dotsOn() ? dayMarks(shownTasks(tasksOf()), todayKey()) : {};
