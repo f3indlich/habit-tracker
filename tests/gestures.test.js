@@ -27,6 +27,15 @@ viewDate = new Date(); cards.forEach(e => e.remove()); cards.clear(); render(); 
 const W = innerWidth || 375, H = innerHeight || 812;
 shownOverlays().forEach(closeOverlay); closeMenu(); await wait(400);
 
+{
+  const card = cards.get('g');
+  const fire = (type, clientX) => card.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX, clientY: 150 }));
+  fire('pointerdown', 30); fire('pointermove', 160);
+  ok('habit swipe reached the action threshold', card.classList.contains('sw-done'));
+  fire('pointercancel', 160);
+  ok('cancelled swipe leaves the habit unchanged', !state.log[ago(0)]?.g && !card.classList.contains('swiping'));
+}
+
 openOverlay($('viewOv')); await wait(500);
 let mid = '';
 await swipe($('viewOv'), [6, 300], [W * .8, 310], 8, 12, () => mid = $('viewOv').style.transform);
@@ -61,6 +70,25 @@ const scrolled = hs.scrollTop > 0;
 if (scrolled) await swipe(hs.querySelector('#hChart'), [W / 2, 300], [W / 2, 650]);
 ok('pull ignored when sheet is scrolled', !scrolled || $('histOv')._shown, hs.scrollTop);
 hs.scrollTop = 0; await wait(50);
+{
+  const nested = document.createElement('div');
+  nested.style.cssText = 'height:30px;overflow-y:auto';
+  nested.innerHTML = '<div style="height:120px"></div>';
+  hs.append(nested);
+  for (const top of [0, 45, 90]) {
+    nested.scrollTop = top;
+    const child = nested.firstChild;
+    touch(child, 'touchstart', 90, 100);
+    const free = touch(child, 'touchmove', 90, 270);
+    ok('nested scroll stays independent at ' + top, free && !hs.style.transform);
+    touch(child, 'touchend', 90, 270);
+  }
+  nested.remove();
+  touch(head, 'touchstart', 150, 100);
+  touch(head, 'touchmove', 150, 300);
+  touch(head, 'touchcancel', 150, 300);
+  ok('cancelled pull resets sheet and backdrop', $('histOv')._shown && !hs.style.transform && !$('histOv').style.getPropertyValue('--fade'));
+}
 
 $('hTabs').querySelector('[data-r=week]').click(); await wait(300);
 const lbl0 = $('hLabel').textContent;
@@ -169,6 +197,21 @@ for (const [id, open] of [['catOv', openCats], ['nameOv', () => openName(false)]
   state.tasks = normTasks([{ id: 'pt', text: 'Задача для свайпа', date: key(new Date()) }], key(new Date())); save();
   openTaskForm(state.tasks[0]); await wait(600);
   const ts = $('tFormOv').querySelector('.sheet');
+  $('tfRemAdd').click(); await wait(450);
+  const rem = $('tRemOv'), sheet = rem.querySelector('.sheet');
+  for (const id of ['trmH', 'trmM', 'trmDay', 'trmWheels']) {
+    const wheel = $(id), target = wheel.querySelector('.wheel-it.on') || wheel;
+    for (const dy of [120, -120]) {
+      touch(target, 'touchstart', 180, 300);
+      const free = touch(target, 'touchmove', 180, 300 + dy);
+      ok(id + ' leaves first swipe ' + dy + ' to native scrolling', free && !sheet.style.transform && !rem.style.getPropertyValue('--fade'));
+      touch(target, 'touchend', 180, 300 + dy);
+      ok(id + ' keeps reminder open', rem._shown);
+    }
+  }
+  sheet.scrollTop = 0;
+  await swipe($('trmTitle'), [150, 200], [150, 470]);
+  ok('pulling the reminder title closes only the reminder', !rem._shown && $('tFormOv')._shown);
   ok('task sheet has the same pull handle', ts.classList.contains('pull') && getComputedStyle(ts, '::before').width === '36px');
   ok('task sheet keeps the height it opened with', ts.style.height === ts.offsetHeight + 'px', ts.style.height);
   const h0 = ts.offsetHeight;

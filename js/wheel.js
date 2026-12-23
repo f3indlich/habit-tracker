@@ -34,6 +34,13 @@ export function makeWheel(el, onPick) {
     mark(i);
     onPick?.(w);
   };
+  // A first swipe can interrupt preset positioning before its timer expires.
+  const interact = () => { w.quiet = false; };
+  el.addEventListener('pointerdown', interact, { passive: true });
+  el.addEventListener('wheel', interact, { passive: true });
+  w.commit = () => {
+    if (!w.quiet) pick(near());
+  };
   el.addEventListener('scroll', () => {
     const i = near();
     mark(i);

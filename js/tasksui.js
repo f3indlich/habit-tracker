@@ -207,7 +207,7 @@ function paintWeekHead(today) {
   $('tWkToday').onclick = () => flip(0);
 
   vp.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
+    if ((start && e.pointerType === 'touch') || e.button !== 0) return;
     flush();
     start = { x: e.clientX, y: e.clientY, id: e.pointerId };
     dx = 0; dragging = false; pts = [];
@@ -231,7 +231,7 @@ function paintWeekHead(today) {
     move(Math.max(-w, Math.min(w, dx)));
   });
   const end = e => {
-    if (!start) return;
+    if (!start || start.id !== e.pointerId) return;
     start = null;
     if (!dragging) return;
     $('tWeekRow')._swiped = true;
@@ -738,7 +738,7 @@ function bindList(box) {
   let s = null;
   box.addEventListener('pointerdown', e => {
     const fg = e.target.closest('.t-fg');
-    if (!fg || e.button !== 0 || e.target.closest('.t-box') || (tv.sel && box.id !== 'dayTasks')) return;
+    if (!fg || (s && e.pointerType === 'touch') || e.button !== 0 || e.target.closest('.t-box') || (tv.sel && box.id !== 'dayTasks')) return;
     const row = fg.parentElement;
     const w = swipeW(row.querySelectorAll('.t-acts button').length);
     if (s?.lp) clearTimeout(s.lp);
@@ -803,7 +803,7 @@ function bindList(box) {
     c.fg.classList.remove('dragging');
     c.fg.style.transform = '';
     const flick = Math.abs(c.v) > .45 && e.timeStamp - c.t < 80 ? Math.sign(c.v) : 0;
-    const open = e.type === 'pointerup' && (flick ? flick < 0 : c.dx < -c.w / 2);
+    const open = e.type === 'pointerup' ? (flick ? flick < 0 : c.dx < -c.w / 2) : c.base !== 0;
     c.row.classList.toggle('open', open);
     settleRow(c.row);
     openRow = open ? c.row : openRow === c.row ? null : openRow;
@@ -1285,6 +1285,7 @@ $('trmQuick').onclick = e => {
   paintRemSheet();
 };
 $('trmOk').onclick = () => {
+  for (const wheel of [wDay, wH, wM]) wheel.commit();
   const r = sheetRemind(), off = remindOffset(tf.time, r);
   if (tf.reminds.some((x, n) => n !== rm.i && remindOffset(tf.time, x) === off)) return toast('Такое напоминание уже есть');
   if (rm.i == null) tf.reminds.push(r); else tf.reminds[rm.i] = r;
@@ -1625,7 +1626,7 @@ $('tlItems').addEventListener('click', e => {
   let d = null;
   box.addEventListener('pointerdown', e => {
     const h = e.target.closest('.tl-drag');
-    if (!h || e.button !== 0) return;
+    if (!h || d || e.button !== 0) return;
     e.preventDefault();
     const row = h.closest('.tl-row'), rows = [...box.querySelectorAll('.tl-row')];
     d = { id: e.pointerId, row, rows, y0: e.clientY, from: rows.indexOf(row), to: rows.indexOf(row), h: row.offsetHeight };
@@ -1649,7 +1650,7 @@ $('tlItems').addEventListener('click', e => {
     d = null;
     for (const r of rows) r.style.transform = '';
     row.classList.remove('dragging');
-    if (from !== to) moveList(row.dataset.id, to);
+    if (e.type === 'pointerup' && from !== to) moveList(row.dataset.id, to);
   };
   box.addEventListener('pointerup', end);
   box.addEventListener('pointercancel', end);

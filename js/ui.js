@@ -47,14 +47,15 @@ export function buildSegments(svg, n) {
 export function paintSegments(svg, filled, animate) {
   const C = RING_C;
   svg.querySelectorAll('.seg-f').forEach((s, i) => {
-    const on = i < filled, was = s.classList.contains('on');
-    if (on === was) return;
-    s.classList.toggle('on', on);
-    const full = `${s.dataset.len} ${C}`, empty = `0 ${C}`;
-    s.setAttribute('stroke-dasharray', on ? full : empty);
+    const part = Math.min(1, Math.max(0, filled - i));
+    const from = s.getAttribute('stroke-dasharray'), to = `${part * s.dataset.len} ${C}`;
+    if (from === to) return;
+    s.classList.toggle('on', part === 1);
+    s.setAttribute('stroke-dasharray', to);
     if (animate && !reducedMotion) {
-      s.animate([{ strokeDasharray: on ? empty : full }, { strokeDasharray: on ? full : empty }],
-        { duration: on ? 320 : 200, easing: on ? EASE_STD : EASE_IN });
+      const grew = parseFloat(to) > parseFloat(from);
+      s.animate([{ strokeDasharray: from }, { strokeDasharray: to }],
+        { duration: grew ? 320 : 200, easing: grew ? EASE_STD : EASE_IN });
     }
   });
 }
@@ -370,8 +371,13 @@ export async function requestClose(ov) {
 
 export function trackTouch(el, { start, move, end }) {
   let t = null;
-  el.addEventListener('touchstart', e => {
+  const finish = (e, cancel) => {
+    const g = t;
     t = null;
+    if (g?.lock) end(g, Math.max(1, e.timeStamp - g.t0), cancel);
+  };
+  el.addEventListener('touchstart', e => {
+    if (t) finish(e, true);
     if (e.touches.length !== 1) return;
     const p = e.touches[0];
     const g = { x0: p.clientX, y0: p.clientY, t0: e.timeStamp, dx: 0, dy: 0, lock: null, target: e.target };
@@ -379,30 +385,39 @@ export function trackTouch(el, { start, move, end }) {
   }, { passive: true });
   el.addEventListener('touchmove', e => {
     if (!t) return;
+    // A child control or the browser already owns this gesture.
+    if (e.touches.length !== 1 || e.defaultPrevented || !e.cancelable) return finish(e, true);
     const p = e.touches[0];
     t.dx = p.clientX - t.x0; t.dy = p.clientY - t.y0;
     if (move(t) === false) t = null;
-    else if (t.lock && e.cancelable) e.preventDefault();
+    else if (t.lock) e.preventDefault();
   }, { passive: false });
-  const fin = e => {
-    const g = t;
-    t = null;
-    if (g?.lock) end(g, Math.max(1, e.timeStamp - g.t0), e.type === 'touchcancel');
-  };
-  el.addEventListener('touchend', fin);
-  el.addEventListener('touchcancel', fin);
+  el.addEventListener('touchend', e => finish(e, e.touches.length !== 0));
+  el.addEventListener('touchcancel', e => finish(e, true));
 }
 const isTop = ov => ov._shown && shownOverlays().pop() === ov && !menuEl;
 export const closeVia = ov => { const b = ov.querySelector('[data-close]'); b ? b.click() : closeOverlay(ov); };
 export const EDGE = 24;
 
+// Decide at touchstart. Even at a scroll boundary, the same finger must
+// never transfer from a picker, scroll strip or drag handle to navigation.
+function ownsGesture(target, root) {
+  if (target.closest('input, textarea, select, [contenteditable=true], [role=slider], [role=spinbutton], .wheels, .tl-drag, .drag-handle, .t-fg, .t-wkvp')) return true;
+  for (let el = target; el && el !== root; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    if ((/^(auto|scroll)$/.test(style.overflowX) && el.scrollWidth > el.clientWidth) ||
+        (root.classList.contains('sheet') && /^(auto|scroll)$/.test(style.overflowY) && el.scrollHeight > el.clientHeight)) return true;
+  }
+  return false;
+}
+
 export function addEdgeBack(ov) {
   trackTouch(ov, {
-    start: g => isTop(ov) && g.x0 <= EDGE && (!isTabPage(ov) || !!ov.querySelector('[data-close]')?.offsetParent),
+    start: g => isTop(ov) && g.x0 <= EDGE && (!isTabPage(ov) || !!ov.querySelector('[data-close]')?.offsetParent) && !ownsGesture(g.target, ov),
     move: g => {
       if (!g.lock) {
-        if (Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy)) { g.lock = 'x'; ov.classList.add('edging'); }
-        else if (Math.abs(g.dy) > 10) return false;
+        if (g.dx > 10 && g.dx > Math.abs(g.dy) * 1.2) { g.lock = 'x'; ov.classList.add('edging'); }
+        else if (Math.abs(g.dy) > 10 || g.dx < -10) return false;
         else return;
       }
       ov.style.transform = `translateX(${Math.max(0, g.dx)}px)`;
@@ -420,14 +435,13 @@ export function addEdgeBack(ov) {
 export function addPullDown(ov) {
   const sheet = ov.querySelector('.sheet');
   sheet.classList.add('pull');
-  let top = 0;
   trackTouch(sheet, {
-    start: g => { top = sheet.scrollTop; return isTop(ov) && !g.target.closest('input, textarea, select, .tl-drag'); },
+    start: g => isTop(ov) && sheet.scrollTop <= 0 && !ownsGesture(g.target, sheet),
     move: g => {
       if (!g.lock) {
-        if (Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy)) return false;
-        if (g.dy < -10 || (g.dy > 10 && (top > 0 || sheet.scrollTop > 0))) return false;
+        if (sheet.scrollTop > 0 || g.dy < -6 || Math.abs(g.dx) > Math.max(6, Math.abs(g.dy))) return false;
         if (g.dy <= 10) return;
+        if (g.dy < Math.abs(g.dx) * 1.2 || !isTop(ov)) return false;
         g.lock = 'y';
         sheet.classList.add('pulling');
       }
@@ -442,7 +456,7 @@ export function addPullDown(ov) {
       sheet.classList.remove('pulling');
       sheet.style.transform = '';
       ov.style.removeProperty('--fade');
-      if (leave) closeVia(ov);
+      if (leave && isTop(ov)) closeVia(ov);
     },
   });
 }
@@ -503,7 +517,7 @@ export function periodSlider({ sheet, zone, track, prev, next, tabs, active, get
   }, true);
   trackTouch(sheet, {
     start: g => {
-      if (!active() || !g.target.closest(zone) || g.target.closest('.hscroll')) return false;
+      if (!active() || !g.target.closest(zone) || g.target.closest('.hscroll') || ownsGesture(g.target, sheet)) return false;
       flush();
     },
     move: g => {
@@ -615,7 +629,7 @@ export const endToastSwipe = e => {
   if (!s || e.pointerId !== s.id) return;
   toastSwipe = null;
   const side = Math.abs(s.dx) > 70 && Math.abs(s.dx) > s.dy, down = s.dy > 36 && !side;
-  if (side || down) {
+  if (e.type === 'pointerup' && (side || down)) {
     t.style.transition = 'transform .24s cubic-bezier(.55, 0, .75, .2), opacity .2s linear';
     t.style.transform = side ? `translate(calc(-50% + ${Math.sign(s.dx) * 110}vw), ${Math.max(0, s.dy)}px)` : 'translate(-50%, calc(100% + 40px))';
     t.style.opacity = '0';

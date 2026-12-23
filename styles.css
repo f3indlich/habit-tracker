@@ -232,6 +232,11 @@ body[data-icons=mono] .habit.complete { background: color-mix(in srgb, var(--tex
 @media (max-width: 360px) { .name { font-size: 14.5px; } }
 .meta { display: flex; flex-wrap: nowrap; align-items: center; color: var(--muted); font-size: 13px; margin-top: 3px; height: 20px; overflow: hidden; white-space: nowrap; }
 .meta .m-lead { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.m-count {
+  display: inline; background: none; border: 0; padding: 0; color: inherit; font: inherit;
+  text-decoration: underline dotted var(--faint); text-underline-offset: 3px;
+}
+.m-count:hover, .m-count:focus-visible { color: var(--accent-ink); background: var(--accent); outline-offset: -2px; }
 .meta .m-lead.m-short .m-unit, .meta .m-lead.m-short:has(> .m-sched) { display: none; }
 .meta.m-nolead .m-streak.on, .meta.m-nolead .m-streak:not(.on) + .m-warn.on { margin-left: 0; }
 .meta .m-warn.on { flex-shrink: 1; min-width: 0; padding: 2px 7px; text-overflow: ellipsis; }
@@ -799,11 +804,22 @@ body[data-icons=line] .emoji-grid .hicon { border-radius: 50%; }
 .d-mark { --plan-in: var(--accent); --plan-over: var(--data); margin: 6px 0 12px; }
 :root[data-same-color] .d-mark { --plan-over: color-mix(in oklab, var(--data) 55%, var(--text)); }
 .d-step { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.d-rb { width: 52px; height: 52px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--track); border-color: transparent; flex: none; }
+.d-rb {
+  min-width: 52px; height: 52px; padding: 0 5px; border-radius: 26px; display: grid; place-items: center;
+  background: var(--track); border-color: transparent; flex: none; font-weight: 650; font-variant-numeric: tabular-nums;
+}
 .d-rb svg.ic { width: 24px; height: 24px; stroke-width: 2.4; }
+.d-precise button:not(.d-btn) { min-width: 52px; font-weight: 600; }
+.d-exact input[type=text] { flex: 1; min-width: 0; padding: 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.d-exact button { min-height: 44px; padding-inline: 10px; }
 .d-val { text-align: center; min-width: 0; }
 .d-val b { display: block; font-size: 34px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.d-val span { color: var(--muted); font-size: 13px; }
+@media (max-width: 360px) {
+  .d-step { gap: 6px; }
+  .d-rb { font-size: 13px; }
+  .d-val b { font-size: 28px; }
+}
+.d-val span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .day-sheet .d-bar { margin: 12px 0 4px; }
 .d-row { display: flex; gap: 8px; margin-top: 8px; }
 .d-row:empty { display: none; }

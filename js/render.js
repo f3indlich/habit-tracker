@@ -31,8 +31,9 @@ export function habitMenu(anchor, id) {
   openMenu(anchor, [
     { icon: IC.history, label: 'История и статистика', run: () => openHistory(id) },
     '-',
+    h.target > 1 && key(viewDate) <= todayKey() && inLife(h, key(viewDate)) && { icon: IC.edit, label: 'Уточнить количество', run: () => openDay(id, viewDate) },
     !isAbstain(h) && h.target > 1 && c < h.target && { icon: IC.full, label: 'Выполнить полностью', run: () => changeCount(h, viewDate, h.target) },
-    !isAbstain(h) && h.target > 1 && c > 0 && { icon: IC.minus, label: h.step ? `Убрать ${c % h.step || h.step}` : 'Убрать одно', run: () => changeCount(h, viewDate, stepDown(h, c)) },
+    !isAbstain(h) && h.target > 1 && c > 0 && { icon: IC.minus, label: h.step ? `Убрать ${c - stepDown(h, c)}` : 'Убрать одно', run: () => changeCount(h, viewDate, stepDown(h, c)) },
     !skipped && isAbstain(h)
       ? (c ? { icon: IC.reset, label: 'Отметить срыв', run: () => changeCount(h, viewDate, 0) }
         : { icon: IC.full, label: 'Снова чистый день', run: () => changeCount(h, viewDate, 1) })
@@ -170,7 +171,11 @@ export function buildCard(id) {
     staleTip(e.currentTarget, id);
   });
   const info = el.querySelector('.info');
-  info.onclick = e => { if (!e.target.closest('.dot') && !el._swiped && !reordering) openHistory(id); };
+  info.onclick = e => {
+    if (e.target.closest('.dot') || el._swiped || reordering) return;
+    if (e.target.closest('.m-count')) openDay(id, viewDate);
+    else openHistory(id);
+  };
   addSwipe(el, id);
   info.onkeydown = e => { if (e.target === info && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openHistory(id); } };
   el.querySelectorAll('.dot').forEach((dot, i) => dot.onclick = () => {
@@ -254,7 +259,7 @@ export function addDrag(el) {
 
   const begin = (id, y, cap) => {
     try { cap.setPointerCapture(id); } catch {}
-    drag = { id, y0: y, y, top0: el.offsetTop, scroll0: scrollY, raf: null };
+    drag = { id, y0: y, y, top0: el.offsetTop, scroll0: scrollY, raf: null, next: el.nextSibling };
     dragOn = true;
     el.classList.add('dragging');
   };
@@ -263,8 +268,9 @@ export function addDrag(el) {
     drag.y = e.clientY;
     if (!drag.raf) step();
   };
-  const end = () => {
-    if (!drag) return;
+  const end = e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const { next } = drag;
     cancelAnimationFrame(drag.raf);
     const off = parseFloat(el.style.transform.slice(11)) || 0;
     drag = null;
@@ -274,7 +280,8 @@ export function addDrag(el) {
     el.style.transform = '';
     el.classList.remove('dragging');
     if (off && !reducedMotion) el.animate([{ transform: `translateY(${off}px)` }, { transform: 'none' }], { duration: 200, easing: EASE });
-    commitOrder(el.parentElement);
+    if (e.type === 'pointerup') commitOrder(el.parentElement);
+    else if (el.parentElement && (!next || next.parentElement === el.parentElement)) el.parentElement.insertBefore(el, next);
   };
   handle.addEventListener('pointerdown', e => {
     if (e.button !== 0 || !reordering) return;
@@ -288,7 +295,7 @@ export function addDrag(el) {
   let press = null;
   const cancelPress = () => { if (press) { clearTimeout(press.t); press = null; } };
   el.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || reordering || drag || e.target.closest('.check, .more, .ctl, .step-minus, .drag-handle, .dot, .m-warn.stale')) return;
+    if (e.button !== 0 || reordering || drag || e.target.closest('.check, .more, .ctl, .step-minus, .drag-handle, .dot, .m-warn.stale, .m-count')) return;
     if (liveCards(el.parentElement).length < 2) return;
     cancelPress();
     press = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -304,7 +311,7 @@ export function addDrag(el) {
     if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) cancelPress();
     if (!e.target.closest('.drag-handle')) move(e);
   });
-  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, e => { cancelPress(); if (!e.target.closest('.drag-handle')) end(); });
+  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, e => { cancelPress(); if (!e.target.closest('.drag-handle')) end(e); });
   el.addEventListener('contextmenu', e => { if (drag || press) e.preventDefault(); });
   handle.addEventListener('keydown', e => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
@@ -322,7 +329,7 @@ export function addSwipe(el, id) {
   const LIMIT = 90;
   let start = null, dx = 0, dragging = false;
   el.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || reordering || e.target.closest('.ctl, .more, .check, .step-minus, .drag-handle')) return;
+    if ((start && e.pointerType === 'touch') || e.button !== 0 || reordering || e.target.closest('.ctl, .more, .check, .step-minus, .drag-handle')) return;
     start = { x: e.clientX, y: e.clientY, id: e.pointerId };
     dx = 0; dragging = false;
   });
@@ -345,8 +352,8 @@ export function addSwipe(el, id) {
     el.classList.toggle('sw-done', dx > 0);
     el.classList.toggle('sw-undo', dx < 0);
   });
-  const end = () => {
-    if (!start) return;
+  const end = e => {
+    if (!start || start.id !== e.pointerId) return;
     start = null;
     if (!dragging) return;
     el._swiped = true;
@@ -355,6 +362,7 @@ export function addSwipe(el, id) {
     el.style.removeProperty('--sw');
     el.animate([{ transform: `translateX(${dx * .85}px)` }, { transform: 'none' }], { duration: 300, easing: EASE });
     el.style.transform = '';
+    if (e.type !== 'pointerup') return;
     const h = at(findHabit(id), viewDate);
     if (dx >= LIMIT) { if (count(h, viewDate) < h.target) changeCount(h, viewDate, h.target); }
     else if (dx <= -LIMIT && (count(h, viewDate) || isSkipped(h, viewDate))) {
@@ -366,7 +374,7 @@ export function addSwipe(el, id) {
   el.addEventListener('pointercancel', end);
 }
 
-export function changeCount(h, d, n, clearSkip = false, announce = false) {
+export function changeCount(h, d, n, clearSkip = false, announce = false, { correction = false } = {}) {
   if (key(d) > todayKey()) return;
   h = at(h, d);
   const k = key(d), prev = count(h, d), prevRaw = rawCount(h, d), prevSkip = isSkipped(h, d);
@@ -374,7 +382,7 @@ export function changeCount(h, d, n, clearSkip = false, announce = false) {
   n = Math.max(0, Math.min(countCap(h.target), n));
   if (n === prev && !(clearSkip && prevSkip)) return;
   if (clearSkip && prevSkip) setMap(state.skip, k, h.id, 0);
-  setCount(h, d, n);
+  setCount(h, d, n, correction ? null : undefined);
   const wasDone = prev >= h.target, isDone = n >= h.target;
   if (isDone && !wasDone && k === key(viewDate)) markFx(cards.get(h.id), h.color);
   navigator.vibrate?.(wasDone && isDone && n > prev ? 6 : n > prev ? 12 : [6, 40, 6]);
@@ -423,7 +431,7 @@ export function updateCard(el, h) {
   const u = units(h), ringSvg = el.querySelector('.ring'), segmented = multi && u > 1 && u <= SEG_MAX;
   if (segmented) {
     if (el._segN !== u) { buildSegments(ringSvg, u); el._segN = u; }
-    paintSegments(ringSvg, done ? u : Math.floor(c / stepOf(h)), sameDay);
+    paintSegments(ringSvg, done ? u : c / stepOf(h), sameDay);
   } else if (el._segN) { ringSvg.querySelectorAll('.seg').forEach(s => s.remove()); el._segN = 0; }
   ringSvg.classList.toggle('segmented', segmented);
   el.querySelector('.prog').style.strokeDashoffset = RING_C * (1 - Math.min(c / h.target, 1));
@@ -461,7 +469,7 @@ export function updateCard(el, h) {
   const num = el.querySelector('.num');
   const numText = multi && c > 0 && c < h.target ? String(c) : '';
   num.classList.toggle('long', numText.length > 3);
-  minusBtn.title = h.step ? `Убрать ${c % h.step || h.step}` : 'Убрать одно';
+  minusBtn.title = h.step ? `Убрать ${c - stepDown(h, c) || h.step}` : 'Убрать одно';
   if (numText) rollNumber(num, numText, c > (el._c ?? c) ? 1 : -1, sameDay);
   else if (!done) rollNumber(num, '', 1, false);
   const grew = sameDay && c > (el._c ?? c);
@@ -473,11 +481,13 @@ export function updateCard(el, h) {
   el.querySelector('.name').textContent = h.name;
   const meta = el.querySelector('.meta');
   const weekly = isWeekly(h, viewDate), nd = !due && !c && !weekly ? nextDue(h, viewDate) : null;
+  const progress = `${c} / ${h.target}${h.unit ? `<span class="m-unit"> ${esc(h.unit)}</span>` : ''}`;
   const lead = stat ? `<span>${esc(statLead(h))}</span>`
     : skipped ? '<span class="badge skip">Пропущено</span>'
     : weekly ? `<span>${weekDone(h, state, viewDate) >= weekQuota(h, viewDate) ? 'На эту неделю всё сделано' : `${weekDone(h, state, viewDate)} из ${weekQuota(h, viewDate)}<span class="m-unit"> ${isToday(viewDate) ? 'на этой неделе' : 'за неделю'}</span>`}</span>`
     : nd ? `<span>Следующий раз: ${nd.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</span>`
-    : multi ?`<span>${c} / ${h.target}${h.unit ? `<span class="m-unit"> ${esc(h.unit)}</span>` : ''}</span>`
+    : multi && !future ? `<span><button type="button" class="m-count" aria-label="Уточнить количество, ${c} из ${h.target}">${progress}</button></span>`
+    : multi ? `<span>${progress}</span>`
     : `<span class="m-sched">${esc(schedText(h)[0].toUpperCase() + schedText(h).slice(1))}</span>`;
   const badge = (!stat || isAbstain(h)) && isToday(viewDate) && !skipped && due ? missBadge(h) : null, warn = !!badge;
   if (meta.dataset.lead !== lead) {
@@ -1130,7 +1140,7 @@ export const firstHabitDay = () => [...visibleHabits(state), ...privateHabits(st
   };
 
   strip.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || reordering) return;
+    if ((start && e.pointerType === 'touch') || e.button !== 0 || reordering) return;
     flush();
     start = { x: e.clientX, y: e.clientY, id: e.pointerId };
     dx = 0; dragging = false; pts = [];
@@ -1154,7 +1164,7 @@ export const firstHabitDay = () => [...visibleHabits(state), ...privateHabits(st
     move(peeks[s] ? Math.max(-w, Math.min(w, dx)) : dx / (1 + Math.abs(dx) / 80));
   });
   const end = e => {
-    if (!start) return;
+    if (!start || start.id !== e.pointerId) return;
     start = null;
     if (!dragging) return;
     swiped = true;

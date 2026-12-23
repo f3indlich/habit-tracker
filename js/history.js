@@ -1,6 +1,6 @@
 import { $, addDays, days, ofDays, esc, fmtLong, getPref, isToday, key, MONTHS, MONTHS_SHORT, parseKey, plural, reducedMotion, redUi, scheduleOf, schedText, setPref, TEST_MODE, TIMES, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1s';
 import { setIcon } from './icons.js?v=1.1s';
-import { at, count, counts, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, nextDue, streakText, weekDone, weekQuota, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1s';
+import { at, count, countCap, counts, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, nextDue, streakText, weekDone, weekQuota, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1s';
 import { askConfirm, closeMenu, countTo, holdHeight, menuEl, numOf, openMenu, openOverlay, openPopover, toast, periodSlider } from './ui.js?v=1.1s';
 import { catName, changeCount } from './render.js?v=1.1s';
 import { openForm } from './form.js?v=1.1s';
@@ -632,12 +632,24 @@ function markUi(h, d) {
   }
   const b = planBar({ plan: g.target, fact: c, credited: Math.min(c, g.target), over: Math.max(0, c - g.target) });
   const unit = g.unit || 'раз', step = g.step && g.step > 1 ? g.step : 1;
+  const cap = countCap(g.target);
+  const down = c - stepDown(g, c), up = stepUp(g, c) - c;
   $('dMark').innerHTML = `<div class="d-step">
-      <button type="button" class="d-rb" data-m="minus" aria-label="Убрать ${step}"${c ? '' : ' disabled'}><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button type="button" class="d-rb" data-m="minus" aria-label="Убрать ${down || step}"${c ? '' : ' disabled'}>${step > 1 ? '−' + (down || step) : '<svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>'}</button>
       <div class="d-val" aria-live="polite"><b>${fmtNum(c)}</b><span>из ${fmtNum(g.target)} ${esc(unit)}</span></div>
-      <button type="button" class="d-rb" data-m="plus" aria-label="Добавить ${step}"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg></button>
+      <button type="button" class="d-rb" data-m="plus" aria-label="Добавить ${up || step}"${c >= cap ? ' disabled' : ''}>${step > 1 ? '+' + (up || step) : '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg>'}</button>
     </div>
     <div class="plan-bar d-bar"><i class="pb-in" style="width:${b.inW}%"></i><i class="pb-over" style="width:${b.overW}%"></i></div>
+    ${key(d) <= todayKey() ? `<div class="d-row d-precise">
+      ${step > 1 ? `<button type="button" data-m="dec" aria-label="Убрать одну единицу"${c ? '' : ' disabled'}>−1</button>` : ''}
+      <button type="button" data-m="edit" class="d-btn">Ввести итог</button>
+      ${step > 1 ? `<button type="button" data-m="inc" aria-label="Добавить одну единицу"${c >= cap ? ' disabled' : ''}>+1</button>` : ''}
+    </div>
+    <form class="d-row d-exact" hidden>
+      <input type="text" inputmode="numeric" enterkeyhint="done" aria-label="Итого за день" autocomplete="off" value="${c}">
+      <button type="submit" class="primary">Готово</button>
+      <button type="button" data-m="cancel">Отмена</button>
+    </form>` : ''}
     <div class="d-row">${c < g.target ? '<button type="button" class="primary d-btn" data-m="full">Выполнить полностью</button>' : ''}${c ? '<button type="button" class="d-btn" data-m="reset">Сбросить</button>' : ''}</div>
     ${skip ? `<div class="d-row">${skip}</div>` : ''}`;
 }
@@ -645,9 +657,43 @@ function markChanged() {
   renderDay();
   if (hist) renderHistory();
 }
+function toggleExact(edit) {
+  const row = $('dMark').querySelector('.d-precise'), form = $('dMark').querySelector('.d-exact');
+  row.hidden = edit;
+  form.hidden = !edit;
+  if (edit) {
+    const input = form.querySelector('input');
+    input.value = count(findHabit(day.id), day.d);
+    input.setCustomValidity('');
+    input.focus();
+    input.select();
+  } else row.querySelector('[data-m=edit]').focus();
+}
+$('dMark').addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !e.target.closest('.d-exact')) return;
+  e.stopPropagation();
+  toggleExact(false);
+});
+$('dMark').addEventListener('input', e => e.target.setCustomValidity(''));
+$('dMark').addEventListener('submit', e => {
+  e.preventDefault();
+  const h = findHabit(day?.id);
+  if (!h || e.target.hidden) return;
+  const input = e.target.querySelector('input'), value = input.value.trim();
+  const cap = countCap(targetOn(h, day.d));
+  if (!/^\d+$/.test(value) || Number(value) > cap) {
+    input.setCustomValidity(`Введите целое число от 0 до ${fmtNum(cap)}`);
+    input.reportValidity();
+    return;
+  }
+  changeCount(h, day.d, Number(value), true, true, { correction: true });
+  markChanged();
+  $('dMark').querySelector('[data-m=edit]')?.focus({ preventScroll: true });
+});
 $('dMark').addEventListener('click', e => {
   const m = e.target.closest('[data-m]')?.dataset.m, h = findHabit(day?.id);
   if (!m || !h) return;
+  if (m === 'edit' || m === 'cancel') return toggleExact(m === 'edit');
   const d = day.d, g = at(h, d), c = count(h, d), past = !isToday(d);
   if (m === 'skip') {
     const was = isSkipped(h, d);
@@ -659,10 +705,13 @@ $('dMark').addEventListener('click', e => {
       if (hist) renderHistory();
     });
   } else {
-    const n = { plus: stepUp(g, c), minus: stepDown(g, c), full: g.target, reset: 0, toggle: c ? 0 : 1 }[m];
-    changeCount(h, d, n, m === 'reset', past);
+    const n = { inc: c + 1, dec: c - 1, plus: stepUp(g, c), minus: stepDown(g, c), full: g.target, reset: 0, toggle: c ? 0 : 1 }[m];
+    changeCount(h, d, n, m === 'reset', past, { correction: past && (m === 'inc' || m === 'dec') });
   }
   markChanged();
+  if (['inc', 'dec', 'plus', 'minus'].includes(m)) {
+    $('dMark').querySelector(`[data-m="${m}"]:enabled`)?.focus({ preventScroll: true });
+  }
 });
 function noteUi() {
   const h = findHabit(day.id), v = $('dNote').value;

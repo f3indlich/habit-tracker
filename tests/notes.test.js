@@ -296,17 +296,20 @@ ok('service worker keeps setting across versions', /k !== PREFS/.test(swSrc) && 
   render(); await wait(200);
   const mk = () => $('dMark').innerText.replace(/[ \t\n]+/g, ' ').trim(), btn = m => $('dMark').querySelector(`[data-m=${m}]`);
   openDay('mq', dAgo(2)); await wait(350);
-  ok('day sheet shows counter', /^140 из 100 вопросов/.test(mk()) && btn('plus') && btn('minus') && btn('reset') && !btn('full'), mk());
+  const counter = () => $('dMark').querySelector('.d-val').innerText.replace(/\s+/g, ' ').trim();
+  ok('day sheet shows counter', counter() === '140 из 100 вопросов' && btn('plus') && btn('minus') && btn('reset') && !btn('full'), mk());
   const bw = [...$('dMark').querySelectorAll('.plan-bar i')].map(i => parseFloat(i.style.width).toFixed(1)).join('|');
   ok('day sheet bar splits norm and over', bw === '71.4|28.6', bw);
   btn('minus').click(); await wait(60);
-  ok('minus uses habit step on past day', state.log[ago(2)]?.mq === 130 && /^130 из 100/.test(mk()), state.log[ago(2)]);
+  ok('minus uses habit step on past day', state.log[ago(2)]?.mq === 130 && /^130 из 100/.test(counter()), state.log[ago(2)]);
   const tt = document.querySelector('.toast')?.innerText.replace(/[ \t\n]+/g, ' ') || '';
   ok('past day change shows exact count with undo', /ПДД \(.+\): 130 из 100/.test(tt) && /Отменить/.test(tt) && !/Нажмите ещё раз/.test(tt), tt);
   [...document.querySelectorAll('.toast button')].find(b => /Отменить/.test(b.textContent))?.click(); await wait(80);
-  ok('undo restores count and sheet', state.log[ago(2)]?.mq === 140 && /^140 из 100/.test(mk()), [state.log[ago(2)], mk()]);
+  ok('undo restores count and sheet', state.log[ago(2)]?.mq === 140 && /^140 из 100/.test(counter()), [state.log[ago(2)], mk()]);
+  btn('inc').click();
+  ok('past correction adds one without a fabricated timestamp', state.log[ago(2)].mq === 141 && !state.logAt[ago(2)]?.mq);
   btn('reset').click(); await wait(60);
-  ok('reset clears day and offers full and skip', !state.log[ago(2)]?.mq && /^0 из 100/.test(mk()) && btn('full') && btn('skip'), mk());
+  ok('reset clears day and offers full and skip', !state.log[ago(2)]?.mq && /^0 из 100/.test(counter()) && btn('full') && btn('skip'), mk());
   btn('full').click(); await wait(60);
   ok('full sets target', state.log[ago(2)]?.mq === 100 && /Полностью/.test($('dFacts').textContent));
   closeOverlay($('dayOv')); await wait(400);
@@ -356,6 +359,40 @@ ok('service worker keeps setting across versions', /k !== PREFS/.test(swSrc) && 
   markExport(now);
   ok('a saved copy writes the export stamp', localStorage.getItem(EXPORT_AT) === String(now));
   localStorage.removeItem(EXPORT_AT);
+}
+{
+  const k = todayKey();
+  state = normalize({ habits: [{ id: 'q5', name: 'Повторения', target: 100, step: 5, created: ago(5) }],
+    log: { [k]: { q5: 65 } }, logAt: { [k]: { q5: ['08:00'] } } });
+  viewDate = new Date(); render(); await wait(200);
+  const card = cards.get('q5'), val = () => state.log[k]?.q5 || 0;
+  const press = m => $('dMark').querySelector('[data-m=' + m + ']').click();
+  card.querySelector('.m-count').click(); await wait(350);
+  ok('card counter opens the day instead of history', $('dayOv')._shown && !$('histOv')._shown);
+  press('inc'); press('inc'); press('inc');
+  ok('65 plus three singles records 68 without extra sets', val() === 68 && state.logAt[k].q5.length === 1 && card.querySelector('.m-count').textContent.includes('68 / 100'));
+  press('dec'); press('plus');
+  ok('single subtraction and usual portion still work', val() === 72 && state.logAt[k].q5.length === 2);
+  press('edit');
+  const form = $('dMark').querySelector('form'), input = form.querySelector('input');
+  for (const v of ['', '-1', '3.5', '1e2', '2001']) {
+    input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); form.requestSubmit();
+    ok('reject invalid total ' + v, !input.validity.valid && val() === 72);
+  }
+  press('cancel');
+  ok('cancel keeps original', val() === 72);
+  const enter = v => { press('edit'); const f = $('dMark').querySelector('form'); f.querySelector('input').value = v; f.requestSubmit(); };
+  enter('68');
+  ok('exact total survives normalization', val() === 68 && normalize(JSON.parse(JSON.stringify(state))).log[k].q5 === 68);
+  enter('107');
+  ok('manual excess does not create imaginary sets', val() === 107 && state.logAt[k].q5.length === 1);
+  enter('0');
+  ok('zero clears progress', !val() && !state.logAt[k]?.q5 && $('dMark').querySelector('[data-m=dec]').disabled);
+  enter('68'); closeOverlay($('dayOv')); await wait(400);
+  card.querySelector('.check').click();
+  ok('card still adds five after correction', val() === 73 && findHabit('q5').step === 5);
+  card.querySelector('.step-minus').click();
+  ok('removing a portion preserves the exact remainder', val() === 68);
 }
 ok('no page errors', __errs.length === 0, __errs);
 return R.join('\n');

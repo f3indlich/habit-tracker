@@ -538,7 +538,12 @@ export function migrateAbstainOff(h) {
 export function stepOf(h) { return h.step || 1; }
 export function units(h) { return Math.ceil(h.target / stepOf(h)); }
 export function stepUp(h, c) { return Math.min(countCap(h.target), c + stepOf(h)); }
-export function stepDown(h, c) { return Math.max(0, c - (c % stepOf(h) || stepOf(h))); }
+export function stepDown(h, c) {
+  const step = stepOf(h);
+  // Only a goal filled to a non-multiple has a shortened last portion.
+  const amount = c === h.target && c % step ? c % step : step;
+  return Math.max(0, c - amount);
+}
 /** Сколько подходов (или отметок при step=1) в сыром счётчике повторений. */
 export function approachesOf(count, step = 1) {
   step = Math.max(1, parseInt(step, 10) || 1);
@@ -575,7 +580,8 @@ export function syncLogAt(id, k, prev, n, atTime, step = 1) {
   if (step > 1 && times.length > prevU && times.length >= Math.min(prev || 0, prevU * step || 0)) {
     times = compressLogAtTimes(times, prev, step);
   }
-  if (delta > 0) {
+  // A corrected total (null) gives no evidence of when the extra sets happened.
+  if (delta > 0 && atTime !== null) {
     const stamp = typeof atTime === 'string' && HHMM.test(atTime) ? atTime : nowHHMM();
     for (let i = 0; i < delta; i++) times.push(stamp);
   } else if (delta < 0) times.length = Math.max(0, times.length + delta);
