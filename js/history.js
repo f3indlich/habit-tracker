@@ -1,11 +1,11 @@
-import { $, addDays, days, ofDays, esc, fmtLong, getPref, isToday, key, MONTHS, MONTHS_SHORT, parseKey, plural, reducedMotion, redUi, scheduleOf, schedText, setPref, TEST_MODE, TIMES, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1s';
-import { setIcon } from './icons.js?v=1.1s';
-import { at, count, countCap, counts, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, nextDue, streakText, weekDone, weekQuota, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1s';
-import { askConfirm, closeMenu, countTo, holdHeight, menuEl, numOf, openMenu, openOverlay, openPopover, toast, periodSlider } from './ui.js?v=1.1s';
-import { catName, changeCount } from './render.js?v=1.1s';
-import { openForm } from './form.js?v=1.1s';
-import { queueTips } from './tips.js?v=1.1s';
-import { fmtNum, HIST_RANGES, HIST_STORE, planBar, planStats, unitChanged } from './plan.js?v=1.1s';
+import { $, addDays, days, ofDays, esc, fmtLong, getPref, isToday, key, MONTHS, MONTHS_SHORT, parseKey, plural, reducedMotion, redUi, scheduleOf, schedText, setPref, TEST_MODE, TIMES, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1t';
+import { setIcon } from './icons.js?v=1.1t';
+import { at, count, countCap, counts, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, nextDue, streakText, weekDone, weekQuota, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1t';
+import { askConfirm, closeMenu, countTo, holdHeight, menuEl, numOf, openMenu, openOverlay, openPopover, toast, periodSlider } from './ui.js?v=1.1t';
+import { catName, changeCount } from './render.js?v=1.1t';
+import { openForm } from './form.js?v=1.1t';
+import { queueTips } from './tips.js?v=1.1t';
+import { fmtNum, HIST_RANGES, HIST_STORE, planBar, planStats, unitChanged } from './plan.js?v=1.1t';
 
 export let hist = null;
 export const HABIT_HOW = [

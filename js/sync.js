@@ -1,14 +1,14 @@
-import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.1s';
-import { adoptSealed, clearSealedPending, findHabit, normalize, retireVaultToPlaintext, save, sealedPending, setState, state, vaultLocked, writePrefsToLocal } from './storage.js?v=1.1s';
-import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1s';
-import { render, renderGlance } from './render.js?v=1.1s';
-import { pick } from './form.js?v=1.1s';
-import { hist, renderHistory, setHist } from './history.js?v=1.1s';
-import { pushDisable, pushRefresh, renderPush } from './push.js?v=1.1s';
-import { lockNow } from './lock.js?v=1.1s';
-import { mergeGoals as mergeGoalList } from './goals.js?v=1.1s';
-import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.1s';
-import { clearDek, dek, disableVault, hasDek, isSealed, unsealState, vaultEnabled } from './vault.js?v=1.1s';
+import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.1t';
+import { adoptSealed, clearSealedPending, findHabit, normalize, retireVaultToPlaintext, save, sealedPending, setState, state, vaultLocked, writePrefsToLocal } from './storage.js?v=1.1t';
+import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1t';
+import { render, renderGlance } from './render.js?v=1.1t';
+import { pick } from './form.js?v=1.1t';
+import { hist, renderHistory, setHist } from './history.js?v=1.1t';
+import { pushDisable, pushRefresh, renderPush } from './push.js?v=1.1t';
+import { lockNow } from './lock.js?v=1.1t';
+import { mergeGoals as mergeGoalList } from './goals.js?v=1.1t';
+import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.1t';
+import { clearDek, dek, disableVault, hasDek, isSealed, unsealState, vaultEnabled } from './vault.js?v=1.1t';
 
 let prefsApplier = null;
 export const onPrefsApplied = fn => { prefsApplier = fn; };

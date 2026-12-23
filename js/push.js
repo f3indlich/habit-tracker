@@ -1,13 +1,13 @@
-import { $, getPref, HHMM, isIOS, isStandalone, isToday, key, NOTIFY_STORE, setPref, TEST_MODE } from './core.js?v=1.1s';
-import { count, findHabit, goalRemindOf, normGoalRemind, normSmart, save, sealedPending, smartOf, state, targetOn, vaultLocked } from './storage.js?v=1.1s';
-import { closeOverlay, openOverlay, toast } from './ui.js?v=1.1s';
-import { changeCount, render, setViewDate, viewDate } from './render.js?v=1.1s';
-import { form } from './form.js?v=1.1s';
-import { openSetPage, renderSettings } from './settings.js?v=1.1s';
-import { cloud, cloudCfg, renderAccount } from './sync.js?v=1.1s';
-import { isPrivate, unlocked, visibleHabits } from './privacy.js?v=1.1s';
-import { doneTaskFromPush } from './tasksui.js?v=1.1s';
-import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1s';
+import { $, getPref, HHMM, isIOS, isStandalone, isToday, key, NOTIFY_STORE, setPref, TEST_MODE } from './core.js?v=1.1t';
+import { count, findHabit, goalRemindOf, normGoalRemind, normSmart, save, sealedPending, smartOf, state, targetOn, vaultLocked } from './storage.js?v=1.1t';
+import { closeOverlay, openOverlay, toast } from './ui.js?v=1.1t';
+import { changeCount, render, setViewDate, viewDate } from './render.js?v=1.1t';
+import { form } from './form.js?v=1.1t';
+import { openSetPage, renderSettings } from './settings.js?v=1.1t';
+import { cloud, cloudCfg, renderAccount } from './sync.js?v=1.1t';
+import { isPrivate, unlocked, visibleHabits } from './privacy.js?v=1.1t';
+import { doneTaskFromPush } from './tasksui.js?v=1.1t';
+import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1t';
 
 export const push = {
   supported: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,

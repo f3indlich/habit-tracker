@@ -1,14 +1,14 @@
-import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, TEST_MODE, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1s';
-import { IC, iconHTML, ICON_STYLES, ICONS } from './icons.js?v=1.1s';
-import { normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1s';
-import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.1s';
-import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone, sparks } from './render.js?v=1.1s';
-import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v=1.1s';
-import { hist, renderHistory } from './history.js?v=1.1s';
-import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.1s';
-import { pushState } from './push.js?v=1.1s';
-import { openLock, openVaultSetup } from './lock.js?v=1.1s';
-import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1s';
+import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, TEST_MODE, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1t';
+import { IC, iconHTML, ICON_STYLES, ICONS } from './icons.js?v=1.1t';
+import { normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1t';
+import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.1t';
+import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone, sparks } from './render.js?v=1.1t';
+import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v=1.1t';
+import { hist, renderHistory } from './history.js?v=1.1t';
+import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.1t';
+import { pushState } from './push.js?v=1.1t';
+import { openLock, openVaultSetup } from './lock.js?v=1.1t';
+import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1t';
 
 export function applyIcons(style) {
   document.body.dataset.icons = style;

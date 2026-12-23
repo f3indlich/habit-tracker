@@ -1,13 +1,13 @@
-import { $, addDays, getPref, HERO_C, key, NS, setPref, TEST_MODE, todayKey } from './core.js?v=1.1s';
-import { normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1s';
-import { isSealed, vaultEnabled } from './vault.js?v=1.1s';
-import { closeOverlay, openOverlay, toast, trackTouch } from './ui.js?v=1.1s';
-import { buildCard, render, updateCard } from './render.js?v=1.1s';
-import { openForm } from './form.js?v=1.1s';
-import { NAME_ASKED } from './settings.js?v=1.1s';
-import { cloud } from './sync.js?v=1.1s';
-import { queueTips, resetTips } from './tips.js?v=1.1s';
-import { visibleHabits } from './privacy.js?v=1.1s';
+import { $, addDays, getPref, HERO_C, key, NS, setPref, TEST_MODE, todayKey } from './core.js?v=1.1t';
+import { normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1t';
+import { isSealed, vaultEnabled } from './vault.js?v=1.1t';
+import { closeOverlay, openOverlay, toast, trackTouch } from './ui.js?v=1.1t';
+import { buildCard, render, updateCard } from './render.js?v=1.1t';
+import { openForm } from './form.js?v=1.1t';
+import { NAME_ASKED } from './settings.js?v=1.1t';
+import { cloud } from './sync.js?v=1.1t';
+import { queueTips, resetTips } from './tips.js?v=1.1t';
+import { visibleHabits } from './privacy.js?v=1.1t';
 
 export const ONBOARD_STORE = NS + '-onboarded';
 export const OB_SLIDES = 3;

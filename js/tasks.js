@@ -1,6 +1,6 @@
-import { addDays, COLORS, HHMM, key, monday, parseKey, plural, todayKey, WEEKDAYS, weekday, withYear } from './core.js?v=1.1s';
-import { mergeById, mergeFields, newId } from './goals.js?v=1.1s';
-import { normRep, repGhosts } from './repeat.js?v=1.1s';
+import { addDays, COLORS, HHMM, key, monday, parseKey, plural, todayKey, WEEKDAYS, weekday, withYear } from './core.js?v=1.1t';
+import { mergeById, mergeFields, newId } from './goals.js?v=1.1t';
+import { normRep, repGhosts } from './repeat.js?v=1.1t';
 
 export const TASK_LIM = { text: 200, note: 1000, total: 1000, doneDays: 180, sub: 120, subs: 30, subsTotal: 3000, lists: 12, listName: 24, filters: 8, filterName: 24 };
 export const newListId = () => newId('l');

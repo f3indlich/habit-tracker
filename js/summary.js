@@ -1,11 +1,11 @@
-import { $, addDays, esc, key, parseKey, plural, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1s';
-import { iconHTML } from './icons.js?v=1.1s';
-import { count, counts, inLife, isQuant, isStat, state, targetOn } from './storage.js?v=1.1s';
-import { closeMenu, holdHeight, menuEl, openMenu, openOverlay, openPopover, periodSlider, toast } from './ui.js?v=1.1s';
-import { queueTips } from './tips.js?v=1.1s';
-import { visibleHabits } from './privacy.js?v=1.1s';
-import { overWeekday } from './plan.js?v=1.1s';
-import { bindTips, compareRange, compareText, keepRange, MONTHS_IN, openHistory, paintBack, rangeDays, rangeLabel, shiftAnchor, startAnchor, WD_NOM } from './history.js?v=1.1s';
+import { $, addDays, esc, key, parseKey, plural, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1t';
+import { iconHTML } from './icons.js?v=1.1t';
+import { count, counts, inLife, isQuant, isStat, state, targetOn } from './storage.js?v=1.1t';
+import { closeMenu, holdHeight, menuEl, openMenu, openOverlay, openPopover, periodSlider, toast } from './ui.js?v=1.1t';
+import { queueTips } from './tips.js?v=1.1t';
+import { visibleHabits } from './privacy.js?v=1.1t';
+import { overWeekday } from './plan.js?v=1.1t';
+import { bindTips, compareRange, compareText, keepRange, MONTHS_IN, openHistory, paintBack, rangeDays, rangeLabel, shiftAnchor, startAnchor, WD_NOM } from './history.js?v=1.1t';
 export { compareRange, compareText, MONTHS_IN, WD_NOM };
 
 export const WD_DAT = ['понедельникам', 'вторникам', 'средам', 'четвергам', 'пятницам', 'субботам', 'воскресеньям'];
