@@ -213,6 +213,7 @@ addLongPress($('setBtn'), () => {
   if (unlocked) { lockNow(); toast('Личное закрыто', null, ''); } else openLock();
 });
 
+const PIN_LOST = 'PIN не сохранён: на устройстве нет места или сохранение запрещено';
 function showSetup() {
   const cloudOnes = state.habits.some(isPrivate);
   sheet('setup', 'Личные привычки', `
@@ -229,7 +230,7 @@ function showSetup() {
     const a = digits('lockPin'), b = digits('lockPin2');
     if (!validPin(a)) return err('PIN должен состоять из 4–6 цифр');
     if (a !== b) return err('PIN не совпадает');
-    await setPin(a);
+    if (!await setPin(a)) return err(PIN_LOST);
     unlock();
     if (await faceAvailable()) return showFaceOffer();
     closeOverlay($('lockOv'));
@@ -251,7 +252,7 @@ async function enableFace() {
     const id = await faceCreate();
     const rec = readLock();
     rec.cred = id;
-    writeLock(rec);
+    if (!writeLock(rec)) throw new Error(PIN_LOST);
     toast(`${FACE[0].toUpperCase() + FACE.slice(1)}: включено`, null, '');
     return true;
   } catch {
@@ -397,7 +398,7 @@ function showChange() {
     const a = digits('lockPin'), b = digits('lockPin2');
     if (!validPin(a)) return err('PIN должен состоять из 4–6 цифр');
     if (a !== b) return err('PIN не совпадает');
-    await setPin(a);
+    if (!await setPin(a)) return err(PIN_LOST);
     toast('PIN изменён', null, '');
     openLockSettings();
   };

@@ -1,8 +1,8 @@
 import { addDays, BROKEN_STORE, COLORS, days, HHMM, IMPORT_STORE, isToday, key, monday, monthDays, NS, onPrefWrite, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, SYNC_PREFS, syncPrefId, syncPrefKey, TIMES, todayKey, toMin, weekday } from './core.js?v=1.2a';
 import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.2a';
 import { toast } from './ui.js?v=1.2a';
-import { render } from './render.js?v=1.2a';
-import { BASE_STORE, cloud, cloudQueue } from './sync.js?v=1.2a';
+import { render, paintSaveBanner } from './render.js?v=1.2a';
+import { BASE_STORE, cloud, cloudQueue, forgetBase } from './sync.js?v=1.2a';
 import { visibleHabits } from './privacy.js?v=1.2a';
 import { normGoals } from './goals.js?v=1.2a';
 import { normInboxName, normTaskFilters, normTaskLists, normTasks } from './tasks.js?v=1.2a';
@@ -283,6 +283,8 @@ export function normalize(s) {
   return s;
 }
 export let saveWarned = false;
+const SAVE_WARN_MS = 60000;
+let warnedAt = 0;
 
 function writePlain(s) {
   const json = JSON.stringify(s);
@@ -294,10 +296,12 @@ function writePlain(s) {
       localStorage.removeItem(IMPORT_STORE);
       localStorage.setItem(STORE, json);
     }
-    saveWarned = false;
+    if (saveWarned) { saveWarned = false; paintSaveBanner(); }
   } catch {
-    if (!saveWarned) {
+    if (!saveWarned || Date.now() - warnedAt > SAVE_WARN_MS) {
       saveWarned = true;
+      warnedAt = Date.now();
+      paintSaveBanner();
       setTimeout(() => toast('Не удалось сохранить: в браузере закончилось место или сохранение запрещено'), 0);
     }
   }
@@ -375,7 +379,7 @@ export function wipeLocalSealedOnly() {
   setState(normalize(emptyPlain()));
   writePlain(state);
   // Drop merge base and cancel any queued push so empty shell never overwrites sealed cloud.
-  try { localStorage.removeItem(BASE_STORE); } catch {}
+  forgetBase();
   try {
     clearTimeout(cloud.timer);
     cloud.timer = null;

@@ -541,7 +541,7 @@ export const nextColor = () => {
   const i = last ? COLORS.indexOf(last.color) : -1;
   return COLORS[i < 0 ? visibleHabits(state).length % COLORS.length : (i + 1) % COLORS.length];
 };
-export function openForm(id = null, priv = false) {
+export function openForm(id = null, priv = false, at = '') {
   const h = id && findHabit(id);
   editingId = h ? id : null;
   iconsOpen = false;
@@ -577,7 +577,11 @@ export function openForm(id = null, priv = false) {
   openOverlay($('formOv'));
   formBase = formSnap();
   formWas = h ? readHabit(h.created) : null;
-  setTimeout(() => $('name').focus({ preventScroll: true }), 60);
+  setTimeout(() => {
+    if (!at) return $('name').focus({ preventScroll: true });
+    $(at).closest('.field').scrollIntoView({ block: 'center' });
+    ($(at).matches('button') ? $(at) : $(at).querySelector('[aria-pressed=true]') || $(at).querySelector('button')).focus({ preventScroll: true });
+  }, 60);
 }
 let formBase = '', formWas = null;
 /** What the form holds now, in the shape of a habit. */

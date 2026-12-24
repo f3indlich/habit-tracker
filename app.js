@@ -39,6 +39,7 @@ import * as taskRepeatMod from './js/taskrepeat.js?v=1.2a';
 import * as taskListsMod from './js/tasklists.js?v=1.2a';
 import * as taskFiltersMod from './js/taskfilters.js?v=1.2a';
 import * as taskSearchMod from './js/tasksearch.js?v=1.2a';
+import * as taskSyncMod from './js/tasksync.js?v=1.2a';
 import * as taskParse from './js/taskparse.js?v=1.2a';
 import * as taskMeta from './js/taskmeta.js?v=1.2a';
 import * as repeatMod from './js/repeat.js?v=1.2a';
@@ -58,7 +59,7 @@ if (framedByOther(window)) {
 }
 
 if (TEST_MODE) {
-  for (const m of [core, icons, storage, ui, renderMod, cardsMod, fxMod, formMod, historyMod, settings, sync, pushMod, summaryMod, tipsMod, guideMod, privacyMod, vaultMod, lockMod, planMod, goalsMod, goalsUi, tasksMod, tasksUi, taskStateMod, taskActsMod, taskRowsMod, taskPickMod, taskFormMod, taskRepeatMod, taskListsMod, taskFiltersMod, taskSearchMod, taskParse, taskMeta, repeatMod, wheelMod, tabsMod]) {
+  for (const m of [core, icons, storage, ui, renderMod, cardsMod, fxMod, formMod, historyMod, settings, sync, pushMod, summaryMod, tipsMod, guideMod, privacyMod, vaultMod, lockMod, planMod, goalsMod, goalsUi, tasksMod, tasksUi, taskStateMod, taskActsMod, taskRowsMod, taskPickMod, taskFormMod, taskRepeatMod, taskListsMod, taskFiltersMod, taskSearchMod, taskSyncMod, taskParse, taskMeta, repeatMod, wheelMod, tabsMod]) {
     for (const k of Object.keys(m)) {
       const set = typeof m[k] !== 'function' && m['set' + k[0].toUpperCase() + k.slice(1)];
       try { Object.defineProperty(window, k, { configurable: true, get: () => m[k], set: set || undefined }); } catch {}

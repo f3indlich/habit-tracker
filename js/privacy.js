@@ -79,7 +79,7 @@ export async function tryPin(pin, now = Date.now()) {
 export async function setPin(pin) {
   const rec = readLock();
   Object.assign(rec, await makePin(pin), { fails: 0, until: 0 });
-  writeLock(rec);
+  return writeLock(rec);
 }
 
 export const LONG_MS = 600, LONG_SLOP = 10;

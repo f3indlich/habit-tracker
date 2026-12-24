@@ -1,6 +1,6 @@
 import { $, addDays, DAY_C, days, EASE, EASE_STD, esc, fmtLong, getPref, GROUP_STORE, HERO_C, isToday, key, LEGEND_STORE, MONTHS_SHORT, mv, NS, parseKey, reducedMotion, setPref, spring, STORE, TIMES, todayKey, VIEW_STORE, VIEWS, weekday, WEEKDAYS, withYear } from './core.js?v=1.2a';
 import { IC, setIcon } from './icons.js?v=1.2a';
-import { activeOn, count, dayProgress, findHabit, isDue, isStat, load, perfectStreak, plannedHabits, save, sealedPending, setMap, setState, state, streak, streakText, targetOn, vaultLocked } from './storage.js?v=1.2a';
+import { activeOn, count, dayProgress, findHabit, isDue, isStat, load, perfectStreak, plannedHabits, save, sealedPending, setMap, setState, state, streak, streakText, targetOn, vaultLocked, saveWarned } from './storage.js?v=1.2a';
 import { askConfirm, closeMenu, closeOverlay, countTo, flipAfter, openOverlay, shownOverlays, toast } from './ui.js?v=1.2a';
 import { drawEmptyTpl, openCats, openForm } from './form.js?v=1.2a';
 import { hist, openHistory, renderHistory, setHist } from './history.js?v=1.2a';
@@ -234,6 +234,9 @@ export function paintVaultBanner() {
   if (!el) return;
   el.hidden = !(vaultLocked || isSealed(sealedPending) || (vaultEnabled() && !hasDek()));
 }
+export function paintSaveBanner() {
+  $('saveBanner').hidden = !saveWarned;
+}
 export function render() {
   paintVaultBanner();
   if (!$('glance').hidden) renderGlance();
@@ -323,6 +326,7 @@ export function render() {
   renderGoalStrip();
   renderDayTasks();
   queueTips();
+  window.dispatchEvent(new Event('rendered'));
 }
 
 const FUTURE_WEEKS = 52;

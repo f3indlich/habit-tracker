@@ -13,6 +13,7 @@ import { openListEditor, openListsSheet, paintListChips } from './tasklists.js?v
 import { calHTML } from './taskpick.js?v=1.2a';
 import { openViewsSheet, paintFilters, paintViewsSheet, setSmart } from './taskfilters.js?v=1.2a';
 import { closeSearch, renderSearch } from './tasksearch.js?v=1.2a';
+import { queueUnsynced } from './tasksync.js?v=1.2a';
 
 function metaHTML(t, mode, today) {
   const parts = [];
@@ -52,6 +53,7 @@ function subListHTML(t, mode) {
 }
 
 function rowHTML(t, mode, today) {
+  queueUnsynced();
   const meta = metaHTML(t, mode, today), bell = !t.done && !t.archivedAt && remindsOf(t).length ? `<span class="t-mbell" role="img" aria-label="Есть напоминание">${IC_BELL}</span>` : '';
   const ind = `<span class="t-ind">${t.note ? `<span class="t-mnote" role="img" aria-label="Есть заметка">${IC.note}</span>` : ''}${bell}</span>`;
   const acts = taskActs(t), sel = tv.sel && mode !== 'day', on = sel && tv.sel.has(t.id), pend = pendingDone.has(t.id);

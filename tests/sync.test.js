@@ -93,7 +93,7 @@ ok('local mark made at the same time is kept', state.log[ago(2)]?.g === 1 && row
 db.fail = 'Failed to fetch';
 setCount(findHabit('g'), addDays(new Date(), -4), 1);
 await wait(1100);
-ok('network error is shown', cloud.status === 'error' && $('setError').textContent === 'Failed to fetch', [cloud.status, $('setError').textContent]);
+ok('network error is shown', cloud.status === 'error' && /^Облако не отвечает/.test($('setError').textContent), [cloud.status, $('setError').textContent]);
 ok('mark stays on device during error', state.log[ago(4)]?.g === 1 && JSON.parse(localStorage.getItem(STORE)).log[ago(4)]?.g === 1);
 db.fail = null;
 await cloudSync(); await wait(300);
@@ -149,7 +149,7 @@ toasts.length = 0;
 db.limit = 0; db.fail = 'Failed to fetch';
 setCount(findHabit('g'), addDays(new Date(), -10), 1);
 await wait(1100);
-ok('other errors show no toast', !toasts.length && cloud.status === 'error' && $('setError').textContent === 'Failed to fetch', toasts);
+ok('other errors show no toast', !toasts.length && cloud.status === 'error' && /^Облако не отвечает/.test($('setError').textContent), toasts);
 ok('other errors are logged with console.warn', warns.some(w => /sync failed/.test(w) && /Failed to fetch/.test(w)), warns);
 db.fail = null;
 await cloudSync(); await wait(400);

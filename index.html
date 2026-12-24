@@ -98,6 +98,7 @@
     <button class="ghost icon-btn" id="next" title="Следующая неделя"><svg class="ic" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg></button>
   </div>
 
+  <button type="button" class="vault-banner" id="saveBanner" hidden>Изменения не сохраняются на этом устройстве. Нажмите, чтобы сохранить копию в файл</button>
   <button type="button" class="vault-banner" id="vaultBanner" hidden>Откройте данные один раз — напоминания снова смогут приходить</button>
 
   <div class="card hero" id="hero">
@@ -558,23 +559,28 @@
     <div class="pback" id="sBack" hidden><span></span><button type="button" class="link-btn"></button></div>
     <div class="per-vp" id="sPer"><div class="per-track" id="sPerTrack">
     <div class="card s-hero" id="sHero">
-      <div class="s-ring" id="sRing"></div>
-      <div class="s-htxt"><p class="s-sum" id="sSum" aria-live="polite"></p><p class="s-sub" id="sSub"></p><p class="s-cmp" id="sCmp" hidden></p></div>
-      <div class="s-kinds" id="sKinds"></div>
+      <p class="s-sum" id="sSum" aria-live="polite"></p>
+      <p class="s-sub" id="sSub"></p>
     </div>
     <div id="sBody">
-      <h3 class="heat-title" id="sDaysTitle">По дням</h3>
+      <div class="card s-focus" id="sFocus" hidden></div>
+      <h3 class="heat-title" id="sDaysTitle">Привычки по дням</h3>
       <div class="card s-days" id="sDays"></div>
       <div id="sObsWrap" hidden>
         <h3 class="heat-title">Что заметно</h3>
         <ul class="card s-obs" id="sObs"></ul>
       </div>
+      <div id="sHabWrap">
       <h3 class="heat-title">Привычки</h3>
       <div class="card s-habs"><div class="hab-list" id="sHabits"></div><button type="button" class="link-btn s-more" id="sMore" hidden></button></div>
+      </div>
+      <button type="button" class="card s-tasks" id="sTasks" hidden></button>
     </div>
     </div></div>
-    <button type="button" class="link-btn" id="sExport">Сохранить отчёт</button>
-    <button type="button" class="link-btn s-how" id="sHow" aria-haspopup="dialog">Как считается</button>
+    <div class="s-foot">
+      <button type="button" class="link-btn" id="sHow" aria-haspopup="dialog">Как считается</button>
+      <button type="button" class="link-btn" id="sExport">Сохранить отчёт</button>
+    </div>
   </div>
 </div>
 

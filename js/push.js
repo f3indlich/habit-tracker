@@ -250,9 +250,11 @@ export function markDoneFromPush(id, on = null) {
   if (!h) {
     // Only keep for later if sealed session may still restore habits.
     if (vaultLocked && !hasDek()) pendingDone = { id, on };
+    else toast('Отметка не поставлена: привычка не найдена', null, '');
     return false;
   }
-  if (h.archived || (isPrivate(h) && !unlocked)) return false;
+  if (isPrivate(h) && !unlocked) { toast('Откройте личное, чтобы отметить привычку', null, ''); return false; }
+  if (h.archived) { toast('Отметка не поставлена: привычка в архиве', null, ''); return false; }
   if (isAbstain(h)) {
     // Marking the day would erase the slip.
     toast('Это воздержание: изменить день можно на карточке', null, '');
@@ -260,7 +262,7 @@ export function markDoneFromPush(id, on = null) {
     return true;
   }
   const k = DAY_RE.test(on || '') && on < todayKey() ? on : todayKey(), day = parseKey(k);
-  if (!inLifeKey(h, k)) return false;
+  if (!inLifeKey(h, k)) { toast('Отметка не поставлена: в этот день привычки ещё не было', null, ''); return false; }
   if (key(viewDate) !== k) setViewDate(day);
   if (count(h, day) < targetOn(h, day)) changeCount(h, day, targetOn(h, day), true);
   render();

@@ -236,7 +236,7 @@ if (usesHistory(isIOS)) {
 
     openSummary(); await waitFor(() => $('sumOv')._shown);
     ok('Monday summary opens last week', $('sLabel').textContent === prevWeek && !$('sBack').hidden && $('sBack').querySelector('span').textContent === 'Итоги прошлой недели' && $('sBack').querySelector('button').textContent === 'Эта неделя →', [$('sLabel').textContent, prevWeek, $('sBack').textContent]);
-    ok('last week summary has real numbers', !$('sBody').hidden && /\d/.test($('sSum').textContent), $('sSum').textContent);
+    ok('last week summary has real numbers', !$('sBody').hidden && /\d/.test($('sSub').textContent), $('sSub').textContent);
     $('sBack').querySelector('button').click(); await wait(100);
     ok('this week button returns to the current week', $('sLabel').textContent === thisWeek && $('sBack').hidden);
     $('sPrev').click();

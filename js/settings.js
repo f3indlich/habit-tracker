@@ -346,6 +346,7 @@ $('importUndoBtn').onclick = async () => {
   toast('Прежние данные возвращены');
 };
 $('exportBtn').onclick = () => exportData();
+$('saveBanner').onclick = () => exportData();
 $('vaultBtn').onclick = () => { closeOverlay($('setOv')); openVaultSetup(); };
 $('privBtn').onclick = () => { closeOverlay($('setOv')); openLock(); };
 $('importBtn').onclick = () => {

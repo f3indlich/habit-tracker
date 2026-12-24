@@ -9,6 +9,7 @@ import { exportData } from './settings.js?v=1.2a';
 import { mergeGoals as mergeGoalList, mergeOrder, same } from './goals.js?v=1.2a';
 import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.2a';
 import { clearDek, dek, disableVault, hasDek, isSealed, unsealState, vaultEnabled } from './vault.js?v=1.2a';
+import { paintUnsynced } from './tasksync.js?v=1.2a';
 
 let prefsApplier = null;
 export const onPrefsApplied = fn => { prefsApplier = fn; };
@@ -21,7 +22,7 @@ export const cloud = {
   sb: null, session: null, channel: null,
   status: 'off',
   lastSync: null, error: '',
-  pushing: false, again: false, timer: null, applying: false, sizeWarned: false, deleting: false, asking: false, goneWarned: false,
+  pushing: false, again: false, timer: null, applying: false, sizeWarned: false, deleting: false, asking: false, goneWarned: false, stuck: false, tried: false,
 };
 export const SIZE_TOAST = 'Данные не помещаются в облако. Всё сохранено на устройстве — удалите старые заметки или архивные привычки.';
 export const SIZE_STATUS = 'Не синхронизировано: данных слишком много';
@@ -35,13 +36,31 @@ export const delFailText = () => 'Не удалось удалить аккау�
 export const emailMatches = (input, email) => { const a = String(input ?? '').trim().toLowerCase(); return !!a && a === String(email ?? '').trim().toLowerCase(); };
 export const isAccountGone = e => !!e && (e.code === 'user_not_found' || String(e.code) === '23503' || /User from sub claim in JWT does not exist/i.test(e.message || ''));
 
+export function syncErrorText(e) {
+  const m = e?.message || String(e), code = e?.code || e?.status;
+  if (/failed to fetch|load failed|networkerror|network request failed/i.test(m)) return 'Облако не отвечает. Приложение повторит попытку само';
+  if (e?.status === 401 || code === 'PGRST301' || /jwt/i.test(m)) return 'Вход устарел. Выйдите из аккаунта и войдите снова';
+  if (m === 'sync conflict') return 'Данные сейчас меняются на другом устройстве. Приложение повторит попытку само';
+  if (/[а-яё]/i.test(m)) return m;
+  return `Облако вернуло ошибку${code ? ' ' + code : ''}. Приложение повторит попытку само`;
+}
+
 export const emptyState = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], taskFilters: [], prefs: {} });
+/** Holds the merge base when the device has no room for it, so that sync does not get stuck. */
+let baseMem = null;
+export const heldBase = () => baseMem;
+export function forgetBase() {
+  baseMem = null;
+  try { localStorage.removeItem(BASE_STORE); } catch {}
+}
 export function loadBase() {
+  if (baseMem && baseMem.uid === cloud.session?.user.id) return baseMem;
   try { const b = JSON.parse(localStorage.getItem(BASE_STORE)); if (b && b.uid === cloud.session?.user.id) return b; } catch {}
   return { uid: cloud.session?.user.id, version: null, data: null };
 }
 export function saveBase(version, data) {
-  try { localStorage.setItem(BASE_STORE, JSON.stringify({ uid: cloud.session.user.id, version, data })); } catch {}
+  const base = { uid: cloud.session.user.id, version, data: JSON.parse(JSON.stringify(data)) };
+  try { localStorage.setItem(BASE_STORE, JSON.stringify(base)); baseMem = null; } catch { baseMem = base; }
 }
 
 export function mergeStates(base, local, remote) {
@@ -132,6 +151,8 @@ export function applyState(next) {
 
 export function setSync(status, error = '') {
   cloud.status = status; cloud.error = error;
+  if (status !== 'syncing') cloud.stuck = status === 'error' || status === 'offline';
+  paintUnsynced();
   if (!$('glance').hidden) renderGlance(new Date(), status === 'syncing');
   if (status === 'ok') cloud.lastSync = new Date();
   renderAccount();
@@ -256,7 +277,7 @@ export async function cloudPush() {
       if (!cloud.sizeWarned) { cloud.sizeWarned = true; toast(SIZE_TOAST, null, ''); }
     } else {
       console.warn('sync failed', e);
-      setSync(navigator.onLine ? 'error' : 'offline', e?.message || String(e));
+      setSync(navigator.onLine ? 'error' : 'offline', syncErrorText(e));
       cloud.timer = setTimeout(cloudPush, navigator.onLine ? 15000 : 60000);
     }
   } finally {
@@ -285,7 +306,13 @@ export async function cloudSync() {
   try {
     setSync('syncing');
     if (await cloudPull()) await cloudPush(); else setSync('ok');
-  } catch (e) { if (isAccountGone(e)) return accountGone(); console.warn('sync failed', e); setSync(navigator.onLine ? 'error' : 'offline', e?.message || String(e)); }
+  } catch (e) {
+    if (isAccountGone(e)) return accountGone();
+    console.warn('sync failed', e);
+    setSync(navigator.onLine ? 'error' : 'offline', syncErrorText(e));
+    clearTimeout(cloud.timer);
+    cloud.timer = setTimeout(cloudSync, navigator.onLine ? 15000 : 60000);
+  }
 }
 
 /** The device holds data of another account: replace it only with the user's consent. */
@@ -318,7 +345,7 @@ export async function startSync() {
       return;
     }
     dropCopies();
-    try { localStorage.removeItem(BASE_STORE); } catch {}
+    forgetBase();
     if (vaultEnabled()) { clearDek(); disableVault(); }
     clearSealedPending();
     applyState(emptyState());
@@ -343,7 +370,8 @@ export function stopSync() {
 }
 
 function forgetAccount() {
-  for (const k of [BASE_STORE, OWNER_STORE]) try { localStorage.removeItem(k); } catch {}
+  forgetBase();
+  try { localStorage.removeItem(OWNER_STORE); } catch {}
 }
 let leaving = false;
 async function leave() {
@@ -459,6 +487,8 @@ export async function initCloud(client) {
       openOverlay($('acctOv'));
     }
   } catch (e) { setSync('error', e.message); }
+  cloud.tried = true;
+  paintUnsynced();
   renderAccount();
   if (!cloud.session) pushRefresh();
 }
@@ -482,7 +512,11 @@ export function sendErrorText(err) {
   return 'Не удалось отправить письмо: ' + m;
 }
 
-addEventListener('online', () => cloud.session && cloudSync());
+addEventListener('online', () => {
+  if (cloud.session) return cloudSync();
+  // The app was opened without a network, so the login has not been checked yet.
+  if (cloud.enabled && !cloud.sb && hasStoredLogin()) connectCloud().catch(e => setSync('error', e.message));
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloud.session) cloudCheck(); });
 setInterval(() => { if (document.visibilityState === 'visible' && cloud.session) cloudCheck(); }, 15 * 60 * 1000);
 
