@@ -1,15 +1,15 @@
-import { $, addDays, esc, key, parseKey, plural, todayKey, weekday, WEEKDAYS } from './core.js?v=1.2a';
-import { iconHTML } from './icons.js?v=1.2a';
-import { count, counts, inLife, isAbstain, isQuant, isSkipped, isStat, state, streak, streakText, targetOn } from './storage.js?v=1.2a';
-import { closeMenu, closeOverlay, holdHeight, menuEl, openMenu, openOverlay, openPopover, periodSlider, toast } from './ui.js?v=1.2a';
-import { queueTips } from './tips.js?v=1.2a';
-import { visibleHabits } from './privacy.js?v=1.2a';
-import { overWeekday } from './plan.js?v=1.2a';
-import { openForm } from './form.js?v=1.2a';
-import { daysBetween, isOverdue, TASK_LIM } from './tasks.js?v=1.2a';
-import { tasksOf } from './taskstate.js?v=1.2a';
-import { openTasks } from './tasksui.js?v=1.2a';
-import { bindTips, compareRange, openHistory, paintBack, rangeDays, rangeLabel, shiftAnchor, startAnchor, WD_NOM } from './history.js?v=1.2a';
+import { $, addDays, esc, key, parseKey, plural, todayKey, weekday, WEEKDAYS } from './core.js?v=1.2b';
+import { iconHTML } from './icons.js?v=1.2b';
+import { count, counts, inLife, isAbstain, isQuant, isSkipped, isStat, state, streak, streakText, targetOn } from './storage.js?v=1.2b';
+import { closeMenu, closeOverlay, holdHeight, menuEl, openMenu, openOverlay, openPopover, periodSlider, toast } from './ui.js?v=1.2b';
+import { queueTips } from './tips.js?v=1.2b';
+import { visibleHabits } from './privacy.js?v=1.2b';
+import { overWeekday } from './plan.js?v=1.2b';
+import { openForm } from './form.js?v=1.2b';
+import { daysBetween, isOverdue, TASK_LIM } from './tasks.js?v=1.2b';
+import { tasksOf } from './taskstate.js?v=1.2b';
+import { openTasks } from './tasksui.js?v=1.2b';
+import { bindTips, compareRange, openHistory, paintBack, rangeDays, rangeLabel, shiftAnchor, startAnchor, WD_NOM } from './history.js?v=1.2b';
 
 export const WD_DAT = ['понедельникам', 'вторникам', 'средам', 'четвергам', 'пятницам', 'субботам', 'воскресеньям'];
 const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];

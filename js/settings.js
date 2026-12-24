@@ -1,16 +1,16 @@
-import { $, ACCENT_STORE, BROKEN_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, IMPORT_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, TEST_MODE, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.2a';
-import { IC, iconHTML, ICON_STYLES, ICONS } from './icons.js?v=1.2a';
-import { hasData, normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.2a';
-import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.2a';
-import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone } from './render.js?v=1.2a';
-import { sparks } from './fx.js?v=1.2a';
-import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v=1.2a';
-import { hist, renderHistory } from './history.js?v=1.2a';
-import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.2a';
-import { notifyMode, pushState, storeNotifyMode } from './push.js?v=1.2a';
-import { openLock, openVaultSetup, unlockFirst } from './lock.js?v=1.2a';
-import { hasPin, hiddenPrivate, stripPrivate, unlocked } from './privacy.js?v=1.2a';
-import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.2a';
+import { $, ACCENT_STORE, BROKEN_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, IMPORT_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, TEST_MODE, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.2b';
+import { IC, iconHTML, ICON_STYLES, ICONS } from './icons.js?v=1.2b';
+import { hasData, normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.2b';
+import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.2b';
+import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone } from './render.js?v=1.2b';
+import { sparks } from './fx.js?v=1.2b';
+import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v=1.2b';
+import { hist, renderHistory } from './history.js?v=1.2b';
+import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.2b';
+import { notifyMode, pushState, storeNotifyMode } from './push.js?v=1.2b';
+import { openLock, openVaultSetup, unlockFirst } from './lock.js?v=1.2b';
+import { hasPin, hiddenPrivate, stripPrivate, unlocked } from './privacy.js?v=1.2b';
+import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.2b';
 
 export function applyIcons(style) {
   document.body.dataset.icons = style;

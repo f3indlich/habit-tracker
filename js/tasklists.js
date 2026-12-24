@@ -1,12 +1,12 @@
-import { $, colorLabel, COLORS, esc, getPref, plural, setPref } from './core.js?v=1.2a';
-import { IC } from './icons.js?v=1.2a';
-import { save, state } from './storage.js?v=1.2a';
-import { announcePlace, askConfirm, closeOverlay, openMenu, openOverlay, toast } from './ui.js?v=1.2a';
-import { LONG_MS, LONG_SLOP } from './privacy.js?v=1.2a';
-import { newListId, normInboxName, SECTIONS, TASK_LIM } from './tasks.js?v=1.2a';
-import { curList, findList, IC_FWD, IC_LIST, IC_PLUS_S, IC_SEC, IC_X, inboxName, inboxTo, inList, isSection, listsOf, smartList, TASKS_LIST_STORE, tasksOf, tv, visTasks } from './taskstate.js?v=1.2a';
-import { scrubFilterRule, setSmart } from './taskfilters.js?v=1.2a';
-import { renderDayTasks, renderTasks } from './tasksui.js?v=1.2a';
+import { $, colorLabel, COLORS, esc, getPref, plural, setPref } from './core.js?v=1.2b';
+import { IC } from './icons.js?v=1.2b';
+import { save, state } from './storage.js?v=1.2b';
+import { announcePlace, askConfirm, closeOverlay, openMenu, openOverlay, toast } from './ui.js?v=1.2b';
+import { LONG_MS, LONG_SLOP } from './privacy.js?v=1.2b';
+import { newListId, normInboxName, SECTIONS, TASK_LIM } from './tasks.js?v=1.2b';
+import { curList, findList, IC_FWD, IC_LIST, IC_PLUS_S, IC_SEC, IC_X, inboxName, inboxTo, inList, isSection, listsOf, smartList, TASKS_LIST_STORE, tasksOf, tv, visTasks } from './taskstate.js?v=1.2b';
+import { scrubFilterRule, setSmart } from './taskfilters.js?v=1.2b';
+import { renderDayTasks, renderTasks } from './tasksui.js?v=1.2b';
 
 export function paintListChips() {
   const lists = listsOf(), v = curList(), box = $('tLists'), lc = findList(v)?.color;

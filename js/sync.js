@@ -1,15 +1,15 @@
-import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.2a';
-import { adoptSealed, clearSealedPending, dropCopies, findHabit, hasData, normalize, retireVaultToPlaintext, save, sealedPending, setState, state, vaultLocked, writePrefsToLocal } from './storage.js?v=1.2a';
-import { askConfirm, closeConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.2a';
-import { render, renderGlance } from './render.js?v=1.2a';
-import { hist, renderHistory, setHist } from './history.js?v=1.2a';
-import { pushDisable, pushForget, pushRefresh, renderPush } from './push.js?v=1.2a';
-import { lockNow } from './lock.js?v=1.2a';
-import { exportData } from './settings.js?v=1.2a';
-import { mergeGoals as mergeGoalList, mergeOrder, same } from './goals.js?v=1.2a';
-import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.2a';
-import { clearDek, dek, disableVault, hasDek, isSealed, unsealState, vaultEnabled } from './vault.js?v=1.2a';
-import { paintUnsynced } from './tasksync.js?v=1.2a';
+import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.2b';
+import { adoptSealed, clearSealedPending, dropCopies, findHabit, hasData, normalize, retireVaultToPlaintext, save, sealedPending, setState, state, vaultLocked, writePrefsToLocal } from './storage.js?v=1.2b';
+import { askConfirm, closeConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.2b';
+import { render, renderGlance } from './render.js?v=1.2b';
+import { hist, renderHistory, setHist } from './history.js?v=1.2b';
+import { pushDisable, pushForget, pushRefresh, renderPush } from './push.js?v=1.2b';
+import { lockNow } from './lock.js?v=1.2b';
+import { exportData } from './settings.js?v=1.2b';
+import { mergeGoals as mergeGoalList, mergeOrder, same } from './goals.js?v=1.2b';
+import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.2b';
+import { clearDek, dek, disableVault, hasDek, isSealed, unsealState, vaultEnabled } from './vault.js?v=1.2b';
+import { paintUnsynced } from './tasksync.js?v=1.2b';
 
 let prefsApplier = null;
 export const onPrefsApplied = fn => { prefsApplier = fn; };

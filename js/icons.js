@@ -1,4 +1,4 @@
-import { esc } from './core.js?v=1.2a';
+import { esc } from './core.js?v=1.2b';
 
 // 24 × 24 grid. The silhouette and details are shared by all vector styles.
 const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;

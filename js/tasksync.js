@@ -1,6 +1,6 @@
-import { state } from './storage.js?v=1.2a';
-import { canon } from './goals.js?v=1.2a';
-import { BASE_STORE, cloud, hasStoredLogin, heldBase } from './sync.js?v=1.2a';
+import { state } from './storage.js?v=1.2b';
+import { canon } from './goals.js?v=1.2b';
+import { BASE_STORE, cloud, hasStoredLogin, heldBase } from './sync.js?v=1.2b';
 
 const IC_WAIT = '<svg class="ic" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.9 10.6 4 4 0 0 1 17.5 18.5"/><path d="M12 20v-7m-2.7 2.5L12 12.8l2.7 2.7"/></svg>';
 let baseRaw = null, sent = new Map(), queued = false;

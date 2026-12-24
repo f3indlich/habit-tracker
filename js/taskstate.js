@@ -1,8 +1,8 @@
-import { getPref, NS, parseKey, todayKey } from './core.js?v=1.2a';
-import { state } from './storage.js?v=1.2a';
-import { toast } from './ui.js?v=1.2a';
-import { shownTasks, unlocked } from './privacy.js?v=1.2a';
-import { INBOX, SECTIONS, smartFilter } from './tasks.js?v=1.2a';
+import { getPref, NS, parseKey, todayKey } from './core.js?v=1.2b';
+import { state } from './storage.js?v=1.2b';
+import { toast } from './ui.js?v=1.2b';
+import { shownTasks, unlocked } from './privacy.js?v=1.2b';
+import { INBOX, SECTIONS, smartFilter } from './tasks.js?v=1.2b';
 
 export const TASKS_DAY_STORE = NS + '-tasks-day', TASKS_DOTS_STORE = NS + '-tasks-dots', TASKS_LIMIT_STORE = NS + '-tasks-limit', TASKS_FOLD_STORE = NS + '-tasks-fold', TASKS_POS_STORE = NS + '-tasks-pos', TASKS_LIST_STORE = NS + '-tasks-list';
 export const TASK_POSITIONS = [['top', 'Над привычками'], ['bottom', 'Под привычками']];

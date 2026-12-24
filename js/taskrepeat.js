@@ -1,10 +1,10 @@
-import { $, addDays, esc, key, parseKey, plural, todayKey, weekday } from './core.js?v=1.2a';
-import { closeOverlay, openOverlay, toast } from './ui.js?v=1.2a';
-import { normRep, REP_MAX, REP_UNITS, repLabel, WD_SHORT } from './repeat.js?v=1.2a';
-import { absRemind, daysBetween, dayShort, isRemind, remDay, REMIND_DAYS_MAX, remindAt, remindOffset, TASK_REMINDS } from './tasks.js?v=1.2a';
-import { makeWheel } from './wheel.js?v=1.2a';
-import { paintTfDate, remLate, tf } from './taskform.js?v=1.2a';
-import { openPick, pickDate } from './taskpick.js?v=1.2a';
+import { $, addDays, esc, key, parseKey, plural, todayKey, weekday } from './core.js?v=1.2b';
+import { closeOverlay, openOverlay, toast } from './ui.js?v=1.2b';
+import { normRep, REP_MAX, REP_UNITS, repLabel, WD_SHORT } from './repeat.js?v=1.2b';
+import { absRemind, daysBetween, dayShort, isRemind, remDay, REMIND_DAYS_MAX, remindAt, remindOffset, TASK_REMINDS } from './tasks.js?v=1.2b';
+import { makeWheel } from './wheel.js?v=1.2b';
+import { paintTfDate, remLate, tf } from './taskform.js?v=1.2b';
+import { openPick, pickDate } from './taskpick.js?v=1.2b';
 
 const rm = { i: null, quick: null, days: [] };
 const pad2 = n => String(n).padStart(2, '0');

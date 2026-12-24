@@ -1,9 +1,9 @@
-import { $, reducedMotion } from './core.js?v=1.2a';
-import { isPrivate, unlocked } from './privacy.js?v=1.2a';
-import { findTask, smartList, tv, visTasks } from './taskstate.js?v=1.2a';
-import { exitSelect } from './taskrows.js?v=1.2a';
-import { renderTasks } from './tasksui.js?v=1.2a';
-import { openTaskForm } from './taskform.js?v=1.2a';
+import { $, reducedMotion } from './core.js?v=1.2b';
+import { isPrivate, unlocked } from './privacy.js?v=1.2b';
+import { findTask, smartList, tv, visTasks } from './taskstate.js?v=1.2b';
+import { exitSelect } from './taskrows.js?v=1.2b';
+import { renderTasks } from './tasksui.js?v=1.2b';
+import { openTaskForm } from './taskform.js?v=1.2b';
 
 let sqTimer = 0;
 const fold = s => String(s).toLowerCase().replace(/ё/g, 'е');

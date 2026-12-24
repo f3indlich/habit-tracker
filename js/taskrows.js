@@ -1,14 +1,14 @@
-import { $, key, plural, setPref, todayKey } from './core.js?v=1.2a';
-import { announcePlace, askConfirm, flipAfter, toast } from './ui.js?v=1.2a';
-import { viewDate } from './render.js?v=1.2a';
-import { nextOccurrence } from './repeat.js?v=1.2a';
-import { orderOf } from './tasks.js?v=1.2a';
-import { dayFolded, findList, findTask, LIST_STEP, listsOf, swipeW, TASKS_FOLD_STORE, tasksOf, tv } from './taskstate.js?v=1.2a';
-import { renderDayTasks, renderList, renderTasks } from './tasksui.js?v=1.2a';
-import { allToToday, archiveOverdue, archiveTask, copyTask, copyTasks, deleteTask, openMove, restoreTask, shiftTask, snapTasks, tapDone, toggleSub, touchTasks, undoSnap } from './taskacts.js?v=1.2a';
-import { openTaskForm } from './taskform.js?v=1.2a';
-import { closeSearch } from './tasksearch.js?v=1.2a';
-import { openPick } from './taskpick.js?v=1.2a';
+import { $, key, plural, setPref, todayKey } from './core.js?v=1.2b';
+import { announcePlace, askConfirm, flipAfter, toast } from './ui.js?v=1.2b';
+import { viewDate } from './render.js?v=1.2b';
+import { nextOccurrence } from './repeat.js?v=1.2b';
+import { orderOf } from './tasks.js?v=1.2b';
+import { dayFolded, findList, findTask, LIST_STEP, listsOf, swipeW, TASKS_FOLD_STORE, tasksOf, tv } from './taskstate.js?v=1.2b';
+import { renderDayTasks, renderList, renderTasks } from './tasksui.js?v=1.2b';
+import { allToToday, archiveOverdue, archiveTask, copyTask, copyTasks, deleteTask, openMove, restoreTask, shiftTask, snapTasks, tapDone, toggleSub, touchTasks, undoSnap } from './taskacts.js?v=1.2b';
+import { openTaskForm } from './taskform.js?v=1.2b';
+import { closeSearch } from './tasksearch.js?v=1.2b';
+import { openPick } from './taskpick.js?v=1.2b';
 
 let openRow = null;
 const settleRow = row => setTimeout(() => { if (!row.classList.contains('open')) row.classList.remove('swiping'); }, 320);

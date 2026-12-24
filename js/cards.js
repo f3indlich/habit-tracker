@@ -1,12 +1,12 @@
-import { addDays, EASE, esc, getPref, isToday, key, ofDays, OVER_HINT, plural, reducedMotion, RING_C, schedText, setPref, spring, todayKey, VIEWS, weekday, WEEKDAYS } from './core.js?v=1.2a';
-import { IC, setIcon } from './icons.js?v=1.2a';
-import { at, count, countCap, findHabit, inLife, isAbstain, isDue, isSkipped, isStat, isWeekly, lifeEnd, missBadge, nextDue, noteOf, rawCount, save, setCount, setMap, setSkip, state, statLead, stepDown, stepOf, stepUp, streak, streakText, targetOn, units, weekDone, weekQuota } from './storage.js?v=1.2a';
-import { announcePlace, buildSegments, closeMenu, flash, menuEl, openMenu, openPopover, paintSegments, rollNumber, SEG_MAX, toast } from './ui.js?v=1.2a';
-import { openForm } from './form.js?v=1.2a';
-import { day, dayTip, hist, openDay, openHistory, renderDay, renderHistory } from './history.js?v=1.2a';
-import { isPrivate } from './privacy.js?v=1.2a';
-import { archiveHabit, cards, commitOrder, firstRender, liveCards, nextEnter, render, reordering, setReorder, stripCache, stripLayout, viewDate } from './render.js?v=1.2a';
-import { markFx } from './fx.js?v=1.2a';
+import { addDays, EASE, esc, getPref, isToday, key, ofDays, OVER_HINT, plural, reducedMotion, RING_C, schedText, setPref, spring, todayKey, VIEWS, weekday, WEEKDAYS } from './core.js?v=1.2b';
+import { IC, setIcon } from './icons.js?v=1.2b';
+import { at, count, countCap, findHabit, inLife, isAbstain, isDue, isSkipped, isStat, isWeekly, lifeEnd, missBadge, nextDue, noteOf, rawCount, save, setCount, setMap, setSkip, state, statLead, stepDown, stepOf, stepUp, streak, streakText, targetOn, units, weekDone, weekQuota } from './storage.js?v=1.2b';
+import { announcePlace, buildSegments, closeMenu, flash, menuEl, openMenu, openPopover, paintSegments, rollNumber, SEG_MAX, toast } from './ui.js?v=1.2b';
+import { openForm } from './form.js?v=1.2b';
+import { day, dayTip, hist, openDay, openHistory, renderDay, renderHistory } from './history.js?v=1.2b';
+import { isPrivate } from './privacy.js?v=1.2b';
+import { archiveHabit, cards, commitOrder, firstRender, liveCards, nextEnter, render, reordering, setReorder, stripCache, stripLayout, viewDate } from './render.js?v=1.2b';
+import { markFx } from './fx.js?v=1.2b';
 
 export function habitMenu(anchor, id) {
   const h = at(findHabit(id), viewDate), c = count(h, viewDate), skipped = isSkipped(h, viewDate);

@@ -1,4 +1,4 @@
-import { $, COLORS, EASE_STD, isVivid, mv, reducedMotion } from './core.js?v=1.2a';
+import { $, COLORS, EASE_STD, isVivid, mv, reducedMotion } from './core.js?v=1.2b';
 
 export function glow(el) {
   if (reducedMotion || !el?.isConnected) return;
