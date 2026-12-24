@@ -2,15 +2,18 @@ include:
   - .well-known
 exclude:
   - tests
+  - tools
   - supabase
   - supabase-push.sql
   - supabase-setup.sql
   - README.md
   - CLAUDE.md
   - demo-data.json
+  - demo-3m.json
+  - debug.log
+  - log.txt
   - supabase-delete-account.sql
   - supabase-size-limit.sql
   - docs
   - tech-docs
-  - supabase-shared-lists.sql
-  - supabase-shared-lists-test.sql
+  - supabase-shared-lists-drop.sql

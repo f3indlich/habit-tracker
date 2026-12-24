@@ -2,7 +2,8 @@ import { $, addDays, getPref, HERO_C, key, NS, setPref, TEST_MODE, todayKey } fr
 import { normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1t';
 import { isSealed, vaultEnabled } from './vault.js?v=1.1t';
 import { closeOverlay, openOverlay, toast, trackTouch } from './ui.js?v=1.1t';
-import { buildCard, render, updateCard } from './render.js?v=1.1t';
+import { buildCard, updateCard } from './cards.js?v=1.1t';
+import { render } from './render.js?v=1.1t';
 import { openForm } from './form.js?v=1.1t';
 import { NAME_ASKED } from './settings.js?v=1.1t';
 import { cloud } from './sync.js?v=1.1t';
@@ -153,7 +154,8 @@ const GESTURES = [
 ];
 const gestHTML = GESTURES.map(([svg, b, t]) => `<div class="gest"><span>${svg}</span><p><b>${b}</b> — ${t}.</p></div>`).join('')
   + '<div class="gest"><span><kbd>T</kbd></span><p><b>Клавиша T</b> на компьютере — вернуться к сегодняшнему дню.</p></div>'
-  + '<div class="gest"><span><kbd>Esc</kbd></span><p><b>Клавиша Esc</b> — закрыть окно или меню.</p></div>';
+  + '<div class="gest"><span><kbd>Esc</kbd></span><p><b>Клавиша Esc</b> — закрыть окно или меню.</p></div>'
+  + '<div class="gest"><span><kbd>Alt</kbd></span><p><b>Alt и стрелки ↑ ↓</b> — передвинуть выбранную задачу без времени на экране «Задачи».</p></div>';
 
 export const HELP = [
   { group: 'Основы', items: [
@@ -213,6 +215,15 @@ export const HELP = [
 
 /** User-facing changelog, newest first. Keep copy plain — no file/tech jargon. */
 export const CHANGELOG = [
+  { ver: '1.2a', title: 'Сохранность данных и надёжные напоминания', items: [
+    'Данные защищены лучше. Если копия на устройстве повреждена, приложение сохранит её и восстановит записи из облака. Перед заменой данных при входе в другой аккаунт приложение спросит Вас.',
+    'После загрузки данных из файла можно вернуть прежние. Смену типа привычки на «воздержание» можно отменить вместе с историей.',
+    'Правки с двух устройств объединяются аккуратнее: порядок одинаков везде, изменённая запись не пропадает из-за удаления на другом устройстве, а открытая форма не затирает чужие правки.',
+    'Полная копия данных с личными записями сохраняется только после ввода PIN. Без PIN можно сохранить копию без личного.',
+    'Напоминания надёжнее: сбой у одной записи не мешает остальным, повтор вечернего напоминания приходит и после полуночи, а «Готово» в уведомлении отмечает нужный день.',
+    'Отметка о выполнении задачи сохраняется, даже если сразу закрыть приложение.',
+    'Задачи без времени можно переставлять клавишами Alt и ↑ ↓. Программа чтения с экрана называет цвета словами и сообщает новое место в списке.',
+  ] },
   { ver: '1.1t', title: 'Точное количество и удобная прокрутка', items: [
     'Нажмите на счётчик под названием привычки, чтобы добавить или убрать единицу либо ввести итог за день. Обычное нажатие на кружок по-прежнему добавляет порцию.',
     'День, часы и минуты напоминания можно прокручивать в обе стороны с первого касания. Чтобы закрыть окно, потяните вниз за заголовок.',

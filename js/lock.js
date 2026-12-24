@@ -1,16 +1,16 @@
 import { $, esc, getPref, isIOS, NS, setPref } from './core.js?v=1.1t';
 import { IC } from './icons.js?v=1.1t';
-import { findHabit, markVaultLocked, openVaultSession, retireVaultToPlaintext, save, sealedPending, setMap, setState, state, vaultLocked, wipeLocalSealedOnly } from './storage.js?v=1.1t';
+import { dropCopies, findHabit, markVaultLocked, openVaultSession, retireVaultToPlaintext, save, sealedPending, state, vaultLocked, wipeLocalSealedOnly } from './storage.js?v=1.1t';
 import { closeMenu, closeOverlay, openOverlay, shownOverlays, toast } from './ui.js?v=1.1t';
 import { purgePrivate, render } from './render.js?v=1.1t';
 import { editingId, form, syncPrivRow } from './form.js?v=1.1t';
 import { day, hist, setHist } from './history.js?v=1.1t';
 import { exportData } from './settings.js?v=1.1t';
 import { goalsLocked } from './goalsui.js?v=1.1t';
-import { tasksLocked } from './tasksui.js?v=1.1t';
+import { tasksLocked } from './taskform.js?v=1.1t';
 import { cloud, cloudPull } from './sync.js?v=1.1t';
 import { flushPendingDone } from './push.js?v=1.1t';
-import { addLongPress, b64, hasPin, IDLE_MS, isPrivate, LOCK_STORE, lockWait, readLock, setPin, setUnlocked, tryPin, unb64, unlocked, validPin, writeLock } from './privacy.js?v=1.1t';
+import { addLongPress, b64, hasPin, IDLE_MS, isPrivate, LOCK_STORE, lockWait, readLock, setPin, setUnlocked, stripPrivate, tryPin, unb64, unlocked, validPin, writeLock } from './privacy.js?v=1.1t';
 import { clearDek, clearDekSession, hasDek, isSealed, unlockWithPassword, unlockWithPin, unlockWithPrf, unlockWithRecovery, vaultEnabled, vaultKinds } from './vault.js?v=1.1t';
 
 export const PRIV_BG_STORE = NS + '-priv-bg';
@@ -58,6 +58,16 @@ export function unlock() {
   showBar();
   bumpIdle();
   render();
+  answerUnlock(true);
+}
+let unlockWaiter = null;
+const answerUnlock = v => { const res = unlockWaiter; unlockWaiter = null; res?.(v); };
+/** Asks for the PIN. Resolves to false when the user closes the sheet. */
+export function unlockFirst() {
+  if (unlocked) return Promise.resolve(true);
+  answerUnlock(false);
+  openLock();
+  return new Promise(res => { unlockWaiter = res; });
 }
 
 function stateHasUserData() {
@@ -106,17 +116,12 @@ export function lockNow() {
   clearTimeout(idleTimer);
   const was = unlocked;
   setUnlocked(false);
+  answerUnlock(false);
   scrub();
   purgePrivate();
   privBar?.remove();
   privBar = null;
   if (was) render();
-}
-
-/** @deprecated Vault hard-lock removed; falls back to soft lock. */
-export function lockVaultHard() {
-  clearDekSession();
-  lockNow();
 }
 
 const hideNow = ov => { closeOverlay(ov); ov.hidden = true; };
@@ -300,35 +305,32 @@ async function tryFace() {
 
 function showWipe() {
   sheet('wipe', 'Забыли PIN?', `
-    ${note(`PIN нельзя восстановить. Единственный способ — стереть личные привычки${cloud.session ? '. Вы вошли в аккаунт, поэтому они будут удалены и из облака, и со всех устройств' : ' на этом устройстве'}. Обычные привычки не пострадают.`)}
-    <button type="button" class="del-export" id="lockExport"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 19v1h16v-1"/></svg>Сначала скачать копию данных</button>
+    ${note(`PIN нельзя восстановить. Единственный способ — стереть всё личное: привычки, цели и задачи${cloud.session ? '. Вы вошли в аккаунт, поэтому они будут удалены и из облака, и со всех устройств' : ' на этом устройстве'}. Обычные записи не пострадают.`)}
+    <button type="button" class="del-export" id="lockExport"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 19v1h16v-1"/></svg>Сначала скачать копию без личного</button>
     <form class="lock-form" id="lockForm" novalidate>
       <label class="del-label" for="lockWord">Чтобы подтвердить, введите слово <b>${WIPE_WORD}</b></label>
       <input type="text" id="lockWord" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
       <p class="lock-err" id="lockErr" role="alert" hidden></p>
-      <button type="submit" class="danger-fill del-go">Стереть личные привычки</button>
+      <button type="submit" class="danger-fill del-go">Стереть всё личное</button>
     </form>`);
-  $('lockExport').onclick = exportData;
+  $('lockExport').onclick = () => exportData('open');
   $('lockForm').onsubmit = e => {
     e.preventDefault();
     if ($('lockWord').value.trim().toUpperCase() !== WIPE_WORD) return err(`Введите слово ${WIPE_WORD}`);
     dropPrivate(true);
     try { localStorage.removeItem(LOCK_STORE); } catch {}
     lockNow();
-    toast('Личные привычки стёрты, PIN сброшен', null, '');
+    toast('Личные записи стёрты, PIN сброшен', null, '');
   };
 }
 
 function dropPrivate(remove) {
-  const ids = state.habits.filter(isPrivate).map(h => h.id);
   if (remove) {
-    state.habits = state.habits.filter(h => !isPrivate(h));
-    for (const map of [state.log, state.logAt, state.skip, state.notes]) for (const k in map) for (const id of ids) setMap(map, k, id, 0);
-    state.goals = (state.goals || []).filter(g => !isPrivate(g));
-    for (const g of state.goals) if (g.habitIds?.some(id => ids.includes(id))) { g.habitIds = g.habitIds.filter(id => !ids.includes(id)); g.updatedAt = Date.now(); }
+    dropCopies();
+    stripPrivate(state);
   } else {
     state.habits.forEach(h => { delete h.private; });
-    for (const g of state.goals || []) if (isPrivate(g)) { delete g.private; g.updatedAt = Date.now(); }
+    for (const x of [...state.goals || [], ...state.tasks || []]) if (isPrivate(x)) { delete x.private; x.updatedAt = Date.now(); }
   }
   save();
 }
@@ -341,14 +343,14 @@ export function openLockSettings() {
     toast('Шифрование отключено — напоминания снова могут приходить', null, '');
   }
   const rec = readLock();
-  sheet('settings', 'Личные привычки', `
+  sheet('settings', 'Личные записи', `
     <div class="set-card">
       <button type="button" class="set-row" id="lockBg"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b id="lockBgLbl">Закрывать личное, когда ухожу из приложения</b></span>
         <span class="switch" role="switch" aria-checked="${privBgOn()}" aria-labelledby="lockBgLbl"><span></span></span></button>
       <button type="button" class="set-row" id="lockChange"><span class="set-ic">${IC.lock}</span><span class="set-txt"><b>Сменить PIN</b></span></button>
       <button type="button" class="set-row" id="lockFaceRow" hidden><span class="set-ic">${IC.face}</span><span class="set-txt"><b>${esc(FACE[0].toUpperCase() + FACE.slice(1))}</b></span>
         <span class="switch" role="switch" aria-checked="${!!rec.cred}"><span></span></span></button>
-      <button type="button" class="set-row danger" id="lockOff"><span class="set-ic">${IC.trash.replace(' del-ic', '')}</span><span class="set-txt"><b>Отключить личные привычки</b></span></button>
+      <button type="button" class="set-row danger" id="lockOff"><span class="set-ic">${IC.trash.replace(' del-ic', '')}</span><span class="set-txt"><b>Отключить личные записи</b></span></button>
     </div>
     <p class="lock-err" id="lockErr" role="alert" hidden></p>`);
   faceAvailable().then(ok => {
@@ -505,8 +507,8 @@ function showVaultOrphan() {
 }
 
 function showOff() {
-  sheet('off', 'Отключить личные привычки?', `
-    ${note(`PIN и ${FACE} будут отключены на этом устройстве. Что сделать с личными привычками?`)}
+  sheet('off', 'Отключить личные записи?', `
+    ${note(`PIN и ${FACE} будут отключены на этом устройстве. Что сделать с личными привычками, целями и задачами?`)}
     <form class="lock-form" id="lockForm">
       <label class="del-check"><input type="radio" name="lockOffWhat" value="keep" checked><span>Сделать обычными</span></label>
       <label class="del-check"><input type="radio" name="lockOffWhat" value="drop"><span>Удалить вместе с историей</span></label>
@@ -519,12 +521,12 @@ function showOff() {
     dropPrivate(drop);
     try { localStorage.removeItem(LOCK_STORE); } catch {}
     lockNow();
-    toast(drop ? 'Личные привычки удалены' : 'Личные привычки стали обычными', null, '');
+    toast(drop ? 'Личные записи удалены' : 'Личные записи стали обычными', null, '');
   };
 }
 
 $('vaultBanner')?.addEventListener('click', () => openVaultSetup());
 $('lockOv')._guard = () => {
-  setTimeout(() => { if (!$('lockOv')._shown) { clearBody(); authBusy = false; } }, 400);
+  setTimeout(() => { if (!$('lockOv')._shown) { clearBody(); authBusy = false; answerUnlock(false); } }, 400);
   return true;
 };

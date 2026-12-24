@@ -107,6 +107,10 @@ ok('notes sync as plain text', row1().data.notes[todayKey()]?.g === 'Тест <b
 session = user('u2');
 authCb('SIGNED_IN', session);
 await wait(600);
+ok('switching accounts asks before replacing data', $('confirm')._shown && !!findHabit('g') && !db.rows.u2);
+$('cChoices').querySelector('input[value=drop]').checked = true;
+closeConfirm(true);
+await wait(600);
 ok('another account does not get previous user data', !state.habits.length && !Object.keys(state.log).length && !db.rows.u2?.data.habits.length, db.rows.u2);
 ok('first account data is untouched', row1().data.habits.length === 1 && row1().version === v + 1);
 

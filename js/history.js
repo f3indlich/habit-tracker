@@ -1,8 +1,9 @@
-import { $, addDays, days, ofDays, esc, fmtLong, getPref, isToday, key, MONTHS, MONTHS_SHORT, parseKey, plural, reducedMotion, redUi, scheduleOf, schedText, setPref, TEST_MODE, TIMES, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1t';
+import { $, addDays, days, esc, fmtLong, getPref, isToday, key, MONTHS, MONTHS_SHORT, parseKey, plural, redUi, scheduleOf, schedText, setPref, TEST_MODE, TIMES, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1t';
 import { setIcon } from './icons.js?v=1.1t';
-import { at, count, countCap, counts, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, nextDue, streakText, weekDone, weekQuota, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1t';
+import { at, count, countCap, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, streakText, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1t';
 import { askConfirm, closeMenu, countTo, holdHeight, menuEl, numOf, openMenu, openOverlay, openPopover, toast, periodSlider } from './ui.js?v=1.1t';
-import { catName, changeCount } from './render.js?v=1.1t';
+import { catName } from './render.js?v=1.1t';
+import { changeCount } from './cards.js?v=1.1t';
 import { openForm } from './form.js?v=1.1t';
 import { queueTips } from './tips.js?v=1.1t';
 import { fmtNum, HIST_RANGES, HIST_STORE, planBar, planStats, unitChanged } from './plan.js?v=1.1t';
@@ -239,7 +240,6 @@ function statTrio(h, cur, unitWord) {
   const run = `<b>🔥 ${cur}</b><small>${cur ? `${unitWord(cur)} подряд` : h.archived ? 'в архиве' : 'серии пока нет'}</small>`;
   return `<div>${run}</div><div>${last}</div><div><b>${f.n}</b><small>${plural(f.n, 'раз', 'раза', 'раз')} всего</small></div>`;
 }
-const fmtDay = k => parseKey(k).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 function paintStatPeriod(h, ds) {
   const f = statFacts(h, key(ds[0]), key(ds[ds.length - 1])), avg = statFacts(h).avg, box = $('hPlan');
   $('hRing').hidden = true;

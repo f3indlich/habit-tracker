@@ -33,7 +33,6 @@ async function setDek(key) {
   await persistDekSession();
 }
 
-export const SEALED_META = 'sealed';
 
 export const isSealed = raw => !!(raw && raw.sealed === true && raw.v === 1 && raw.iv && raw.ct);
 
@@ -49,10 +48,6 @@ const b64url = buf => {
   const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   return b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 };
-
-export function makeRecoverySecret() {
-  return b64url(crypto.getRandomValues(new Uint8Array(32)));
-}
 
 function recoverySecretDefault() {
   return b64url(crypto.getRandomValues(new Uint8Array(24)));
@@ -206,26 +201,6 @@ export async function unlockWithRecovery(secret) {
   await unlockWithKind('recovery', secret);
 }
 
-export async function rewrapPin(newPin) {
-  if (!newPin) throw new Error('PIN не указан');
-  if (!dek) throw new Error('Сначала разблокируйте хранилище');
-  const rec = readLock();
-  if (!vaultEnabled(rec)) throw new Error('Шифрование не включено');
-  const others = rec.vault.wraps.filter(w => w.kind !== 'pin');
-  const pinWrap = await wrapDek(dek, newPin, 'pin');
-  persistVaultMeta({ v: 1, wraps: [...others, pinWrap] });
-}
-
-export async function addPasswordWrap(password) {
-  if (!password) throw new Error('Пароль не указан');
-  if (!dek) throw new Error('Сначала разблокируйте хранилище');
-  const rec = readLock();
-  if (!vaultEnabled(rec)) throw new Error('Шифрование не включено');
-  const others = rec.vault.wraps.filter(w => w.kind !== 'password');
-  const pwWrap = await wrapDek(dek, password, 'password');
-  persistVaultMeta({ v: 1, wraps: [...others, pwWrap] });
-}
-
 export function disableVault() {
   const rec = readLock();
   delete rec.vault;
@@ -256,21 +231,6 @@ function prfResultFirst(ext) {
   return first instanceof ArrayBuffer ? new Uint8Array(first) : new Uint8Array(first);
 }
 
-async function wrapDekWithPrf(dekKey, prfBytes, prfFirst, credId) {
-  const key = await crypto.subtle.importKey('raw', prfBytes, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-  const raw = await exportDekRaw(dekKey);
-  const wrapIv = crypto.getRandomValues(new Uint8Array(12));
-  const wrapCt = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: wrapIv }, key, raw);
-  return {
-    kind: 'prf',
-    salt: b64(prfFirst),
-    iter: 0,
-    wrapIv: b64(wrapIv),
-    wrapCt: b64(wrapCt),
-    credId
-  };
-}
-
 async function unwrapDekFromPrf(wrap, prfBytes) {
   const key = await crypto.subtle.importKey('raw', prfBytes, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   const wrapIv = unb64(wrap.wrapIv);
@@ -281,42 +241,6 @@ async function unwrapDekFromPrf(wrap, prfBytes) {
   } catch {
     throw new Error('Не удалось разблокировать ключ PRF');
   }
-}
-
-export async function addPrfWrap() {
-  if (!dek) throw new Error('Сначала разблокируйте хранилище');
-  const rec = readLock();
-  if (!vaultEnabled(rec)) throw new Error('Шифрование не включено');
-  await assertPrfAvailable();
-
-  const prfFirst = crypto.getRandomValues(new Uint8Array(32));
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const userId = crypto.getRandomValues(new Uint8Array(16));
-
-  const cred = await navigator.credentials.create({
-    publicKey: {
-      challenge,
-      rp: { name: 'Habit Tracker', id: rpId() },
-      user: { id: userId, name: 'vault', displayName: 'Vault' },
-      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-      authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' },
-      extensions: { prf: { eval: { first: prfFirst } } }
-    }
-  });
-
-  if (!(cred instanceof PublicKeyCredential)) {
-    throw new Error('PRF недоступен на этом устройстве');
-  }
-
-  const prfOut = prfResultFirst(cred.getClientExtensionResults()?.prf);
-  if (!prfOut || prfOut.length < 32) {
-    throw new Error('PRF недоступен на этом устройстве');
-  }
-
-  const credId = b64(cred.rawId);
-  const prfWrap = await wrapDekWithPrf(dek, prfOut, prfFirst, credId);
-  const others = rec.vault.wraps.filter(w => w.kind !== 'prf');
-  persistVaultMeta({ v: 1, wraps: [...others, prfWrap] });
 }
 
 export async function unlockWithPrf() {

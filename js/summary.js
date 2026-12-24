@@ -5,8 +5,7 @@ import { closeMenu, holdHeight, menuEl, openMenu, openOverlay, openPopover, peri
 import { queueTips } from './tips.js?v=1.1t';
 import { visibleHabits } from './privacy.js?v=1.1t';
 import { overWeekday } from './plan.js?v=1.1t';
-import { bindTips, compareRange, compareText, keepRange, MONTHS_IN, openHistory, paintBack, rangeDays, rangeLabel, shiftAnchor, startAnchor, WD_NOM } from './history.js?v=1.1t';
-export { compareRange, compareText, MONTHS_IN, WD_NOM };
+import { bindTips, compareRange, compareText, keepRange, openHistory, paintBack, rangeDays, rangeLabel, shiftAnchor, startAnchor, WD_NOM } from './history.js?v=1.1t';
 
 export const WD_DAT = ['понедельникам', 'вторникам', 'средам', 'четвергам', 'пятницам', 'субботам', 'воскресеньям'];
 const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];

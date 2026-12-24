@@ -1,10 +1,10 @@
-import { $, addDays, COLORS, esc, getPref, key, NS, plural, setPref, todayKey } from './core.js?v=1.1t';
+import { $, addDays, colorLabel, COLORS, esc, getPref, key, NS, plural, setPref, todayKey } from './core.js?v=1.1t';
 import { IC, iconHTML } from './icons.js?v=1.1t';
 import { count, findHabit, isDue, isQuant, isStat, save, state, streak, streakText, targetOn } from './storage.js?v=1.1t';
 import { askConfirm, closeMenu, closeOverlay, openMenu, openOverlay, toast } from './ui.js?v=1.1t';
 import { queueTips } from './tips.js?v=1.1t';
 import { addLongPress, isPrivate, unlocked } from './privacy.js?v=1.1t';
-import { autoHabit, canAuto, dayDiff, dueText, GOAL_LIM, goalColor, goalProgress, goalStatus, habitPace, isActive, leftParts, newId, paceText, progressText, sortActive, sortFinished, statusText, unitOf } from './goals.js?v=1.1t';
+import { autoHabit, canAuto, dayDiff, dueText, GOAL_LIM, goalColor, goalProgress, goalStatus, habitPace, isActive, leftParts, newId, same, paceText, progressText, sortActive, sortFinished, statusText, unitOf } from './goals.js?v=1.1t';
 import { openHistory } from './history.js?v=1.1t';
 import { openForm } from './form.js?v=1.1t';
 
@@ -17,6 +17,8 @@ const STATUS_TONE = { ontrack: 'good', ahead: 'accent', behind: 'warn', overdue:
 
 export const shownGoals = (s = state) => (s.goals || []).filter(g => !isPrivate(g) || unlocked);
 export const findGoal = id => (state.goals || []).find(g => g.id === id);
+/** The same goal in the current data: a sync replaces all objects while menus and questions are open. */
+const fresh = g => { const cur = findGoal(g.id); if (!cur) toast('Цель уже удалена'); return cur; };
 const visibleGoal = id => { const g = findGoal(id); return g && (!isPrivate(g) || unlocked) ? g : null; };
 const goalIndex = g => Math.max(0, (state.goals || []).indexOf(g));
 
@@ -265,6 +267,7 @@ function toggleStep(g, sid) {
 }
 
 function moveStep(g, sid, d) {
+  if (!(g = fresh(g))) return;
   const i = g.steps.findIndex(s => s.id === sid), j = i + d;
   if (i < 0 || j < 0 || j >= g.steps.length) return;
   [g.steps[i], g.steps[j]] = [g.steps[j], g.steps[i]];
@@ -275,6 +278,7 @@ function moveStep(g, sid, d) {
 }
 
 function deleteStep(g, sid) {
+  if (!(g = fresh(g))) return;
   const i = g.steps.findIndex(s => s.id === sid);
   if (i < 0) return;
   const [x] = g.steps.splice(i, 1);
@@ -290,6 +294,7 @@ function deleteStep(g, sid) {
 }
 
 function editStep(g, sid) {
+  if (!(g = fresh(g))) return;
   const li = $('gGoalView').querySelector(`.g-step[data-sid="${CSS.escape(sid)}"]`), x = g.steps.find(s => s.id === sid);
   if (!li || !x) return;
   const input = document.createElement('input');
@@ -305,7 +310,8 @@ function editStep(g, sid) {
     if (done) return;
     done = true;
     const t = input.value.trim().slice(0, GOAL_LIM.step);
-    if (keep && t && t !== x.text) { x.text = t; x.updatedAt = Date.now(); touchGoal(g); } else renderGoals();
+    const goal = findGoal(g.id), step = goal?.steps.find(s => s.id === sid);
+    if (keep && t && step && t !== x.text) { step.text = t; step.updatedAt = Date.now(); touchGoal(goal); } else renderGoals();
   };
   input.onkeydown = e => {
     if (e.key === 'Enter') { e.preventDefault(); finish(true); }
@@ -318,6 +324,7 @@ function editStep(g, sid) {
 }
 
 function stepMenu(g, sid, anchor) {
+  if (!(g = fresh(g))) return;
   const i = g.steps.findIndex(s => s.id === sid);
   if (i < 0 || !isActive(g)) return;
   const items = [{ icon: IC.edit, label: 'Изменить', run: () => editStep(g, sid) }];
@@ -349,6 +356,7 @@ function undoGoal(g, was) {
   touchGoal(x);
 }
 export function finishGoal(g) {
+  if (!(g = fresh(g))) return;
   const was = goalWas(g);
   g.status = 'done';
   g.completedAt = todayKey();
@@ -359,6 +367,7 @@ export function finishGoal(g) {
   toast('Цель выполнена', () => undoGoal(g, was));
 }
 export function closeGoal(g) {
+  if (!(g = fresh(g))) return;
   const was = goalWas(g);
   g.status = 'closed';
   g.closedAt = todayKey();
@@ -367,6 +376,7 @@ export function closeGoal(g) {
   toast('Цель закрыта', () => undoGoal(g, was));
 }
 function reopenGoal(g) {
+  if (!(g = fresh(g))) return;
   if (shownGoals().filter(isActive).length >= GOAL_LIM.active && (state.goals || []).filter(isActive).length >= GOAL_LIM.active) return toast(`Можно вести до ${GOAL_LIM.active} целей одновременно`);
   g.status = 'active';
   delete g.completedAt;
@@ -381,9 +391,10 @@ export async function deleteGoal(g) {
   touchGoal(g);
 }
 
-const gf = { id: null, mode: 'new', color: null, base: '', start0: '', priv: false };
+const gf = { id: null, mode: 'new', color: null, base: '', start0: '', priv: false, was: null, src: null };
 const fields = ['gfName', 'gfDue', 'gfStart', 'gfTotal', 'gfDone', 'gfUnit', 'gfNote'];
 const snap = () => JSON.stringify([gf.color, gf.priv, ...fields.map(id => $(id).value)]);
+const readGf = () => ({ color: gf.color, priv: gf.priv, ...Object.fromEntries(fields.map(id => [id, $(id).value])) });
 function syncGoalPriv() {
   const slot = $('gfPrivSlot'), show = unlocked && gf.mode !== 'due';
   if (!show) { slot.innerHTML = ''; return; }
@@ -395,7 +406,7 @@ $('gfPrivSlot').onclick = e => {
   gf.priv = !gf.priv;
   syncGoalPriv();
 };
-$('gfColors').innerHTML = COLORS.map(c => `<button type="button" data-v="${c}" style="--sw:${c}" aria-label="Цвет ${c}"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg></button>`).join('');
+$('gfColors').innerHTML = COLORS.map(c => `<button type="button" data-v="${c}" style="--sw:${c}" aria-label="${colorLabel(c)}"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg></button>`).join('');
 const paintColors = () => { for (const b of $('gfColors').children) b.setAttribute('aria-pressed', b.dataset.v === gf.color); };
 $('gfColors').onclick = e => {
   const b = e.target.closest('button[data-v]');
@@ -422,6 +433,7 @@ for (const id of ['gfTotal', 'gfDone']) $(id).addEventListener('input', () => { 
 
 export function openGoalForm(g = null, mode = g ? 'edit' : 'new') {
   closeMenu();
+  if (g && !(g = fresh(g))) return;
   gf.id = g?.id || null;
   gf.mode = mode;
   gf.color = g ? goalColor(g, goalIndex(g)) : COLORS[(state.goals || []).length % COLORS.length];
@@ -445,6 +457,8 @@ export function openGoalForm(g = null, mode = g ? 'edit' : 'new') {
   syncGoalPriv();
   dueHint();
   gf.base = snap();
+  gf.was = g && readGf();
+  gf.src = g && JSON.parse(JSON.stringify(g));
   openOverlay($('gFormOv'));
   setTimeout(() => (mode === 'due' ? $('gfDue') : mode === 'new' ? $('gfName') : null)?.focus({ preventScroll: true }), 60);
 }
@@ -459,8 +473,9 @@ const invalid = (el, text) => {
 
 $('gForm').onsubmit = async e => {
   e.preventDefault();
-  const g = gf.id ? findGoal(gf.id) : null;
-  if (gf.id && !g) return closeOverlay($('gFormOv'));
+  let g = gf.id ? findGoal(gf.id) : null;
+  const now0 = readGf(), was = gf.was, edited = k => !was || !same(now0[k], was[k]);
+  if (gf.id && !g && same(now0, was)) { closeOverlay($('gFormOv')); return toast('Цель удалена на другом устройстве'); }
   const title = $('gfName').value.trim().slice(0, GOAL_LIM.title), due = $('gfDue').value, t = todayKey();
   let start = $('gfStart').value || todayKey();
   if (gf.mode !== 'due' && !title) return invalid($('gfName'), 'Введите название цели');
@@ -480,8 +495,14 @@ $('gForm').onsubmit = async e => {
   if (!g && (state.goals || []).filter(isActive).length >= GOAL_LIM.active) return toast(`Можно вести до ${GOAL_LIM.active} целей одновременно`);
   if (due < t && (!g || due !== g.due) && !await askConfirm('Срок уже прошёл', 'Эта дата раньше сегодняшней. Всё равно сохранить?', 'Сохранить')) return;
   const now = Date.now();
+  g = gf.id ? findGoal(gf.id) : null;
+  if (gf.id && !g) {
+    // Deleted on another device while being edited: the user's text must not vanish.
+    (state.goals ||= []).push(g = gf.src);
+    toast('Цель была удалена на другом устройстве. Ваши изменения сохранены, она снова в списке', null, '');
+  }
   if (gf.mode === 'due') {
-    if (due !== g.due) {
+    if (edited('gfDue') && due !== g.due) {
       g.dueHistory = [...(g.dueHistory || []), { from: g.due, to: due, at: now }].slice(-GOAL_LIM.history);
       g.due = due;
       if (g.start > due) g.start = due;
@@ -491,11 +512,21 @@ $('gForm').onsubmit = async e => {
     return;
   }
   const target = g || { id: newId('g'), status: 'active', steps: [], habitIds: [], dueHistory: [], createdAt: now };
-  if (g && due !== g.due) g.dueHistory = [...(g.dueHistory || []), { from: g.due, to: due, at: now }].slice(-GOAL_LIM.history);
-  Object.assign(target, { title, due, start, note: $('gfNote').value.slice(0, GOAL_LIM.note), color: gf.color });
-  if (unlocked) { if (gf.priv) target.private = true; else delete target.private; }
+  if (g && edited('gfDue') && due !== g.due) g.dueHistory = [...(g.dueHistory || []), { from: g.due, to: due, at: now }].slice(-GOAL_LIM.history);
+  // Only edited fields are written, so changes from another device stay.
+  if (edited('gfName')) target.title = title;
+  if (edited('gfDue')) target.due = due;
+  if (edited('gfStart')) target.start = start;
+  if (target.start > target.due) target.start = target.due;
+  if (edited('gfNote')) target.note = $('gfNote').value.slice(0, GOAL_LIM.note);
+  if (edited('color') || !target.color) target.color = gf.color;
+  if (unlocked && edited('priv')) { if (gf.priv) target.private = true; else delete target.private; }
   if (!target.private) target.habitIds = (target.habitIds || []).filter(id => !isPrivate(findHabit(id)));
-  if (volume) target.volume = volume; else delete target.volume;
+  if (['gfTotal', 'gfDone', 'gfUnit'].some(edited)) {
+    const cur = target.volume;
+    if (!volume) delete target.volume;
+    else target.volume = cur ? { ...cur, total: edited('gfTotal') ? volume.total : cur.total, done: edited('gfDone') ? volume.done : cur.done, unit: edited('gfUnit') ? volume.unit : cur.unit } : volume;
+  }
   if (!g) (state.goals ||= []).push(target);
   gf.base = snap();
   closeOverlay($('gFormOv'));
@@ -545,6 +576,7 @@ function linkMenu(g, anchor) {
   openMenu(anchor, items);
 }
 export function linkHabit(g, id) {
+  if (!(g = fresh(g))) return false;
   const h = findHabit(id);
   if (!h) return false;
   if (isPrivate(h) && !isPrivate(g)) { toast('Личную привычку можно привязать только к личной цели'); return false; }

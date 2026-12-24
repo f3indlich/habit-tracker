@@ -71,7 +71,9 @@ try {
   await wait(80);
   form.abstain = true;
   $('name').value = 'Не пить';
-  await $('form').onsubmit(new Event('submit', { cancelable: true }));
+  $('form').requestSubmit();
+  await wait(150);
+  closeConfirm(true);
   await wait(150);
   const mh = findHabit('m');
   ok('enabling abstain: done days become clean', mh?.abstain === true && !state.log[ago(1)]?.m && !state.log[T]?.m && count(mh, new Date()) === 1, state.log);
@@ -84,7 +86,9 @@ try {
   await wait(80);
   form.abstain = false;
   $('name').value = 'Не пить';
-  await $('form').onsubmit(new Event('submit', { cancelable: true }));
+  $('form').requestSubmit();
+  await wait(150);
+  closeConfirm(true);
   await wait(150);
   const off = findHabit('m');
   ok('disabling abstain marks clean days done', !off?.abstain && state.log[T]?.m === 1 && count(off, new Date()) === 1, state.log);

@@ -3,7 +3,8 @@ import { viewDate } from './render.js?v=1.1t';
 import { closeMenu, closeOverlay, shownOverlays, syncTabs } from './ui.js?v=1.1t';
 import { openForm } from './form.js?v=1.1t';
 import { openGoalForm } from './goalsui.js?v=1.1t';
-import { openTaskForm, tv } from './tasksui.js?v=1.1t';
+import { openTaskForm } from './taskform.js?v=1.1t';
+import { tv } from './taskstate.js?v=1.1t';
 
 export function goToday() {
   const pages = shownOverlays().filter(o => o.classList.contains('tab-page'));

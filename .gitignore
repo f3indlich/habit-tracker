@@ -4,3 +4,10 @@ docs/
 node_modules/
 
 .cursor/
+
+*.log
+log.txt
+demo-3m.json
+tools/_*
+tools/add_icons.py
+tools/check_icons.py

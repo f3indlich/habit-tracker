@@ -14,6 +14,21 @@ export const visibleHabits = s => s.habits.filter(h => !isPrivate(h));
 export const privateHabits = s => unlocked ? s.habits.filter(isPrivate) : [];
 export const shownTasks = list => unlocked ? list || [] : (list || []).filter(t => !isPrivate(t));
 
+export const hiddenPrivate = s => !unlocked && [s.habits, s.goals, s.tasks].some(list => (list || []).some(isPrivate));
+/** Removes everything private from the given data. */
+export function stripPrivate(s) {
+  const ids = new Set(s.habits.filter(isPrivate).map(h => h.id)), open = list => (list || []).filter(x => !isPrivate(x));
+  s.habits = open(s.habits);
+  s.goals = open(s.goals);
+  s.tasks = open(s.tasks);
+  for (const map of [s.log, s.logAt, s.skip, s.notes]) for (const k of Object.keys(map || {})) {
+    for (const id of ids) delete map[k][id];
+    if (!Object.keys(map[k]).length) delete map[k];
+  }
+  for (const g of s.goals) if (g.habitIds?.some(id => ids.has(id))) { g.habitIds = g.habitIds.filter(id => !ids.has(id)); g.updatedAt = Date.now(); }
+  return s;
+}
+
 export function readLock() {
   try { const v = JSON.parse(localStorage.getItem(LOCK_STORE)); if (v && typeof v === 'object') return v; } catch {}
   return {};

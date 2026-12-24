@@ -571,6 +571,7 @@ export function askConfirm(title, text, yesLabel, choices = null) {
   $('cYes').lastChild.textContent = yesLabel;
   openOverlay($('confirm'));
   $('cNo').focus({ preventScroll: true });
+  confirmResolve?.(false);
   return new Promise(res => confirmResolve = res);
 }
 export function closeConfirm(result) {
@@ -594,6 +595,10 @@ export function toast(text, action, label = 'Отменить') {
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, label === 'Отменить' ? 5000 : 12000);
+}
+/** Tells screen readers about a change that is visible only as a movement. */
+export function announcePlace(i, n) {
+  $('live').textContent = `Место ${i + 1} из ${n}`;
 }
 export function toastLift() {
   const ov = shownOverlays().pop();

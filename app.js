@@ -1,10 +1,10 @@
-import { $, ensureEmojiFont, framedByOther, getPref, GROUP_STORE, ICON_STORE, setPref, TEST_MODE, THEME_STORE, VIEW_STORE } from './js/core.js?v=1.1t';
+import { $, ensureEmojiFont, framedByOther, getPref, GROUP_STORE, ICON_STORE, setPref, TEST_MODE, VIEW_STORE } from './js/core.js?v=1.1t';
 import { ICON_STYLES } from './js/icons.js?v=1.1t';
 import { load, retireVaultToPlaintext, setState, state, tryRestoreVaultSession, vaultLocked, writePrefsToLocal } from './js/storage.js?v=1.1t';
 import { shownOverlays, toast } from './js/ui.js?v=1.1t';
 import { applyCards, applyView, CARDS_STORE, GROUPS, render, setGroupMode, renderGlance } from './js/render.js?v=1.1t';
 import { openForm } from './js/form.js?v=1.1t';
-import { applyColors, applySyncedPrefs, applyTheme, keepOldDataColor, NAME_ASKED, openName, updateInstallBtn, userName } from './js/settings.js?v=1.1t';
+import { applySyncedPrefs, keepOldDataColor, NAME_ASKED, openName, updateInstallBtn, userName } from './js/settings.js?v=1.1t';
 import { cloud, initCloud, onPrefsApplied } from './js/sync.js?v=1.1t';
 import { flushPendingDone, markDoneFromPush } from './js/push.js?v=1.1t';
 import * as core from './js/core.js?v=1.1t';
@@ -12,6 +12,8 @@ import * as icons from './js/icons.js?v=1.1t';
 import * as storage from './js/storage.js?v=1.1t';
 import * as ui from './js/ui.js?v=1.1t';
 import * as renderMod from './js/render.js?v=1.1t';
+import * as cardsMod from './js/cards.js?v=1.1t';
+import * as fxMod from './js/fx.js?v=1.1t';
 import * as formMod from './js/form.js?v=1.1t';
 import * as historyMod from './js/history.js?v=1.1t';
 import * as settings from './js/settings.js?v=1.1t';
@@ -28,6 +30,15 @@ import * as goalsMod from './js/goals.js?v=1.1t';
 import * as goalsUi from './js/goalsui.js?v=1.1t';
 import * as tasksMod from './js/tasks.js?v=1.1t';
 import * as tasksUi from './js/tasksui.js?v=1.1t';
+import * as taskStateMod from './js/taskstate.js?v=1.1t';
+import * as taskActsMod from './js/taskacts.js?v=1.1t';
+import * as taskRowsMod from './js/taskrows.js?v=1.1t';
+import * as taskPickMod from './js/taskpick.js?v=1.1t';
+import * as taskFormMod from './js/taskform.js?v=1.1t';
+import * as taskRepeatMod from './js/taskrepeat.js?v=1.1t';
+import * as taskListsMod from './js/tasklists.js?v=1.1t';
+import * as taskFiltersMod from './js/taskfilters.js?v=1.1t';
+import * as taskSearchMod from './js/tasksearch.js?v=1.1t';
 import * as taskParse from './js/taskparse.js?v=1.1t';
 import * as taskMeta from './js/taskmeta.js?v=1.1t';
 import * as repeatMod from './js/repeat.js?v=1.1t';
@@ -47,7 +58,7 @@ if (framedByOther(window)) {
 }
 
 if (TEST_MODE) {
-  for (const m of [core, icons, storage, ui, renderMod, formMod, historyMod, settings, sync, pushMod, summaryMod, tipsMod, guideMod, privacyMod, vaultMod, lockMod, planMod, goalsMod, goalsUi, tasksMod, tasksUi, taskParse, taskMeta, repeatMod, wheelMod, tabsMod]) {
+  for (const m of [core, icons, storage, ui, renderMod, cardsMod, fxMod, formMod, historyMod, settings, sync, pushMod, summaryMod, tipsMod, guideMod, privacyMod, vaultMod, lockMod, planMod, goalsMod, goalsUi, tasksMod, tasksUi, taskStateMod, taskActsMod, taskRowsMod, taskPickMod, taskFormMod, taskRepeatMod, taskListsMod, taskFiltersMod, taskSearchMod, taskParse, taskMeta, repeatMod, wheelMod, tabsMod]) {
     for (const k of Object.keys(m)) {
       const set = typeof m[k] !== 'function' && m['set' + k[0].toUpperCase() + k.slice(1)];
       try { Object.defineProperty(window, k, { configurable: true, get: () => m[k], set: set || undefined }); } catch {}
@@ -114,10 +125,10 @@ updateInstallBtn();
 }
 navigator.storage?.persist?.().catch(() => {});
 {
-  const doneId = new URLSearchParams(location.search).get('done');
+  const query = new URLSearchParams(location.search), doneId = query.get('done');
   if (doneId) {
     setTimeout(() => {
-      if (markDoneFromPush(doneId)) history.replaceState(null, '', location.pathname);
+      if (markDoneFromPush(doneId, query.get('on'))) history.replaceState(null, '', location.pathname);
     }, 300);
   }
 }

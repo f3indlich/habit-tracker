@@ -1,10 +1,11 @@
-import { $, addDays, COLORS, days, EASE_IN, EASE_STD, esc, fromMin, HHMM, isIOS, key, parseKey, plural, reducedMotion, redUi, schedText, scheduleOf, spring, TEMPLATES, TIMES, todayKey, toMin, weekday, WEEKDAYS } from './core.js?v=1.1t';
+import { $, addDays, colorLabel, COLORS, EASE_IN, EASE_STD, esc, fromMin, HHMM, isIOS, key, parseKey, plural, reducedMotion, redUi, schedText, scheduleOf, spring, TEMPLATES, TIMES, todayKey, toMin, weekday, WEEKDAYS } from './core.js?v=1.1t';
 import { guessIcon, IC, ICONS, ICON_KEYS, iconHTML, setIcon } from './icons.js?v=1.1t';
 import { isPrivate, privateHabits, unlocked, visibleHabits } from './privacy.js?v=1.1t';
-import { findHabit, goalOn, isAbstain, isStat, migrateAbstainOff, migrateAbstainOn, normRemind, normSchedule, noteGoalChange, sameSchedule, save, state } from './storage.js?v=1.1t';
+import { findHabit, goalOn, isAbstain, isStat, migrateAbstainOff, migrateAbstainOn, normRemind, normSchedule, noteGoalChange, sameSchedule, save, snapHabit, state } from './storage.js?v=1.1t';
 import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1t';
 import { catName, render } from './render.js?v=1.1t';
 import { hist, renderHistory } from './history.js?v=1.1t';
+import { same } from './goals.js?v=1.1t';
 import { renderRemindHint } from './push.js?v=1.1t';
 
 export let editingId = null;
@@ -41,7 +42,7 @@ export function drawEmptyTpl() {
   $('emptyTpl').dataset.s = style;
   $('emptyTpl').innerHTML = EMPTY_TPL.map(tplBtn).join('');
 }
-$('colors').innerHTML = COLORS.map(c => `<button type="button" data-v="${c}" style="--sw:${c}" aria-label="Цвет ${c}"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg></button>`).join('');
+$('colors').innerHTML = COLORS.map(c => `<button type="button" data-v="${c}" style="--sw:${c}" aria-label="${colorLabel(c)}"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg></button>`).join('');
 $('weekdays').innerHTML = WEEKDAYS.map((w, i) => `<button type="button" data-v="${i}">${w}</button>`).join('');
 $('timesChips').innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<button type="button" data-v="${n}">${n}</button>`).join('');
 $('everyChips').innerHTML = [2, 3, 4, 5, 6, 7, 8].map(n => `<button type="button" data-v="${n}">${n}</button>`).join('');
@@ -575,9 +576,24 @@ export function openForm(id = null, priv = false) {
   syncForm();
   openOverlay($('formOv'));
   formBase = formSnap();
+  formWas = h ? readHabit(h.created) : null;
   setTimeout(() => $('name').focus({ preventScroll: true }), 60);
 }
-let formBase = '';
+let formBase = '', formWas = null;
+/** What the form holds now, in the shape of a habit. */
+function readHabit(created) {
+  const name = $('name').value.trim(), abstain = !!form.abstain, sc = formSchedule(created);
+  return {
+    name, target: abstain ? 1 : formTarget(), step: !abstain && form.goal === 'step' ? formStep() : undefined,
+    unit: !abstain && form.goal !== 'once' ? $('unit').value.trim() : '',
+    icon: form.iconPicked ? form.icon : guessIcon(name) || form.icon, color: form.color, time: form.time,
+    days: sc?.type === 'weekdays' ? [...sc.days] : null, schedule: sc,
+    why: $('why').value.trim(), cat: form.cat && catName(form.cat) ? form.cat : null, remind: remToData(),
+    private: form.priv || undefined, stat: form.stat || undefined, abstain: abstain || undefined,
+  };
+}
+/** Fields that make sense only together: an edit of one saves the whole group. */
+const HABIT_GROUPS = [['name'], ['target', 'step', 'unit'], ['icon'], ['color'], ['time'], ['days', 'schedule'], ['why'], ['cat'], ['remind'], ['private'], ['stat'], ['abstain']];
 export const formSnap = () => JSON.stringify([form.icon, form.color, form.goal, form.sched, form.days, form.times, form.every, form.anchor, form.dom, form.time, form.cat,
   form.newCat && $('newCatName').value.trim(), { ...form.rem, touched: undefined }, form.priv, form.stat, form.abstain, ...['name', 'target', 'step', 'unit', 'why'].map(id => $(id).value)]);
 $('formOv')._guard = () => formSnap() === formBase || askConfirm('Закрыть без сохранения?',
@@ -655,6 +671,7 @@ $('catNewName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); 
 
 $('emptyAdd').onclick = () => openForm();
 
+const HABIT_GONE = 'Привычка удалена на другом устройстве. Нажмите «Сохранить», чтобы добавить её заново';
 $('form').onsubmit = async e => {
   e.preventDefault();
   const name = $('name').value.trim();
@@ -671,68 +688,68 @@ $('form').onsubmit = async e => {
     $('rem').scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
     return toast('Напоминания: конец промежутка должен быть позже начала', null, '');
   }
-  const target = formTarget(), step = form.goal === 'step' ? formStep() : 0;
-  const data = {
-    name, target, icon: form.iconPicked ? form.icon : guessIcon(name) || form.icon, color: form.color, time: form.time,
-    unit: form.goal !== 'once' ? $('unit').value.trim() : '',
-    days: form.sched === 'days' && form.days.length < 7 ? [...form.days] : null,
-    why: $('why').value.trim(),
-    cat: form.cat && catName(form.cat) ? form.cat : null,
-    remind: remToData(),
+  if (form.abstain && !['daily', 'days'].includes(form.sched)) form.sched = 'daily';
+  let h = editingId && findHabit(editingId);
+  const lost = !!editingId && !h, data = readHabit(h?.created);
+  // Untouched fields come from the current data, so changes from another device stay.
+  const untouched = h && formWas ? HABIT_GROUPS.filter(g => g.every(k => same(data[k], formWas[k]))) : [];
+  const settle = () => {
+    for (const k of untouched.flat()) data[k] = k === 'schedule' ? scheduleOf(h) : h[k];
+    if (h && !unlocked) data.private = h.private;
+    if (data.abstain) Object.assign(data, { target: 1, step: undefined, unit: '' });
   };
-  if (step) data.step = step;
-  const h = editingId && findHabit(editingId);
-  const priv = unlocked ? form.priv : isPrivate(h), moved = !!h && unlocked && priv !== isPrivate(h);
-  if (priv) data.private = true;
-  const stat = form.stat;
-  if (stat) data.stat = true;
-  let abstain = !!form.abstain;
-  if (abstain) {
-    data.abstain = true;
-    data.target = 1;
-    delete data.step;
-    data.unit = '';
-    if (!['daily', 'days'].includes(form.sched)) form.sched = 'daily';
-  }
-  const sc = formSchedule(h?.created), oldSc = h ? scheduleOf(h) : { type: 'daily' }, schedMoved = !sameSchedule(sc, oldSc);
-  data.days = sc.type === 'weekdays' ? [...sc.days] : null;
-  data.schedule = !['daily', 'weekdays'].includes(sc.type) || (h && (schedMoved || h.schedule)) ? sc : undefined;
+  settle();
+  const abstain = !!data.abstain, priv = !!data.private, moved = !!h && priv !== isPrivate(h);
+  const sc = data.schedule, schedMoved = !sameSchedule(sc, h ? scheduleOf(h) : { type: 'daily' });
+  const wasAbstain = isAbstain(h), converts = !!h && wasAbstain !== abstain;
   let scope = 'today';
   const old = h && goalOn(h, new Date()).target, goalMoved = h && old > 1 && old !== data.target;
-  if (h && (goalMoved || schedMoved) && h.created < todayKey()) {
+  if (h && (goalMoved || schedMoved) && !(converts && abstain) && h.created < todayKey()) {
     const what = [goalMoved && `цель: было ${old}, станет ${data.target}`, schedMoved && `расписание: было «${schedText(h)}», станет «${schedText({ schedule: sc })}»`].filter(Boolean).join('; ');
     scope = await askConfirm('С какого дня действуют изменения?', `Меняется ${what}.`, 'Сохранить', {
       items: [{ v: 'today', label: 'С сегодняшнего дня' }, { v: 'all', label: 'И для прошлых дней' }],
       hint: '«И для прошлых дней» — если ошиблись при вводе. «С сегодняшнего дня» — прошлые дни останутся как были.',
     });
-    if (!scope || !findHabit(h.id)) return;
+    if (!scope) return;
+    if (!(h = findHabit(h.id))) return toast(HABIT_GONE, null, '');
   }
-  const wasAbstain = isAbstain(h);
-  let abstainMigrated = false;
-  if (h && wasAbstain !== abstain) {
+  let undoConvert = null;
+  if (converts) {
+    if (h.created < todayKey()) {
+      const yes = await askConfirm('Перевести историю привычки?', abstain
+        ? 'Выполненные дни станут чистыми, остальные — срывами. Точные количества, время отметок и прежние цели сотрутся. Вернуть всё можно только сразу после сохранения.'
+        : 'Чистые дни станут выполненными, срывы — днями без отметки. Вернуть всё можно только сразу после сохранения.', 'Перевести');
+      if (!yes) return;
+      if (!(h = findHabit(h.id))) return toast(HABIT_GONE, null, '');
+    }
+    undoConvert = snapHabit(h.id);
     if (abstain) migrateAbstainOn(h);
     else migrateAbstainOff(h);
-    abstainMigrated = true;
   }
+  settle();
+  if (['daily', 'weekdays'].includes(data.schedule.type) && !(h && (schedMoved || h.schedule))) delete data.schedule;
   if (h) {
     if (!abstain) noteGoalChange(h, data, scope);
     Object.assign(h, data, { updated: todayKey() });
-    if (!step || abstain) delete h.step;
-    if (!priv) delete h.private;
-    if (!stat) delete h.stat;
-    if (!abstain) delete h.abstain;
-    if (abstain) { delete h.goals; h.unit = ''; }
+    for (const k of ['step', 'private', 'stat', 'abstain', 'remind', 'schedule']) if (data[k] === undefined) delete h[k];
+    if (abstain) delete h.goals;
   } else {
     added = crypto.randomUUID?.() || String(Date.now());
+    for (const k of Object.keys(data)) if (data[k] === undefined) delete data[k];
     state.habits.push({ id: added, created: todayKey(), ...data });
   }
   save(); render();
   closeOverlay($('formOv'));
   if (added) window.dispatchEvent(new CustomEvent('habit-added', { detail: added }));
   if (hist) renderHistory();
-  if (abstainMigrated) toast(abstain
+  if (undoConvert) toast(abstain
     ? 'История переведена: выполненные дни — чистые, остальные — срывы; дальше отмечайте только срывы'
-    : 'История переведена: чистые дни отмечены выполненными, срывы сняты', null, '');
+    : 'История переведена: чистые дни отмечены выполненными, срывы сняты', () => {
+    if (!undoConvert()) return;
+    save(); render();
+    if (hist) renderHistory();
+  }, 'Вернуть');
+  else if (lost) toast('Привычка была удалена на другом устройстве. Она сохранена заново, но без прежней истории', null, '');
   else if (moved) toast(priv ? 'Перенесено в личное' : 'Перенесено в обычные', null, '');
 };
 

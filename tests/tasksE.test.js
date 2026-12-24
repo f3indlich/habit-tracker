@@ -198,7 +198,7 @@ const rowIds = box => [...box.querySelectorAll('.t-row')].map(r => r.dataset.id)
 
   const L = (id, name, u) => ({ id, name, color: '#22c55e', updatedAt: u });
   const mergedLists = mergeStates({ habits: [], log: {}, taskLists: [L('a', 'Дом', 1)] }, { habits: [], log: {}, taskLists: [L('a', 'Дом', 1), L('b', 'Работа', 2)] }, { habits: [], log: {}, taskLists: [L('a', 'Квартира', 3), L('c', 'Дача', 4)] }).taskLists;
-  ok('lists merge by id from two devices', mergedLists.map(l => l.name).join() === 'Квартира,Работа,Дача', mergedLists.map(l => l.name));
+  ok('lists merge by id from two devices', mergedLists.map(l => l.name).join() === 'Квартира,Дача,Работа', mergedLists.map(l => l.name));
   const gone = mergeStates({ habits: [], log: {}, taskLists: [L('a', 'Дом', 1)] }, { habits: [], log: {}, taskLists: [] }, { habits: [], log: {}, taskLists: [L('a', 'Дом', 1)] }).taskLists;
   ok('list deletion syncs', gone.length === 0);
   const old = keepTasksFromOldApp({ habits: [], log: {}, tasks: [] }, normalize({ habits: [], log: {} }), { taskLists: [L('a', 'Дом', 1)] });

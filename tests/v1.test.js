@@ -10,10 +10,12 @@ const ver = (app.src.match(/[?&]v=([^&#]+)/) || [])[1];
 ok('app loads as module', app.type === 'module');
 ok('version format', ver === APP_VERSION && /^\d+\.\d{1,2}[a-z]?$/.test(ver), ver);
 const mods = performance.getEntriesByType('resource').map(e => e.name).filter(n => /\/js\/\w+\.js/.test(n));
-ok('all modules loaded with app version', mods.length === 26 && mods.every(n => n.endsWith('?v=' + ver)), mods);
+ok('all modules loaded with app version', mods.length === 37 && mods.every(n => n.endsWith('?v=' + ver)), mods);
 const css = document.querySelector('link[href*="styles.css"]').getAttribute('href');
 ok('styles use app version', css === 'styles.css?v=' + ver, css);
 const swSrc = await (await fetch('sw.js?x=' + Date.now())).text();
+const missed = mods.map(n => n.match(/js\/(\w+)\.js/)[1]).filter(m => !swSrc.includes(`'${m}'`));
+ok('service worker keeps every module offline', missed.length === 0, missed);
 ok('service worker uses app version', swSrc.includes(`const VERSION = '${ver}'`) && swSrc.includes("'core', 'icons', 'storage', 'ui', 'render', 'form', 'history', 'settings', 'sync', 'push', 'summary'"));
 
 const syncSrc = await (await fetch(`js/sync.js?v=${ver}`)).text();

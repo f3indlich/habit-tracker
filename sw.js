@@ -9,7 +9,7 @@ const SHELL_FILES = [
   './index.html',
   `./styles.css?v=${VERSION}`,
   `./app.js?v=${VERSION}`,
-  ...['core', 'icons', 'storage', 'ui', 'render', 'form', 'history', 'settings', 'sync', 'push', 'summary', 'tips', 'guide', 'privacy', 'vault', 'lock', 'plan', 'goals', 'goalsui', 'tasks', 'tasksui', 'taskparse', 'taskmeta', 'repeat', 'wheel', 'tabs'].map(m => `./js/${m}.js?v=${VERSION}`),
+  ...['core', 'icons', 'storage', 'ui', 'render', 'form', 'history', 'settings', 'sync', 'push', 'summary', 'tips', 'guide', 'privacy', 'vault', 'lock', 'plan', 'goals', 'goalsui', 'tasks', 'tasksui', 'taskparse', 'taskmeta', 'repeat', 'wheel', 'tabs', 'cards', 'fx', 'taskstate', 'taskacts', 'taskrows', 'taskpick', 'taskform', 'taskrepeat', 'tasklists', 'taskfilters', 'tasksearch'].map(m => `./js/${m}.js?v=${VERSION}`),
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/apple-touch-icon.png',
@@ -120,7 +120,7 @@ self.addEventListener('push', e => {
       icon: './icons/icon-192.png',
       tag: d.tag || 'habit-reminder',
       renotify: true,
-      data: { ids: v.ids },
+      data: { ids: v.ids, on: d.on },
       actions: v.done ? [{ action: 'done', title: 'Выполнено' }] : [],
     });
   })());
@@ -128,16 +128,16 @@ self.addEventListener('push', e => {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const ids = e.notification.data?.ids || [];
+  const { ids = [], on } = e.notification.data || {};
   const done = e.action === 'done' && ids.length === 1 ? ids[0] : null;
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const win = wins.find(w => w.url.startsWith(self.registration.scope));
     if (win) {
-      if (done) win.postMessage({ type: 'done', id: done });
+      if (done) win.postMessage({ type: 'done', id: done, on });
       return win.focus();
     }
-    const to = done ? `./?done=${encodeURIComponent(done)}` : './';
+    const to = done ? `./?done=${encodeURIComponent(done)}${on ? `&on=${encodeURIComponent(on)}` : ''}` : './';
     return self.clients.openWindow(new URL(to, self.registration.scope).href);
   })());
 });

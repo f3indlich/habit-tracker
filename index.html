@@ -453,6 +453,14 @@
           <span class="set-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 13v5q0 3 3 3h10q3 0 3-3v-5"/></svg></span>
           <span class="set-txt"><b>Восстановить из копии</b><small>Загрузить сохранённый файл вместо текущих данных</small></span>
         </button>
+        <button type="button" class="set-row" id="importUndoBtn" hidden>
+          <span class="set-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M9 4L3.5 9.5 9 15M4 9.5h11a5 5 0 0 1 0 10H9"/></svg></span>
+          <span class="set-txt"><b>Вернуть прежние данные</b><small>Те, что были до восстановления из копии</small></span>
+        </button>
+        <button type="button" class="set-row" id="brokenBtn" hidden>
+          <span class="set-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 13v5q0 3 3 3h10q3 0 3-3v-5"/></svg></span>
+          <span class="set-txt"><b>Повреждённая копия</b><small>Скачать данные, которые не удалось прочитать</small></span>
+        </button>
       </div>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
       <div class="app-about">
@@ -1254,7 +1262,8 @@
   <button class="primary" id="reorderDone">Готово</button>
 </div>
 
-<div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">Отменить</button></div>
+<div class="sr-only" id="live" role="status"></div>
+<div class="toast" id="toast"><span id="toastText" role="status"></span><button id="toastUndo">Отменить</button></div>
 
 <script nomodule src="legacy.js"></script>
 <script type="module" src="app.js?v=1.1t"></script>

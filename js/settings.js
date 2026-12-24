@@ -1,13 +1,15 @@
-import { $, ACCENT_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, TEST_MODE, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1t';
+import { $, ACCENT_STORE, BROKEN_STORE, DATA_STORE, EASE_STD, esc, getPref, GROUP_STORE, ICON_STORE, IMPORT_STORE, isAndroid, isIOS, isMacSafari, isStandalone, isVivid, MOTION_MODES, MOTION_STORE, mv, NS, PRIVACY_EMAIL, reducedMotion, setPref, TEST_MODE, THEME_STORE, todayKey, UA, VIEW_STORE, VIEWS, withYear } from './core.js?v=1.1t';
 import { IC, iconHTML, ICON_STYLES, ICONS } from './icons.js?v=1.1t';
-import { normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1t';
+import { hasData, normalize, save, sealedPending, setState, state, vaultLocked } from './storage.js?v=1.1t';
 import { askConfirm, closeOverlay, morph, openOverlay, toast } from './ui.js?v=1.1t';
-import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone, sparks } from './render.js?v=1.1t';
+import { applyCards, applyView, CARDS, CARDS_STORE, cards, render, renderViewPage, setGroupMode, setWasAllDone } from './render.js?v=1.1t';
+import { sparks } from './fx.js?v=1.1t';
 import { drawIconPickers, openCats, renderCatsInfo, syncForm } from './form.js?v=1.1t';
 import { hist, renderHistory } from './history.js?v=1.1t';
 import { cloud, deleteAccount, emailMatches, openAccount, renderAccount } from './sync.js?v=1.1t';
-import { pushState } from './push.js?v=1.1t';
-import { openLock, openVaultSetup } from './lock.js?v=1.1t';
+import { notifyMode, pushState, storeNotifyMode } from './push.js?v=1.1t';
+import { openLock, openVaultSetup, unlockFirst } from './lock.js?v=1.1t';
+import { hasPin, hiddenPrivate, stripPrivate, unlocked } from './privacy.js?v=1.1t';
 import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1t';
 
 export function applyIcons(style) {
@@ -20,7 +22,13 @@ export function previewIcon(style, icon, c) {
   const inner = iconHTML(icon, style);
   return `<span class="hicon" data-st="${style}" style="--c:${c}">${inner}</span>`;
 }
+const stored = k => { try { return localStorage.getItem(k); } catch { return null; } };
+function syncCopies() {
+  $('importUndoBtn').hidden = !stored(IMPORT_STORE);
+  $('brokenBtn').hidden = !stored(BROKEN_STORE);
+}
 export function renderSettings() {
+  syncCopies();
   const cur = document.body.dataset.icons;
   const sample = [['run', '#f97316'], ['book', '#3b82f6'], ['water', '#06b6d4'], ['squat', '#22c55e']].filter(([k]) => ICONS[k]);
   $('iconStyles').innerHTML = Object.entries(ICON_STYLES).map(([id, label]) =>
@@ -174,6 +182,7 @@ export function applySyncedPrefs() {
   const g = getPref(GROUP_STORE, 'time');
   setGroupMode(g === 'custom' || g === 'none' ? g : 'time');
   applyIcons(getPref(ICON_STORE, 'art'));
+  storeNotifyMode(notifyMode());
 }
 
 
@@ -287,23 +296,56 @@ export function maybeExportNag() {
   try { localStorage.setItem(EXPORT_NAG, String(now)); } catch {}
   toast('Давно не сохраняли копию данных', () => exportData(), 'Сохранить');
 }
-export async function exportData() {
-  if (vaultEnabled() && !hasDek()) return toast('Сначала разблокируйте данные', null, '');
-  const name = `habits-${todayKey()}.json`;
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+/** Resolves to true when the file was handed over to the user. `what`: 'open' leaves private records out. */
+export async function exportData(what = null) {
+  if (vaultEnabled() && !hasDek()) { toast('Сначала разблокируйте данные', null, ''); return false; }
+  if (!what && hiddenPrivate(state)) {
+    what = await askConfirm('Что сохранить в копию?', 'На устройстве есть личные записи. Чтобы добавить их в файл, нужен PIN.', 'Продолжить',
+      { items: [{ v: 'all', label: 'Всё, включая личное' }, { v: 'open', label: 'Всё, кроме личного' }] });
+    if (!what || (what === 'all' && !await unlockFirst())) return false;
+  }
+  const data = what === 'open' ? stripPrivate(JSON.parse(JSON.stringify(state))) : state;
+  const done = await giveFile(`habits-${todayKey()}.json`, JSON.stringify(data, null, 2));
+  if (done) markExport();
+  return done;
+}
+async function giveFile(name, text) {
+  const blob = new Blob([text], { type: 'application/json' });
   const file = new File([blob], name, { type: 'application/json' });
   if (matchMedia('(display-mode: standalone)').matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Трекер привычек' }); markExport(); return; }
-    catch (err) { if (err.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file], title: 'Трекер привычек' }); return true; }
+    catch (err) { if (err.name === 'AbortError') return false; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
-  markExport();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return true;
 }
-$('exportBtn').onclick = exportData;
+$('brokenBtn').onclick = async () => {
+  const raw = stored(BROKEN_STORE);
+  // The damaged text cannot be split into private and open parts.
+  if (raw && hasPin() && !unlocked && !await unlockFirst()) return;
+  if (!raw || !await giveFile(`habits-damaged-${todayKey()}.json`, raw)) return;
+  toast('Повреждённая копия сохранена в файл', () => { try { localStorage.removeItem(BROKEN_STORE); } catch {} syncCopies(); }, 'Удалить с устройства');
+};
+function replaceData(data) {
+  setState(normalize(data));
+  cards.forEach(el => el.remove()); cards.clear();
+  setWasAllDone(null);
+  save(); render(); syncCopies();
+}
+$('importUndoBtn').onclick = async () => {
+  let was = null;
+  try { was = JSON.parse(stored(IMPORT_STORE)); } catch {}
+  if (!was?.data) return;
+  if (!await askConfirm('Вернуть прежние данные?', 'Вернутся данные, которые были до восстановления из копии. Всё, что Вы изменили после него, пропадёт.', 'Вернуть')) return;
+  try { localStorage.removeItem(IMPORT_STORE); } catch {}
+  replaceData(was.data);
+  toast('Прежние данные возвращены');
+};
+$('exportBtn').onclick = () => exportData();
 $('vaultBtn').onclick = () => { closeOverlay($('setOv')); openVaultSetup(); };
 $('privBtn').onclick = () => { closeOverlay($('setOv')); openLock(); };
 $('importBtn').onclick = () => {
@@ -320,11 +362,13 @@ $('importFile').onchange = async e => {
   if (!data || !Array.isArray(data.habits) || !data.log || typeof data.log !== 'object') return toast('Это не файл трекера привычек');
   const ok = await askConfirm('Заменить данные?', `Текущие привычки будут заменены данными из файла (привычек в нём: ${data.habits.length}).`, 'Заменить');
   if (!ok) return;
-  setState(normalize(data));
-  cards.forEach(el => el.remove()); cards.clear();
-  setWasAllDone(null);
-  save(); render();
-  toast('Данные восстановлены из файла');
+  if (hasData()) {
+    let kept = false;
+    try { localStorage.setItem(IMPORT_STORE, JSON.stringify({ at: Date.now(), data: state })); kept = true; } catch {}
+    if (!kept && !await askConfirm('Прежние данные не вернуть', 'На устройстве не хватает места, чтобы запомнить текущие данные. Отмените и сначала нажмите «Сохранить копию», если они нужны.', 'Заменить')) return;
+  }
+  replaceData(data);
+  toast(stored(IMPORT_STORE) ? 'Данные восстановлены из файла. Вернуть прежние можно в настройках' : 'Данные восстановлены из файла', null, '');
 };
 
 export let installPrompt = null;
@@ -395,7 +439,7 @@ $('setDelete').onclick = () => {
   $('delMail').innerHTML = PRIVACY_EMAIL ? `Не получается удалить? Напишите на <a href="mailto:${esc(PRIVACY_EMAIL)}">${esc(PRIVACY_EMAIL)}</a>, удалим в течение 30 дней.` : '';
   openOverlay($('delOv'));
 };
-$('delExport').onclick = exportData;
+$('delExport').onclick = () => exportData();
 $('delForm').onsubmit = e => {
   e.preventDefault();
   if (!cloud.session) return;

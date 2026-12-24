@@ -2,6 +2,8 @@
 export const TEST_MODE = new URLSearchParams(location.search).has('test');
 export const NS = TEST_MODE ? 'habit-tracker-test' : 'habit-tracker';
 export const STORE = NS + '-v1';
+export const BROKEN_STORE = NS + '-broken';
+export const IMPORT_STORE = NS + '-before-import';
 export const THEME_STORE = NS + '-theme';
 export const VIEW_STORE = NS + '-view';
 export const GROUP_STORE = NS + '-group';
@@ -45,6 +47,8 @@ export const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрел
 export const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 export const COLORS = ['#2563eb', '#0ea5e9', '#14b8a6', '#22c55e', '#eab308', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#64748b'];
+const COLOR_NAMES = ['синий', 'голубой', 'бирюзовый', 'зелёный', 'жёлтый', 'оранжевый', 'красный', 'розовый', 'фиолетовый', 'серый'];
+export const colorLabel = c => `Цвет: ${COLOR_NAMES[COLORS.indexOf(c)] || 'свой'}`;
 export const TIMES = [
   { v: 'morning', label: 'Утро', icon: '🌅' },
   { v: 'day', label: 'День', icon: '☀️' },

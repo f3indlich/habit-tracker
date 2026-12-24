@@ -1,12 +1,12 @@
 import { $, isIOS, isStandalone, NS, PRIVACY_EMAIL, TEST_MODE } from './core.js?v=1.1t';
-import { adoptSealed, clearSealedPending, findHabit, normalize, retireVaultToPlaintext, save, sealedPending, setState, state, vaultLocked, writePrefsToLocal } from './storage.js?v=1.1t';
-import { askConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1t';
+import { adoptSealed, clearSealedPending, dropCopies, findHabit, hasData, normalize, retireVaultToPlaintext, save, sealedPending, setState, state, vaultLocked, writePrefsToLocal } from './storage.js?v=1.1t';
+import { askConfirm, closeConfirm, closeOverlay, openOverlay, toast } from './ui.js?v=1.1t';
 import { render, renderGlance } from './render.js?v=1.1t';
-import { pick } from './form.js?v=1.1t';
 import { hist, renderHistory, setHist } from './history.js?v=1.1t';
-import { pushDisable, pushRefresh, renderPush } from './push.js?v=1.1t';
+import { pushDisable, pushForget, pushRefresh, renderPush } from './push.js?v=1.1t';
 import { lockNow } from './lock.js?v=1.1t';
-import { mergeGoals as mergeGoalList } from './goals.js?v=1.1t';
+import { exportData } from './settings.js?v=1.1t';
+import { mergeGoals as mergeGoalList, mergeOrder, same } from './goals.js?v=1.1t';
 import { mergeTaskFilters, mergeTaskLists, mergeTasks } from './tasks.js?v=1.1t';
 import { clearDek, dek, disableVault, hasDek, isSealed, unsealState, vaultEnabled } from './vault.js?v=1.1t';
 
@@ -21,7 +21,7 @@ export const cloud = {
   sb: null, session: null, channel: null,
   status: 'off',
   lastSync: null, error: '',
-  pushing: false, again: false, timer: null, applying: false, sizeWarned: false, deleting: false, goneWarned: false,
+  pushing: false, again: false, timer: null, applying: false, sizeWarned: false, deleting: false, asking: false, goneWarned: false,
 };
 export const SIZE_TOAST = 'Данные не помещаются в облако. Всё сохранено на устройстве — удалите старые заметки или архивные привычки.';
 export const SIZE_STATUS = 'Не синхронизировано: данных слишком много';
@@ -36,8 +36,6 @@ export const emailMatches = (input, email) => { const a = String(input ?? '').tr
 export const isAccountGone = e => !!e && (e.code === 'user_not_found' || String(e.code) === '23503' || /User from sub claim in JWT does not exist/i.test(e.message || ''));
 
 export const emptyState = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], taskFilters: [], prefs: {} });
-export const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
-export const same = (a, b) => canon(a) === canon(b);
 export function loadBase() {
   try { const b = JSON.parse(localStorage.getItem(BASE_STORE)); if (b && b.uid === cloud.session?.user.id) return b; } catch {}
   return { uid: cloud.session?.user.id, version: null, data: null };
@@ -50,25 +48,28 @@ export function mergeStates(base, local, remote) {
   base = base || emptyState();
   const mergeList = (B, L, R) => {
     const bm = new Map(B.map(x => [x.id, x])), lm = new Map(L.map(x => [x.id, x])), rm = new Map(R.map(x => [x.id, x]));
-    const pick = id => (same(lm.get(id), bm.get(id)) ? rm.get(id) : lm.get(id));
-    const localReordered = !same(L.map(x => x.id).filter(id => bm.has(id)), B.map(x => x.id).filter(id => lm.has(id)));
-    const lead = localReordered ? L : R, rest = localReordered ? R : L;
-    const ids = [...new Set([...lead.map(x => x.id), ...rest.map(x => x.id)])];
-    return ids.map(pick).filter(Boolean);
+    const pick = id => {
+      const b = bm.get(id), l = lm.get(id), r = rm.get(id);
+      return same(l, b) ? r : same(r, b) ? l : l || r; // An edit beats a deletion on either side.
+    };
+    return mergeOrder(B, L, R).map(pick).filter(Boolean);
   };
+  const byId = list => new Map((list || []).map(h => [h.id, h]));
+  const bh = byId(base.habits), lh = byId(local.habits), rh = byId(remote.habits);
+  // A habit deleted on one side but kept thanks to an edit takes its history from the side that has it.
+  const onlyL = id => bh.has(id) && lh.has(id) && !rh.has(id) && !same(lh.get(id), bh.get(id));
+  const onlyR = id => bh.has(id) && rh.has(id) && !lh.has(id) && !same(rh.get(id), bh.get(id));
   const mergeDays = (B, L, R) => {
     const out = {};
     for (const day of new Set([...Object.keys(B), ...Object.keys(L), ...Object.keys(R)])) {
       const b = B[day] || {}, l = L[day] || {}, r = R[day] || {};
       for (const id of new Set([...Object.keys(b), ...Object.keys(l), ...Object.keys(r)])) {
-        const v = JSON.stringify(l[id]) !== JSON.stringify(b[id]) ? l[id] : r[id];
+        const v = onlyL(id) ? l[id] : onlyR(id) ? r[id] : JSON.stringify(l[id]) !== JSON.stringify(b[id]) ? l[id] : r[id];
         if (v && !(Array.isArray(v) && !v.length)) (out[day] ??= {})[id] = v;
       }
     }
     return out;
   };
-  const byId = list => new Map((list || []).map(h => [h.id, h]));
-  const bh = byId(base.habits), lh = byId(local.habits), rh = byId(remote.habits);
   const goalsOf = h => Object.fromEntries((Array.isArray(h?.goals) ? h.goals : []).map(g => [g.until, g]));
   const mergeGoals = h => {
     const b = goalsOf(bh.get(h.id)), l = goalsOf(lh.get(h.id)), r = goalsOf(rh.get(h.id));
@@ -82,7 +83,7 @@ export function mergeStates(base, local, remote) {
     const { goals, ...rest } = h;
     return rest;
   };
-  return {
+  const out = {
     habits: mergeList(base.habits || [], local.habits || [], remote.habits || []).map(mergeGoals),
     categories: mergeList(base.categories || [], local.categories || [], remote.categories || []),
     log: mergeDays(base.log || {}, local.log || {}, remote.log || {}),
@@ -106,6 +107,9 @@ export function mergeStates(base, local, remote) {
       return out;
     })(),
   };
+  // Sections of a newer version of the app are merged as a whole.
+  for (const k of new Set([...Object.keys(local), ...Object.keys(remote)])) if (!(k in out)) out[k] = same(local[k], base[k]) ? remote[k] : local[k];
+  return out;
 }
 
 export const keepTasksFromOldApp = (raw, remote, local) => ({
@@ -134,7 +138,7 @@ export function setSync(status, error = '') {
 }
 
 export function cloudQueue() {
-  if (!cloud.session || cloud.applying || cloud.deleting) return;
+  if (!cloud.session || cloud.applying || cloud.deleting || cloud.asking) return;
   clearTimeout(cloud.timer);
   cloud.timer = setTimeout(cloudPush, 700);
   if (cloud.status !== 'syncing') setSync('syncing');
@@ -163,11 +167,8 @@ export async function cloudPull() {
     // Disk plaintext + no sealedPending means retire already finished on this device.
     if (!hasDek() && !vaultLocked && !isSealed(sealedPending)) {
       if (vaultEnabled()) disableVault();
-      const localHasData = !!(state.habits?.length || state.tasks?.length || state.goals?.length
-        || state.taskLists?.length || Object.keys(state.log || {}).length
-        || Object.keys(state.notes || {}).length);
       // Empty local (e.g. after device-only wipe) must not push over the sealed cloud copy.
-      if (!localHasData) {
+      if (!hasData()) {
         if (isSealed(row.data)) {
           adoptSealed(row.data);
           saveBase(row.version, emptyState());
@@ -203,10 +204,10 @@ export async function cloudPull() {
     return true;
   }
   if (row.version === base.version) return !same(state, base.data);
-  const remote = normalize(row.data);
+  const raw = { ...row.data }, remote = normalize(row.data); // normalize() changes its argument.
   const basePlain = base.data ? normalize(base.data) : emptyState();
   const bothSides = !same(state, basePlain) && !same(remote, basePlain);
-  const merged = normalize(mergeStates(base.data, state, keepTasksFromOldApp(row.data, remote, state)));
+  const merged = normalize(mergeStates(base.data, state, keepTasksFromOldApp(raw, remote, state)));
   saveBase(row.version, remote);
   if (!same(merged, state)) {
     if (bothSides) toast('Объединено с другим устройством', null, '');
@@ -216,7 +217,7 @@ export async function cloudPull() {
 }
 
 export async function cloudPush() {
-  if (!cloud.session || cloud.deleting) return;
+  if (!cloud.session || cloud.deleting || cloud.asking) return;
   if (cloud.pushing) { cloud.again = true; return; }
   cloud.pushing = true;
   setSync('syncing');
@@ -265,7 +266,7 @@ export async function cloudPush() {
 }
 
 export async function cloudCheck() {
-  if (!cloud.session || cloud.pushing || cloud.deleting || cloud.status === 'syncing') return;
+  if (!cloud.session || cloud.pushing || cloud.deleting || cloud.asking || cloud.status === 'syncing') return;
   try {
     const { data: row, error } = await cloud.sb.from('habit_data').select('version').eq('user_id', cloud.session.user.id).maybeSingle();
     if (error) throw error;
@@ -280,17 +281,43 @@ export async function cloudCheck() {
 }
 
 export async function cloudSync() {
-  if (!cloud.session || cloud.pushing || cloud.deleting) return;
+  if (!cloud.session || cloud.pushing || cloud.deleting || cloud.asking) return;
   try {
     setSync('syncing');
     if (await cloudPull()) await cloudPush(); else setSync('ok');
   } catch (e) { if (isAccountGone(e)) return accountGone(); console.warn('sync failed', e); setSync(navigator.onLine ? 'error' : 'offline', e?.message || String(e)); }
 }
 
+/** The device holds data of another account: replace it only with the user's consent. */
+async function confirmReplace() {
+  const sealed = isSealed(sealedPending);
+  if (!sealed && !hasData()) return true;
+  for (;;) {
+    const pick = await askConfirm('На устройстве данные другого аккаунта',
+      `Они будут заменены данными аккаунта, в который Вы входите.${sealed ? ' Сейчас они зашифрованы: чтобы сохранить копию, отмените вход и разблокируйте их.' : ''} «Отмена» — не входить и оставить всё как было.`,
+      sealed ? 'Заменить' : 'Продолжить',
+      sealed ? null : { items: [{ v: 'save', label: 'Сохранить копию в файл и заменить' }, { v: 'drop', label: 'Заменить без копии' }] });
+    if (pick !== 'save') return !!pick;
+    if (await exportData()) return true;
+  }
+}
+let syncRun = 0;
 export async function startSync() {
-  const uid = cloud.session.user.id;
+  const uid = cloud.session.user.id, run = ++syncRun;
+  cloud.asking = false;
   let owner = null; try { owner = localStorage.getItem(OWNER_STORE); } catch {}
   if (owner && owner !== uid) {
+    clearTimeout(cloud.timer);
+    cloud.asking = true;
+    const yes = await confirmReplace();
+    if (run !== syncRun) return;
+    cloud.asking = false;
+    if (!yes) {
+      await cloud.sb.auth.signOut({ scope: 'local' }).catch(() => {});
+      if (run === syncRun && cloud.session) { cloud.session = null; stopSync(); renderAccount(); }
+      return;
+    }
+    dropCopies();
     try { localStorage.removeItem(BASE_STORE); } catch {}
     if (vaultEnabled()) { clearDek(); disableVault(); }
     clearSealedPending();
@@ -308,6 +335,8 @@ export async function startSync() {
     .subscribe();
 }
 export function stopSync() {
+  syncRun++;
+  if (cloud.asking) { cloud.asking = false; closeConfirm(false); }
   cloud.channel?.unsubscribe(); cloud.channel = null;
   clearTimeout(cloud.timer);
   setSync('off');
@@ -316,9 +345,13 @@ export function stopSync() {
 function forgetAccount() {
   for (const k of [BASE_STORE, OWNER_STORE]) try { localStorage.removeItem(k); } catch {}
 }
+let leaving = false;
 async function leave() {
   clearTimeout(cloud.timer);
+  leaving = true;
   await cloud.sb.auth.signOut({ scope: 'local' }).catch(() => {});
+  await pushForget();
+  leaving = false;
   forgetAccount();
   lockNow();
   if (cloud.session) { cloud.session = null; stopSync(); }
@@ -345,6 +378,7 @@ export async function deleteAccount(wipe) {
     if (error) { console.warn('account delete failed', error); toast(delFailText(), null, ''); return false; }
     await leave();
     if (wipe) {
+      dropCopies();
       if (vaultEnabled()) { clearDek(); disableVault(); }
       clearSealedPending();
       applyState(emptyState());
@@ -385,7 +419,11 @@ async function attachClient(client) {
     cloud.session = s;
     if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
     if (s && s.user.id !== was) startSync();
-    if (!s && was) { stopSync(); lockNow(); }
+    if (!s && was) {
+      stopSync();
+      lockNow();
+      if (!leaving) pushForget().then(on => on && toast('Вы вышли из аккаунта, поэтому напоминания на этом устройстве выключены', null, ''));
+    }
     renderAccount();
   });
   const { data } = await cloud.sb.auth.getSession();

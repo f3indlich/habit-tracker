@@ -1,4 +1,4 @@
-import { $, addDays, COLORS, days, HHMM, isToday, key, monday, monthDays, NS, onPrefWrite, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, SYNC_PREFS, syncPrefId, syncPrefKey, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1t';
+import { addDays, BROKEN_STORE, COLORS, days, HHMM, IMPORT_STORE, isToday, key, monday, monthDays, NS, onPrefWrite, parseKey, plural, SCHED_TYPES, schedDue, scheduleOf, STORE, SYNC_PREFS, syncPrefId, syncPrefKey, TIMES, todayKey, toMin, weekday } from './core.js?v=1.1t';
 import { EMOJI_TO_ICON, ICONS } from './icons.js?v=1.1t';
 import { toast } from './ui.js?v=1.1t';
 import { render } from './render.js?v=1.1t';
@@ -13,7 +13,6 @@ export let state;
 export let sealedPending = null;
 /** True when vault is on and DEK is not in RAM (cold start or after lock). */
 export let vaultLocked = false;
-export const SAVE_DEBOUNCE_MS = 500;
 const emptyPlain = () => ({ habits: [], categories: [], log: {}, logAt: {}, skip: {}, notes: {}, goals: [], tasks: [], taskLists: [], taskFilters: [] });
 let saveTimer = null;
 
@@ -27,13 +26,24 @@ onPrefWrite((k, v) => {
 });
 
 export function loadRaw() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE); } catch { return null; }
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(STORE);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    return { __bad: true };
-  }
-  return null;
+    const s = JSON.parse(raw);
+    const whole = s && Array.isArray(s.habits) && s.log && typeof s.log === 'object' && !Array.isArray(s.log);
+    if (whole || isSealed(s)) return s;
+  } catch {}
+  return { __bad: true, raw };
+}
+/** Without the merge base the next sync restores data from the cloud instead of deleting it there. */
+function dropSyncBase() {
+  try { localStorage.removeItem(BASE_STORE); } catch {}
+}
+export const hasData = (s = state) => ['habits', 'tasks', 'goals', 'taskLists', 'categories'].some(k => s?.[k]?.length)
+  || ['log', 'notes'].some(k => Object.keys(s?.[k] || {}).length);
+export function dropCopies() {
+  for (const k of [BROKEN_STORE, IMPORT_STORE]) try { localStorage.removeItem(k); } catch {}
 }
 
 export function load() {
@@ -42,8 +52,12 @@ export function load() {
     sealedPending = null;
     vaultLocked = false;
     const out = normalize(null);
-    try { localStorage.setItem(STORE, JSON.stringify(out)); } catch {}
-    setTimeout(() => toast('Локальные данные повреждены. Список сброшен — восстановите из облака или импорта'), 0);
+    dropSyncBase();
+    try {
+      localStorage.setItem(BROKEN_STORE, raw.raw);
+      localStorage.setItem(STORE, JSON.stringify(out));
+    } catch {}
+    setTimeout(() => toast('Данные на устройстве повреждены. Если Вы вошли в аккаунт, они вернутся из облака. Копия — в настройках', null, ''), 0);
     return out;
   }
   if (isSealed(raw)) {
@@ -54,6 +68,7 @@ export function load() {
   }
   sealedPending = null;
   vaultLocked = false;
+  if (!raw) dropSyncBase();
   // Stale vault wraps with plaintext on disk — drop so saves and sync work again.
   if (vaultEnabled()) disableVault();
   const s = raw;
@@ -165,7 +180,7 @@ export function normalize(s) {
     if (!c.name) return false;
     catIds.add(c.id);
     return true;
-  }).map(c => ({ id: c.id, name: c.name }));
+  });
   const seen = new Set();
   s.habits = s.habits.filter(isObj);
   s.habits.forEach((h, i) => {
@@ -270,8 +285,17 @@ export function normalize(s) {
 export let saveWarned = false;
 
 function writePlain(s) {
-  try { localStorage.setItem(STORE, JSON.stringify(s)); saveWarned = false; }
-  catch {
+  const json = JSON.stringify(s);
+  try {
+    try { localStorage.setItem(STORE, json); }
+    catch (e) {
+      // The copy kept for undoing an import must not block fresh changes.
+      if (!localStorage.getItem(IMPORT_STORE)) throw e;
+      localStorage.removeItem(IMPORT_STORE);
+      localStorage.setItem(STORE, json);
+    }
+    saveWarned = false;
+  } catch {
     if (!saveWarned) {
       saveWarned = true;
       setTimeout(() => toast('Не удалось сохранить: в браузере закончилось место или сохранение запрещено'), 0);
@@ -288,18 +312,6 @@ export function retireVaultToPlaintext() {
   disableVault();
   writePlain(state);
   cloudQueue();
-}
-
-/** @deprecated Vault no longer seals; kept for call sites during migration. */
-export async function flushVaultSave() {
-  clearTimeout(saveTimer);
-  saveTimer = null;
-  if (hasDek() && (vaultEnabled() || isSealed(sealedPending))) {
-    retireVaultToPlaintext();
-    return state;
-  }
-  if (!vaultLocked) writePlain(state);
-  return state;
 }
 
 export function save() {
@@ -349,23 +361,6 @@ export async function tryRestoreVaultSession() {
     clearDekSession();
     return false;
   }
-}
-
-/** Replace RAM with empty shell after lock (ciphertext stays in sealedPending). */
-export function lockVaultSession() {
-  if (!vaultEnabled()) return;
-  vaultLocked = true;
-  setState(normalize(emptyPlain()));
-}
-
-/** @deprecated Enabling vault is removed; opens session as plaintext. */
-export async function enableVaultPersist() {
-  if (!hasDek()) throw new Error('Сначала разблокируйте хранилище');
-  retireVaultToPlaintext();
-}
-
-export function disableVaultPersist() {
-  retireVaultToPlaintext();
 }
 
 /** Wipe sealed local data only — keep private PIN, do not touch the cloud. */
@@ -483,6 +478,24 @@ export function clearHabitMarks(id) {
     }
   }
   return n;
+}
+/** Снимок привычки с отметками. Возвращает функцию, которая вернёт всё как было. */
+export function snapHabit(id) {
+  const maps = ['log', 'logAt'], was = JSON.stringify({
+    h: findHabit(id),
+    marks: maps.map(m => Object.entries(state[m] || {}).filter(([, v]) => v[id] != null).map(([k, v]) => [k, v[id]])),
+  });
+  return () => {
+    const i = state.habits.findIndex(h => h.id === id), old = JSON.parse(was);
+    if (i < 0) return false;
+    state.habits[i] = old.h;
+    maps.forEach((m, n) => {
+      const map = state[m] ??= {};
+      for (const k of Object.keys(map)) if (map[k][id] != null) setMap(map, k, id, 0);
+      for (const [k, v] of old.marks[n]) setMap(map, k, id, v);
+    });
+    return true;
+  };
 }
 /** Включение воздержания: было выполнено → чисто, не выполнено → срыв; пропуски сохраняются. */
 export function migrateAbstainOn(h) {
@@ -738,7 +751,7 @@ export function scheduleOn(h, d) {
   return scheduleOf(h);
 }
 export const isWeekly = (h, d = new Date()) => scheduleOn(h, d).type === 'perWeek';
-const inLifeKey = (h, k) => k >= h.created && !(h.archived && k > h.archived);
+export const inLifeKey = (h, k) => k >= h.created && !(h.archived && k > h.archived);
 export function weekQuota(h, weekStart) {
   const ws = monday(weekStart), sc = scheduleOn(h, addDays(ws, 6) > new Date() ? new Date() : addDays(ws, 6));
   if (sc.type !== 'perWeek') return 0;

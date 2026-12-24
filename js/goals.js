@@ -134,6 +134,8 @@ export function sortFinished(list) {
   return [...list].sort((a, b) => at(a) > at(b) ? -1 : at(a) < at(b) ? 1 : (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
+const STEP_KEYS = new Set(['id', 'text', 'done', 'order', 'updatedAt', 'doneAt']);
+const GOAL_KEYS = new Set(['id', 'title', 'start', 'due', 'status', 'completedAt', 'closedAt', 'steps', 'volume', 'habitIds', 'note', 'color', 'icon', 'private', 'hinted', 'autoOfferHide', 'dueHistory', 'createdAt', 'updatedAt']);
 function normStep(x, i, ids) {
   if (!isObj(x)) return null;
   const text = String(x.text ?? '').trim().slice(0, GOAL_LIM.step);
@@ -143,7 +145,7 @@ function normStep(x, i, ids) {
   ids.add(id);
   const o = { id, text, done: x.done === true, order: num(x.order), updatedAt: num(x.updatedAt) };
   if (o.done && num(x.doneAt)) o.doneAt = x.doneAt;
-  return o;
+  return keepExtra(o, x, STEP_KEYS);
 }
 
 export function normGoal(g, i, habitIds, ids) {
@@ -181,7 +183,7 @@ export function normGoal(g, i, habitIds, ids) {
     .map(h => ({ from: h.from, to: h.to, at: num(h.at) })).sort((a, b) => a.at - b.at).slice(-GOAL_LIM.history);
   o.createdAt = num(g.createdAt);
   o.updatedAt = num(g.updatedAt);
-  return o;
+  return keepExtra(o, g, GOAL_KEYS);
 }
 
 export function normGoals(list, habitIds = new Set()) {
@@ -196,8 +198,19 @@ export function normGoals(list, habitIds = new Set()) {
 
 export const goalColor = (g, i = 0) => g.color || COLORS[i % COLORS.length];
 
-const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
-const same = (a, b) => canon(a) === canon(b);
+export const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
+export const same = (a, b) => canon(a) === canon(b);
+/** Copies fields this version does not know, so that data from a newer version is not erased. */
+export function keepExtra(o, x, known) {
+  for (const k of Object.keys(x)) if (!known.has(k) && !(k in o)) o[k] = x[k];
+  return o;
+}
+/** One order for all devices: the cloud order wins unless this device moved something itself. */
+export function mergeOrder(B, L, R) {
+  const ids = list => list.map(x => x.id), inB = new Set(ids(B)), inL = new Set(ids(L));
+  const moved = !same(ids(L).filter(id => inB.has(id)), ids(B).filter(id => inL.has(id)));
+  return [...new Set(moved ? [...ids(L), ...ids(R)] : [...ids(R), ...ids(L)])];
+}
 
 export function mergeFields(b, l, r, skip) {
   const newer = num(r.updatedAt) > num(l.updatedAt) ? r : l, out = {};
@@ -212,11 +225,11 @@ export function mergeFields(b, l, r, skip) {
 
 export function mergeById(B, L, R, merge) {
   const bm = new Map(B.map(x => [x.id, x])), lm = new Map(L.map(x => [x.id, x])), rm = new Map(R.map(x => [x.id, x]));
-  return [...new Set([...L.map(x => x.id), ...R.map(x => x.id)])].map(id => {
+  return mergeOrder(B, L, R).map(id => {
     const b = bm.get(id), l = lm.get(id), r = rm.get(id);
     if (same(l, b)) return r;
     if (same(r, b)) return l;
-    if (!l || !r) return l;
+    if (!l || !r) return l || r; // An edit beats a deletion on either side.
     return merge(b || {}, l, r);
   }).filter(Boolean);
 }

@@ -187,7 +187,7 @@ ok('nothing found message', !rows().length && !$('helpEmpty').hidden);
 q.value = ''; q.dispatchEvent(new Event('input')); await wait(50);
 const g = rows().find(r => r.dataset.id === 'gestures');
 g.querySelector('.set-row').click(); await wait(100);
-ok('gestures list has seven gestures and two keys', g.querySelectorAll('.gest').length === 9 && g.querySelectorAll('kbd').length === 2);
+ok('gestures list has seven gestures and three keys', g.querySelectorAll('.gest').length === 10 && g.querySelectorAll('kbd').length === 3);
 markTip('mark');
 $('helpList').querySelector('[data-act="reset"]').click(); await wait(100);
 ok('show tips again clears memory', !tipSeen('mark') && $('toastText').textContent.startsWith('Подсказки появятся снова'));

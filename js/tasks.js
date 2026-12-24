@@ -1,5 +1,5 @@
 import { addDays, COLORS, HHMM, key, monday, parseKey, plural, todayKey, WEEKDAYS, weekday, withYear } from './core.js?v=1.1t';
-import { mergeById, mergeFields, newId } from './goals.js?v=1.1t';
+import { keepExtra, mergeById, mergeFields, newId } from './goals.js?v=1.1t';
 import { normRep, repGhosts } from './repeat.js?v=1.1t';
 
 export const TASK_LIM = { text: 200, note: 1000, total: 1000, doneDays: 180, sub: 120, subs: 30, subsTotal: 3000, lists: 12, listName: 24, filters: 8, filterName: 24 };
@@ -10,7 +10,6 @@ export const newTaskId = () => newId('t');
 export const TASK_REMINDS = [[null, 'Нет'], [0, 'В срок'], [15, 'За 15 мин'], [60, 'За час'], [1440, 'За день']];
 export const REMIND_MAX = 43200;
 export const isRemind = v => Number.isInteger(v) && v >= 0 && v <= REMIND_MAX;
-export const isPresetRemind = v => TASK_REMINDS.some(x => x[0] === v);
 export function remindLabel(m) {
   if (m === 0) return 'В срок';
   if (m < 60) return `За ${m} мин`;
@@ -75,6 +74,9 @@ const isDay = v => isKey(v) && key(parseKey(v)) === v;
 export const daysBetween = (a, b) => Math.round((parseKey(a) - parseKey(b)) / 864e5);
 const num = v => Number.isFinite(v) ? v : 0;
 
+const SUB_KEYS = new Set(['id', 'text', 'done']);
+const LIST_KEYS = new Set(['id', 'name', 'color', 'updatedAt', 'rules']);
+const TASK_KEYS = new Set(['id', 'text', 'done', 'createdAt', 'updatedAt', 'date', 'time', 'reminds', 'remind', 'due', 'rep', 'doneCount', 'lastDone', 'dueRemind', 'someday', 'note', 'subs', 'private', 'ord', 'list', 'tags', 'important', 'priority', 'calAt', 'doneAt', 'archivedAt']);
 export function normSubs(list) {
   const seen = new Set(), out = [];
   for (const s of Array.isArray(list) ? list : []) {
@@ -84,7 +86,7 @@ export function normSubs(list) {
     let id = typeof s.id === 'string' && s.id && s.id.length <= 40 ? s.id : '';
     if (!id || seen.has(id)) id = newSubId();
     seen.add(id);
-    out.push({ id, text, done: s.done === true });
+    out.push(keepExtra({ id, text, done: s.done === true }, s, SUB_KEYS));
     if (out.length >= TASK_LIM.subs) break;
   }
   return out;
@@ -118,7 +120,7 @@ function normTask(x, ids, today) {
   if (typeof x.list === 'string' && x.list && x.list.length <= 40) o.list = x.list;
   if (o.done) o.doneAt = isKey(x.doneAt) ? x.doneAt : o.date && o.date < today ? o.date : today;
   else if (isKey(x.archivedAt)) o.archivedAt = x.archivedAt;
-  return o;
+  return keepExtra(o, x, TASK_KEYS);
 }
 
 export function normTasks(list, today = todayKey()) {
@@ -148,7 +150,7 @@ export function normTaskLists(list) {
   for (const x of Array.isArray(list) ? list : []) {
     if (!isObj(x) || typeof x.id !== 'string' || !x.id || x.id.length > 40 || ids.has(x.id)) continue;
     ids.add(x.id);
-    out.push({ id: x.id, name: String(x.name ?? '').trim().slice(0, TASK_LIM.listName) || 'Список', color: COLORS.includes(x.color) ? x.color : COLORS[0], updatedAt: num(x.updatedAt) });
+    out.push(keepExtra({ id: x.id, name: String(x.name ?? '').trim().slice(0, TASK_LIM.listName) || 'Список', color: COLORS.includes(x.color) ? x.color : COLORS[0], updatedAt: num(x.updatedAt) }, x, LIST_KEYS));
     if (out.length >= TASK_LIM.lists) break;
   }
   return out;
@@ -173,7 +175,7 @@ export function normTaskFilters(list) {
     const rules = normFilterRules(x.rules);
     if (!rules.length) continue;
     ids.add(x.id);
-    out.push({ id: x.id, name: String(x.name ?? '').trim().slice(0, TASK_LIM.filterName) || 'Вид', rules, updatedAt: num(x.updatedAt), ...(COLORS.includes(x.color) ? { color: x.color } : {}) });
+    out.push(keepExtra({ id: x.id, name: String(x.name ?? '').trim().slice(0, TASK_LIM.filterName) || 'Вид', rules, updatedAt: num(x.updatedAt), ...(COLORS.includes(x.color) ? { color: x.color } : {}) }, x, LIST_KEYS));
     if (out.length >= TASK_LIM.filters) break;
   }
   return out;

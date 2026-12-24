@@ -1,12 +1,13 @@
-import { $, getPref, HHMM, isIOS, isStandalone, isToday, key, NOTIFY_STORE, setPref, TEST_MODE } from './core.js?v=1.1t';
-import { count, findHabit, goalRemindOf, normGoalRemind, normSmart, save, sealedPending, smartOf, state, targetOn, vaultLocked } from './storage.js?v=1.1t';
+import { $, getPref, HHMM, isIOS, isStandalone, key, NOTIFY_STORE, parseKey, setPref, TEST_MODE, todayKey } from './core.js?v=1.1t';
+import { count, findHabit, goalRemindOf, inLifeKey, isAbstain, normGoalRemind, normSmart, save, sealedPending, smartOf, state, targetOn, vaultLocked } from './storage.js?v=1.1t';
 import { closeOverlay, openOverlay, toast } from './ui.js?v=1.1t';
-import { changeCount, render, setViewDate, viewDate } from './render.js?v=1.1t';
+import { changeCount } from './cards.js?v=1.1t';
+import { render, setViewDate, viewDate } from './render.js?v=1.1t';
 import { form } from './form.js?v=1.1t';
 import { openSetPage, renderSettings } from './settings.js?v=1.1t';
 import { cloud, cloudCfg, renderAccount } from './sync.js?v=1.1t';
 import { isPrivate, unlocked, visibleHabits } from './privacy.js?v=1.1t';
-import { doneTaskFromPush } from './tasksui.js?v=1.1t';
+import { doneTaskFromPush } from './taskacts.js?v=1.1t';
 import { hasDek, isSealed, vaultEnabled } from './vault.js?v=1.1t';
 
 export const push = {
@@ -201,6 +202,15 @@ export async function pushEnable() {
     push.busy = false; renderPush();
   }
 }
+/** The account is gone from this device, so its reminders must stop too. Resolves to true if they were on. */
+export async function pushForget() {
+  let sub = push.sub;
+  push.sub = null;
+  try {
+    sub ||= await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();
+    return sub ? await sub.unsubscribe() : false;
+  } catch (e) { console.warn('push forget failed', e); return false; } finally { renderPush(); }
+}
 export async function pushDisable() {
   const sub = push.sub;
   push.sub = null;
@@ -222,40 +232,49 @@ $('pushTest').onclick = async () => {
     await reg.showNotification(h ? h.name : 'Трекер привычек', { body: h ? 'Пора выполнить привычку' : 'Пора отметить привычку', icon: 'icons/icon-192.png', tag: 'test' });
   } catch (err) { toast('Не удалось показать уведомление: ' + err.message, null, ''); }
 };
-let pendingDoneId = null;
-export function markDoneFromPush(id) {
+let pendingDone = null;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** `on` is the day the reminder was about. Reminders sent before it was added have none. */
+export function markDoneFromPush(id, on = null) {
   if (!id) return false;
   if (vaultLocked && !hasDek()) {
-    pendingDoneId = id;
+    pendingDone = { id, on };
     return false;
   }
   if (String(id).startsWith('task:')) {
-    doneTaskFromPush(String(id).slice(5));
-    pendingDoneId = null;
+    doneTaskFromPush(String(id).slice(5), on);
+    pendingDone = null;
     return true;
   }
   const h = findHabit(id);
   if (!h) {
     // Only keep for later if sealed session may still restore habits.
-    if (vaultLocked && !hasDek()) pendingDoneId = id;
+    if (vaultLocked && !hasDek()) pendingDone = { id, on };
     return false;
   }
   if (h.archived || (isPrivate(h) && !unlocked)) return false;
-  if (!isToday(viewDate)) setViewDate(new Date());
-  const day = new Date();
+  if (isAbstain(h)) {
+    // Marking the day would erase the slip.
+    toast('Это воздержание: изменить день можно на карточке', null, '');
+    pendingDone = null;
+    return true;
+  }
+  const k = DAY_RE.test(on || '') && on < todayKey() ? on : todayKey(), day = parseKey(k);
+  if (!inLifeKey(h, k)) return false;
+  if (key(viewDate) !== k) setViewDate(day);
   if (count(h, day) < targetOn(h, day)) changeCount(h, day, targetOn(h, day), true);
   render();
-  pendingDoneId = null;
+  pendingDone = null;
   return true;
 }
 export function flushPendingDone() {
-  if (!pendingDoneId) return;
-  const id = pendingDoneId;
-  if (markDoneFromPush(id) && location.search.includes('done=')) {
+  if (!pendingDone) return;
+  const { id, on } = pendingDone;
+  if (markDoneFromPush(id, on) && location.search.includes('done=')) {
     try { history.replaceState(null, '', location.pathname); } catch {}
   }
 }
-navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'done') markDoneFromPush(e.data.id); });
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'done') markDoneFromPush(e.data.id, e.data.on); });
 let seenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !push.sub || !cloud.session || Date.now() - seenAt < 60000) return;
