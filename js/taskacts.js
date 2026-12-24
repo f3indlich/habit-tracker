@@ -1,15 +1,15 @@
-import { $, addDays, isVivid, key, parseKey, plural, reducedMotion, todayKey } from './core.js?v=1.1t';
-import { save } from './storage.js?v=1.1t';
-import { askConfirm, toast } from './ui.js?v=1.1t';
-import { paintTaskMarks, viewDate } from './render.js?v=1.1t';
-import { sparks } from './fx.js?v=1.1t';
-import { nextOccurrence } from './repeat.js?v=1.1t';
-import { isPrivate, unlocked } from './privacy.js?v=1.1t';
-import { daysBetween, dayShort, isOverdue, moveLabel, newSubId, newTaskId, orderOf, SOMEDAY, subStats, TASK_LIM } from './tasks.js?v=1.1t';
-import { renderDayTasks, withoutPriv } from './tasksui.js?v=1.1t';
-import { findTask, fresh, screenTasks, tasksOf } from './taskstate.js?v=1.1t';
-import { closeRow } from './taskrows.js?v=1.1t';
-import { pickDate } from './taskpick.js?v=1.1t';
+import { $, addDays, isVivid, key, parseKey, plural, reducedMotion, todayKey } from './core.js?v=1.2a';
+import { save } from './storage.js?v=1.2a';
+import { askConfirm, toast } from './ui.js?v=1.2a';
+import { paintTaskMarks, viewDate } from './render.js?v=1.2a';
+import { sparks } from './fx.js?v=1.2a';
+import { nextOccurrence } from './repeat.js?v=1.2a';
+import { isPrivate, unlocked } from './privacy.js?v=1.2a';
+import { daysBetween, dayShort, isOverdue, moveLabel, newSubId, newTaskId, orderOf, SOMEDAY, subStats, TASK_LIM } from './tasks.js?v=1.2a';
+import { renderDayTasks, withoutPriv } from './tasksui.js?v=1.2a';
+import { findTask, fresh, screenTasks, tasksOf } from './taskstate.js?v=1.2a';
+import { closeRow } from './taskrows.js?v=1.2a';
+import { pickDate } from './taskpick.js?v=1.2a';
 
 export const doneDelay = { ms: 600 };
 export const pendingDone = new Map();

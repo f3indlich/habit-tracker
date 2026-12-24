@@ -1,8 +1,8 @@
-import { $, addDays, esc, key, MONTHS, parseKey, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1t';
-import { closeMenu, closeOverlay, openOverlay } from './ui.js?v=1.1t';
-import { dayLong, dayMarks, dayShort, monthEnd, nextMonday, nextWeekend, SOMEDAY, tomorrowOf } from './tasks.js?v=1.1t';
-import { openDots } from './tasksui.js?v=1.1t';
-import { IC_BACK, IC_CHECK, IC_DOWN, IC_FWD, IC_MOVE, monthOf, visTasks } from './taskstate.js?v=1.1t';
+import { $, addDays, esc, key, MONTHS, parseKey, todayKey, weekday, WEEKDAYS } from './core.js?v=1.2a';
+import { closeMenu, closeOverlay, openOverlay } from './ui.js?v=1.2a';
+import { dayLong, dayMarks, dayShort, monthEnd, nextMonday, nextWeekend, SOMEDAY, tomorrowOf } from './tasks.js?v=1.2a';
+import { openDots } from './tasksui.js?v=1.2a';
+import { IC_BACK, IC_CHECK, IC_DOWN, IC_FWD, IC_MOVE, monthOf, visTasks } from './taskstate.js?v=1.2a';
 
 export function calHTML(month, sel, marks, today = todayKey(), fold = false) {
   const first = new Date(month.getFullYear(), month.getMonth(), 1), start = addDays(first, -weekday(first));

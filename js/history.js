@@ -1,12 +1,12 @@
-import { $, addDays, days, esc, fmtLong, getPref, isToday, key, MONTHS, MONTHS_SHORT, parseKey, plural, redUi, scheduleOf, schedText, setPref, TEST_MODE, TIMES, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1t';
-import { setIcon } from './icons.js?v=1.1t';
-import { at, count, countCap, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, streakText, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.1t';
-import { askConfirm, closeMenu, countTo, holdHeight, menuEl, numOf, openMenu, openOverlay, openPopover, toast, periodSlider } from './ui.js?v=1.1t';
-import { catName } from './render.js?v=1.1t';
-import { changeCount } from './cards.js?v=1.1t';
-import { openForm } from './form.js?v=1.1t';
-import { queueTips } from './tips.js?v=1.1t';
-import { fmtNum, HIST_RANGES, HIST_STORE, planBar, planStats, unitChanged } from './plan.js?v=1.1t';
+import { $, addDays, days, esc, fmtLong, getPref, isToday, key, MONTHS, MONTHS_SHORT, parseKey, plural, redUi, scheduleOf, schedText, setPref, TEST_MODE, TIMES, todayKey, weekday, WEEKDAYS } from './core.js?v=1.2a';
+import { setIcon } from './icons.js?v=1.2a';
+import { at, count, countCap, findHabit, habitHeatmap, heatByApproach, heatModeOf, heatProfile, HEAT_MIN, HEAT_MODE_STORE, isAbstain, isDue, isStat, statFacts, isWeekly, streakText, isQuant, normRemind, save, state, frac, goalOn, inLife, isSkipped, lifeEnd, lifeStats, NOTE_MAX, noteOf, rawCount, setNote, setSkip, stepDown, stepUp, streak, targetOn } from './storage.js?v=1.2a';
+import { askConfirm, closeMenu, countTo, holdHeight, menuEl, numOf, openMenu, openOverlay, openPopover, toast, periodSlider } from './ui.js?v=1.2a';
+import { catName } from './render.js?v=1.2a';
+import { changeCount } from './cards.js?v=1.2a';
+import { openForm } from './form.js?v=1.2a';
+import { queueTips } from './tips.js?v=1.2a';
+import { fmtNum, HIST_RANGES, HIST_STORE, planBar, planStats, unitChanged } from './plan.js?v=1.2a';
 
 export let hist = null;
 export const HABIT_HOW = [

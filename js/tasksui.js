@@ -1,18 +1,18 @@
-import { $, addDays, esc, key, parseKey, reducedMotion, setPref, todayKey, weekday, WEEKDAYS } from './core.js?v=1.1t';
-import { IC } from './icons.js?v=1.1t';
-import { openMenu, openOverlay } from './ui.js?v=1.1t';
-import { render, viewDate } from './render.js?v=1.1t';
-import { queueTips } from './tips.js?v=1.1t';
-import { repLabel } from './repeat.js?v=1.1t';
-import { isPrivate, unlocked } from './privacy.js?v=1.1t';
-import { countSmartViews, dayLong, dayMarks, dayShort, dayTasks, doneHeading, dueLabel, effDay, ghostMarks, isOverdue, orderOf, overdueDay, overdueText, pendingToday, remindsOf, SECTIONS, SMART, smartFilter, subStats, taskGroups, taskWhen, tomorrowOf } from './tasks.js?v=1.1t';
-import { curList, dayFolded, dayLimit, dayOn, dayPos, DONE_CAN_ARCHIVE, dotsOn, filtersOf, findFilter, findList, IC_BELL, IC_CHECK, IC_COPY, IC_DOWN, IC_FLAG, IC_LIST, IC_MOVE, IC_REP, IC_SEC, IC_WARN, isSection, LIST_STEP, listsOf, monthOf, screenTasks, smartList, swipeBtn, swipeW, TASK_LIMITS, TASK_POSITIONS, TASKS_DAY_STORE, TASKS_DOTS_STORE, TASKS_LIMIT_STORE, TASKS_POS_STORE, tv, visTasks } from './taskstate.js?v=1.1t';
-import { allToToday, pendingDone } from './taskacts.js?v=1.1t';
-import { canOrder, closeRow, enterSelect, exitSelect } from './taskrows.js?v=1.1t';
-import { openListEditor, openListsSheet, paintListChips } from './tasklists.js?v=1.1t';
-import { calHTML } from './taskpick.js?v=1.1t';
-import { openViewsSheet, paintFilters, paintViewsSheet, setSmart } from './taskfilters.js?v=1.1t';
-import { closeSearch, renderSearch } from './tasksearch.js?v=1.1t';
+import { $, addDays, esc, key, parseKey, reducedMotion, setPref, todayKey, weekday, WEEKDAYS } from './core.js?v=1.2a';
+import { IC } from './icons.js?v=1.2a';
+import { openMenu, openOverlay } from './ui.js?v=1.2a';
+import { render, viewDate } from './render.js?v=1.2a';
+import { queueTips } from './tips.js?v=1.2a';
+import { repLabel } from './repeat.js?v=1.2a';
+import { isPrivate, unlocked } from './privacy.js?v=1.2a';
+import { countSmartViews, dayLong, dayMarks, dayShort, dayTasks, doneHeading, dueLabel, effDay, ghostMarks, isOverdue, orderOf, overdueDay, overdueText, pendingToday, remindsOf, SECTIONS, SMART, smartFilter, subStats, taskGroups, taskWhen, tomorrowOf } from './tasks.js?v=1.2a';
+import { curList, dayFolded, dayLimit, dayOn, dayPos, DONE_CAN_ARCHIVE, dotsOn, filtersOf, findFilter, findList, IC_BELL, IC_CHECK, IC_COPY, IC_DOWN, IC_FLAG, IC_LIST, IC_MOVE, IC_REP, IC_SEC, IC_WARN, isSection, LIST_STEP, listsOf, monthOf, screenTasks, smartList, swipeBtn, swipeW, TASK_LIMITS, TASK_POSITIONS, TASKS_DAY_STORE, TASKS_DOTS_STORE, TASKS_LIMIT_STORE, TASKS_POS_STORE, tv, visTasks } from './taskstate.js?v=1.2a';
+import { allToToday, pendingDone } from './taskacts.js?v=1.2a';
+import { canOrder, closeRow, enterSelect, exitSelect } from './taskrows.js?v=1.2a';
+import { openListEditor, openListsSheet, paintListChips } from './tasklists.js?v=1.2a';
+import { calHTML } from './taskpick.js?v=1.2a';
+import { openViewsSheet, paintFilters, paintViewsSheet, setSmart } from './taskfilters.js?v=1.2a';
+import { closeSearch, renderSearch } from './tasksearch.js?v=1.2a';
 
 function metaHTML(t, mode, today) {
   const parts = [];

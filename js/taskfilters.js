@@ -1,13 +1,13 @@
-import { $, esc, todayKey } from './core.js?v=1.1t';
-import { IC } from './icons.js?v=1.1t';
-import { save } from './storage.js?v=1.1t';
-import { askConfirm, closeOverlay, openMenu, openOverlay, toast } from './ui.js?v=1.1t';
-import { LONG_MS, LONG_SLOP, unlocked } from './privacy.js?v=1.1t';
-import { countSmartViews, newFilterId, normFilterRules, SMART, TASK_LIM } from './tasks.js?v=1.1t';
-import { FF_RULES, FILTER_RULES_MAX, toggleFilterRule } from './taskmeta.js?v=1.1t';
-import { filtersOf, findFilter, findList, IC_PLUS_S, LIST_STEP, listsOf, screenTasks, tv } from './taskstate.js?v=1.1t';
-import { renderTasks } from './tasksui.js?v=1.1t';
-import { exitSelect } from './taskrows.js?v=1.1t';
+import { $, esc, todayKey } from './core.js?v=1.2a';
+import { IC } from './icons.js?v=1.2a';
+import { save } from './storage.js?v=1.2a';
+import { askConfirm, closeOverlay, openMenu, openOverlay, toast } from './ui.js?v=1.2a';
+import { LONG_MS, LONG_SLOP, unlocked } from './privacy.js?v=1.2a';
+import { countSmartViews, newFilterId, normFilterRules, SMART, TASK_LIM } from './tasks.js?v=1.2a';
+import { FF_RULES, FILTER_RULES_MAX, toggleFilterRule } from './taskmeta.js?v=1.2a';
+import { filtersOf, findFilter, findList, IC_PLUS_S, LIST_STEP, listsOf, screenTasks, tv } from './taskstate.js?v=1.2a';
+import { renderTasks } from './tasksui.js?v=1.2a';
+import { exitSelect } from './taskrows.js?v=1.2a';
 
 const tff = { id: null, rules: [] };
 export function scrubFilterRule(prefix, id) {
